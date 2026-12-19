@@ -4,13 +4,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Vision System | Camera Management</title>
+    <title>VISION SYSTEM | Optical Calculator</title>
     <link rel="stylesheet" href="style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Orbitron:wght@400;500;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;600;700&display=swap"
         rel="stylesheet">
+    <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -58,18 +60,26 @@
         <aside class="sidebar">
             <div class="logo-container">
                 <div class="logo-icon" style="background: transparent; box-shadow: none; padding: 0;">
-                    <svg width="38" height="38" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <!-- Blue Circle -->
-                        <circle cx="20" cy="20" r="17.5" fill="#70b4e0"/>
-                        <!-- Vertical Center Line -->
-                        <line x1="20" y1="2.5" x2="20" y2="37.5" stroke="#377aa8" stroke-width="2.6"/>
-                        <!-- Upper Horizontal Line (Extended beyond circle edges) -->
-                        <line x1="2" y1="13" x2="38" y2="13" stroke="#377aa8" stroke-width="2.6"/>
-                        <!-- Lower Horizontal Line (Extended beyond circle edges) -->
-                        <line x1="2" y1="27" x2="38" y2="27" stroke="#377aa8" stroke-width="2.6"/>
+                    <svg width="36" height="36" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision">
+                        <defs>
+                            <linearGradient id="vs-logo-grad" x1="20" y1="1.5" x2="20" y2="38.5" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#8AB2D9"/>
+                                <stop offset="100%" stop-color="#76A1CC"/>
+                            </linearGradient>
+                            <mask id="vs-logo-mask">
+                                <rect width="40" height="40" fill="#ffffff"/>
+                                <rect x="18.75" y="0" width="2.5" height="40" fill="#000000"/>
+                                <rect x="0" y="11.2" width="40" height="2.4" fill="#000000"/>
+                                <rect x="0" y="26.4" width="40" height="2.4" fill="#000000"/>
+                            </mask>
+                        </defs>
+                        <circle cx="20" cy="20" r="18.5" fill="url(#vs-logo-grad)" mask="url(#vs-logo-mask)"/>
                     </svg>
                 </div>
-                <span class="logo-text">VISION<span>SYSTEM</span></span>
+                <div class="logo-brand-block">
+                    <span class="logo-text">VISION <span class="logo-text-accent">SYSTEM</span></span>
+                    <span class="logo-subtitle">Optical Calculator</span>
+                </div>
             </div>
 
             <nav class="nav-links">
@@ -798,7 +808,7 @@
                                         style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-secondary); display: block; margin-bottom: 0.5rem;">Extension
                                         Tube Size</span>
                                     <span id="ext-result-display"
-                                        style="font-family: 'Orbitron', monospace; font-size: 2.75rem; font-weight: 700; color: var(--accent); text-shadow: 0 0 15px var(--accent-glow); display: block; margin: 0.5rem 0;">--</span>
+                                        style="font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; font-size: 2.75rem; font-weight: 700; color: var(--accent); text-shadow: 0 0 15px var(--accent-glow); display: block; margin: 0.5rem 0;">--</span>
                                     <span id="ext-result-note"
                                         style="font-size: 0.85rem; color: var(--text-secondary); display: block; min-height: 3em; line-height: 1.4;">Select
                                         parameters to calculate</span>
@@ -1038,7 +1048,7 @@
                             <div class="control-row-3d">
                                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
                                     <label style="margin-bottom: 0;"><i data-lucide="move-vertical"></i> <span>Gap Upper ↔ Lower</span></label>
-                                    <strong id="lbl-3d-light-gap" style="color: #0284c7; font-family: 'Orbitron', monospace; font-size: 0.8rem;">45 mm</strong>
+                                    <strong id="lbl-3d-light-gap" style="color: #0284c7; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; font-size: 0.8rem;">45 mm</strong>
                                 </div>
                                 <input type="range" id="slider-3d-light-gap" min="15" max="120" value="45" step="1"
                                     style="width: 100%; accent-color: #0284c7; cursor: pointer;">
@@ -1075,7 +1085,7 @@
                                 style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
                                 <label style="margin-bottom: 0;"><i data-lucide="sun-medium"></i> <span>Studio Illumination</span></label>
                                 <strong id="lbl-3d-brightness-val"
-                                    style="color: #0284c7; font-family: 'Orbitron', monospace; font-size: 0.8rem;">65%</strong>
+                                    style="color: #0284c7; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; font-size: 0.8rem;">65%</strong>
                             </div>
                             <input type="range" id="slider-3d-brightness" min="15" max="100" value="65" step="1"
                                 style="width: 100%; accent-color: #0284c7; cursor: pointer;">
@@ -1176,7 +1186,7 @@
                                 style="display: flex; justify-content: space-between; font-size: 0.775rem; color: var(--text-secondary); margin-bottom: 0.25rem;">
                                 <span>Target Scale (Size):</span>
                                 <strong id="lbl-light-scale"
-                                    style="color: var(--accent); font-family: 'Orbitron', monospace;">100%</strong>
+                                    style="color: var(--accent); font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums;">100%</strong>
                             </div>
                             <input type="range" id="slider-light-scale" min="40" max="250" value="100" step="5"
                                 style="width: 100%; accent-color: var(--accent); cursor: pointer;">
@@ -1187,7 +1197,7 @@
                                 style="display: flex; justify-content: space-between; font-size: 0.775rem; color: var(--text-secondary); margin-bottom: 0.25rem;">
                                 <span>Vertical Offset (Y):</span>
                                 <strong id="lbl-light-y"
-                                    style="color: var(--accent); font-family: 'Orbitron', monospace;">0 mm</strong>
+                                    style="color: var(--accent); font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums;">0 mm</strong>
                             </div>
                             <input type="range" id="slider-light-y" min="-80" max="150" value="0" step="2"
                                 style="width: 100%; accent-color: var(--accent); cursor: pointer;">
@@ -1198,7 +1208,7 @@
                                 style="display: flex; justify-content: space-between; font-size: 0.775rem; color: var(--text-secondary); margin-bottom: 0.25rem;">
                                 <span>Horizontal Offset (X):</span>
                                 <strong id="lbl-light-x"
-                                    style="color: var(--accent); font-family: 'Orbitron', monospace;">0 mm</strong>
+                                    style="color: var(--accent); font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums;">0 mm</strong>
                             </div>
                             <input type="range" id="slider-light-x" min="-120" max="120" value="0" step="2"
                                 style="width: 100%; accent-color: var(--accent); cursor: pointer;">
@@ -1209,7 +1219,7 @@
                                 style="display: flex; justify-content: space-between; font-size: 0.775rem; color: var(--text-secondary); margin-bottom: 0.25rem;">
                                 <span>Depth Offset (Z):</span>
                                 <strong id="lbl-light-z"
-                                    style="color: var(--accent); font-family: 'Orbitron', monospace;">0 mm</strong>
+                                    style="color: var(--accent); font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums;">0 mm</strong>
                             </div>
                             <input type="range" id="slider-light-z" min="-120" max="120" value="0" step="2"
                                 style="width: 100%; accent-color: var(--accent); cursor: pointer;">
@@ -1220,7 +1230,7 @@
                                 style="display: flex; justify-content: space-between; font-size: 0.775rem; color: var(--text-secondary); margin-bottom: 0.25rem;">
                                 <span>Y-Axis Rotation:</span>
                                 <strong id="lbl-light-rot"
-                                    style="color: var(--accent); font-family: 'Orbitron', monospace;">0°</strong>
+                                    style="color: var(--accent); font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums;">0°</strong>
                             </div>
                             <input type="range" id="slider-light-rot" min="-180" max="180" value="0" step="5"
                                 style="width: 100%; accent-color: var(--accent); cursor: pointer;">
@@ -1269,25 +1279,25 @@
                         style="background: rgba(249, 115, 22, 0.12); border: 1px solid #f97316; border-radius: 8px; padding: 0.6rem 0.8rem; text-align: center;">
                         <span style="font-size: 0.72rem; color: #fdba74; display: block; margin-bottom: 2px;">B – Working Distance (WD)</span>
                         <strong id="downloaded-img-wd"
-                            style="font-size: 1rem; color: #f97316; font-family: 'Orbitron', monospace;">150 mm</strong>
+                            style="font-size: 1rem; color: #f97316; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums;">150 mm</strong>
                     </div>
                     <div
                         style="background: rgba(34, 211, 238, 0.12); border: 1px solid #22d3ee; border-radius: 8px; padding: 0.6rem 0.8rem; text-align: center;">
                         <span style="font-size: 0.72rem; color: #a5f3fc; display: block; margin-bottom: 2px;">A – Light Working Distance (LWD)</span>
                         <strong id="downloaded-img-lwd"
-                            style="font-size: 1rem; color: #22d3ee; font-family: 'Orbitron', monospace;">30 mm</strong>
+                            style="font-size: 1rem; color: #22d3ee; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums;">30 mm</strong>
                     </div>
                     <div
                         style="background: rgba(14, 165, 233, 0.12); border: 1px solid #0ea5e9; border-radius: 8px; padding: 0.6rem 0.8rem; text-align: center;">
                         <span style="font-size: 0.72rem; color: #7dd3fc; display: block; margin-bottom: 2px;">Field of View (FOV)</span>
                         <strong id="downloaded-img-fov"
-                            style="font-size: 0.95rem; color: #38bdf8; font-family: 'Orbitron', monospace;">80 × 60 mm</strong>
+                            style="font-size: 0.95rem; color: #38bdf8; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums;">80 × 60 mm</strong>
                     </div>
                     <div
                         style="background: rgba(168, 85, 247, 0.12); border: 1px solid #a855f7; border-radius: 8px; padding: 0.6rem 0.8rem; text-align: center;">
                         <span style="font-size: 0.72rem; color: #e9d5ff; display: block; margin-bottom: 2px;">Accuracy</span>
                         <strong id="downloaded-img-acc"
-                            style="font-size: 0.95rem; color: #c084fc; font-family: 'Orbitron', monospace;">0.0250 mm/px</strong>
+                            style="font-size: 0.95rem; color: #c084fc; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums;">0.0250 mm/px</strong>
                     </div>
                 </div>
 

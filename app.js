@@ -818,12 +818,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td class="admin-only-col" style="text-align: center;">
                     <input type="checkbox" class="row-checkbox camera-row-cb" data-model="${cam.model.replace(/"/g, '&quot;')}" ${isChecked ? 'checked' : ''} aria-label="Chọn ${cam.model}">
                 </td>
-                <td><span class="num-cell">${start + index + 1}</span></td>
-                <td><span class="model-name">${cam.model}</span></td>
-                <td><span class="num-cell">${cam.resolution || '—'}</span></td>
-                <td><span class="sensor-badge">${cam.sensorSize || '—'}</span></td>
-                <td><span class="num-cell">${dimensions}</span></td>
-                <td><span class="num-cell">${pixelLabel}</span></td>
+                <td class="numeric"><span class="num-cell">${start + index + 1}</span></td>
+                <td><span class="model-name font-mono">${cam.model}</span></td>
+                <td class="numeric"><span class="num-cell">${cam.resolution || '—'}</span></td>
+                <td><span class="sensor-badge font-mono">${cam.sensorSize || '—'}</span></td>
+                <td class="numeric"><span class="num-cell">${dimensions}</span></td>
+                <td class="numeric"><span class="num-cell">${pixelLabel}</span></td>
                 <td><span class="spec-muted">${fpsShutter}</span></td>
                 <td><span class="spec-muted">${iface}</span></td>
                 <td><span class="spec-muted">${mount}</span></td>
@@ -4307,7 +4307,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ${!pWDmid.behind ? `
             <div style="position:absolute;left:${pWDmid.x + 10}px;top:${pWDmid.y - 14}px;
                 background:rgba(10,14,24,0.92);border:1.5px solid #f97316;border-radius:5px;
-                padding:3px 10px;font-family:'Orbitron',monospace;font-size:0.72rem;font-weight:700;
+                padding:3px 10px;font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;font-size:0.72rem;font-weight:700;
                 color:#f97316;white-space:nowrap;user-select:none;pointer-events:none;">
                 WD = ${wdVal} mm
             </div>
@@ -4323,7 +4323,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ${!pLWDmid.behind ? `
             <div style="position:absolute;left:${pLWDmid.x + 10}px;top:${pLWDmid.y - 14}px;
                 background:rgba(10,14,24,0.92);border:1.5px solid #22d3ee;border-radius:5px;
-                padding:3px 10px;font-family:'Orbitron',monospace;font-size:0.72rem;font-weight:700;
+                padding:3px 10px;font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;font-size:0.72rem;font-weight:700;
                 color:#22d3ee;white-space:nowrap;user-select:none;pointer-events:none;">
                 LWD = ${lwdVal} mm
             </div>
