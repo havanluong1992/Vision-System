@@ -122,6 +122,56 @@
         </div>
     </div>
 
+    <!-- Edit User Modal (Admin Only) -->
+    <div class="modal-overlay" id="edit-user-modal">
+        <div class="login-card glass-panel">
+            <div class="login-header">
+                <i data-lucide="user-cog"></i>
+                <h2>Chỉnh sửa tài khoản</h2>
+                <p id="eu-subtitle">Cập nhật tên hiển thị, tên đăng nhập hoặc email</p>
+            </div>
+            <form id="edit-user-form">
+                <input type="hidden" id="eu-id">
+                <div class="form-group">
+                    <label for="eu-name">Họ và tên</label>
+                    <div class="input-with-icon">
+                        <i data-lucide="badge-check"></i>
+                        <input type="text" id="eu-name" placeholder="Nhập họ và tên" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="eu-username">Tên đăng nhập</label>
+                    <div class="input-with-icon">
+                        <i data-lucide="user"></i>
+                        <input type="text" id="eu-username" placeholder="VD: admin" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="eu-email">Email</label>
+                    <div class="input-with-icon">
+                        <i data-lucide="mail"></i>
+                        <input type="email" id="eu-email" placeholder="VD: luong@company.com" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="eu-new-pass">Đặt lại mật khẩu mới <span style="opacity:0.7;font-weight:400;">(để trống nếu giữ nguyên)</span></label>
+                    <div class="input-with-icon">
+                        <i data-lucide="key"></i>
+                        <input type="password" id="eu-new-pass" placeholder="Tối thiểu 6 ký tự" minlength="6">
+                    </div>
+                </div>
+                <div id="eu-error" class="login-error-msg"></div>
+                <button type="submit" class="login-submit-btn">
+                    <span>Lưu thay đổi</span>
+                    <i data-lucide="save"></i>
+                </button>
+            </form>
+            <button class="modal-close" id="close-eu-modal-btn" type="button" aria-label="Đóng">
+                <i data-lucide="x"></i>
+            </button>
+        </div>
+    </div>
+
     <!-- Locked Feature Modal -->
     <div class="modal-overlay" id="locked-module-modal">
         <div class="locked-modal-card">
@@ -328,9 +378,8 @@
                             <p data-i18n="lensCatalogSubtitle">Danh mục ống kính công nghiệp FA và Telecentric</p>
                         </div>
                         <div class="admin-controls">
-                            <button class="btn-primary-add" id="add-lens-btn" title="Thêm Lens (Admin)" aria-label="Add Lens">
+                            <button class="btn-primary-add btn-icon-add" id="add-lens-btn" type="button" title="Thêm Lens" aria-label="Thêm Lens">
                                 <i data-lucide="plus"></i>
-                                <span data-i18n="addLensBtn">Thêm Lens</span>
                             </button>
                         </div>
                     </div>
@@ -407,9 +456,8 @@
                                 <i data-lucide="trash-2"></i>
                                 <span id="bulk-delete-label" data-i18n="deleteSelectedBtn">Xóa đã chọn</span>
                             </button>
-                            <button class="btn-primary-add" id="add-camera-btn" type="button" title="Thêm Camera (Admin)" aria-label="Add Camera">
+                            <button class="btn-primary-add btn-icon-add" id="add-camera-btn" type="button" title="Thêm Camera" aria-label="Thêm Camera">
                                 <i data-lucide="plus"></i>
-                                <span data-i18n="addCameraBtn">Thêm Camera</span>
                             </button>
                         </div>
                     </div>
@@ -986,39 +1034,90 @@
                     <div class="page-header" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem;">
                         <div>
                             <h1><i data-lucide="users"></i> <span data-i18n="usersPageTitle">Quản Lý Tài Khoản &amp; Phân Quyền</span></h1>
-                            <p data-i18n="usersPageSubtitle">Phê duyệt yêu cầu mở quyền, khóa/mở tài khoản và bật/tắt quyền truy cập theo từng phân hệ</p>
+                            <p data-i18n="usersPageSubtitle">Phê duyệt yêu cầu mở quyền, bật/tắt quyền theo phân hệ và theo dõi lịch sử truy cập</p>
                         </div>
                     </div>
 
-                    <div class="users-filter-bar">
-                        <div class="inner-tabs" id="users-filter-tabs" style="margin-bottom: 0;">
-                            <button type="button" class="inner-tab-btn active" data-user-filter="all">Tất cả</button>
-                            <button type="button" class="inner-tab-btn" data-user-filter="pending">Chờ duyệt</button>
-                            <button type="button" class="inner-tab-btn" data-user-filter="member">Đã mở khóa</button>
-                            <button type="button" class="inner-tab-btn" data-user-filter="free">Free</button>
-                            <button type="button" class="inner-tab-btn" data-user-filter="locked">Bị khóa</button>
+                    <!-- Primary Switch: Accounts vs Access History -->
+                    <div class="inner-tabs" id="users-section-tabs" style="margin-bottom: 1.25rem;">
+                        <button type="button" class="inner-tab-btn active" data-users-view="accounts">Danh sách tài khoản</button>
+                        <button type="button" class="inner-tab-btn" data-users-view="logs">
+                            Lịch sử truy cập <span id="logs-count-badge" class="logs-count-pill">0</span>
+                        </button>
+                    </div>
+
+                    <!-- View 1: User Accounts & Permissions -->
+                    <div id="users-accounts-view">
+                        <div class="users-filter-bar">
+                            <div class="inner-tabs" id="users-filter-tabs" style="margin-bottom: 0;">
+                                <button type="button" class="inner-tab-btn active" data-user-filter="all">Tất cả</button>
+                                <button type="button" class="inner-tab-btn" data-user-filter="pending">Chờ duyệt</button>
+                                <button type="button" class="inner-tab-btn" data-user-filter="member">Đã mở khóa</button>
+                                <button type="button" class="inner-tab-btn" data-user-filter="free">Free</button>
+                                <button type="button" class="inner-tab-btn" data-user-filter="locked">Bị khóa</button>
+                            </div>
+                        </div>
+
+                        <div class="table-container users-table-wrap glass-panel">
+                            <table class="data-table" id="users-table">
+                                <thead>
+                                    <tr>
+                                        <th>Tài khoản / Email</th>
+                                        <th>Vai trò</th>
+                                        <th>Trạng thái</th>
+                                        <th style="text-align: center;">Camera &amp; Lens</th>
+                                        <th style="text-align: center;">Tính Toán</th>
+                                        <th style="text-align: center;">Vòng Nối (EXT)</th>
+                                        <th style="text-align: center;">Phòng Thử</th>
+                                        <th style="text-align: center;">Thêm/Sửa/Xóa</th>
+                                        <th style="text-align: center;">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="users-tbody">
+                                    <!-- Injected by JS -->
+                                </tbody>
+                            </table>
                         </div>
                     </div>
 
-                    <div class="table-container users-table-wrap glass-panel">
-                        <table class="data-table" id="users-table">
-                            <thead>
-                                <tr>
-                                    <th>Tài khoản / Email</th>
-                                    <th>Vai trò</th>
-                                    <th>Trạng thái</th>
-                                    <th style="text-align: center;">Camera &amp; Lens</th>
-                                    <th style="text-align: center;">Tính Toán</th>
-                                    <th style="text-align: center;">Vòng Nối (EXT)</th>
-                                    <th style="text-align: center;">Phòng Thử</th>
-                                    <th style="text-align: center;">Thêm/Sửa/Xóa</th>
-                                    <th style="text-align: center;">Thao tác</th>
-                                </tr>
-                            </thead>
-                            <tbody id="users-tbody">
-                                <!-- Injected by JS -->
-                            </tbody>
-                        </table>
+                    <!-- View 2: Access & Activity History -->
+                    <div id="users-logs-view" style="display: none;">
+                        <div class="users-filter-bar">
+                            <div class="inner-tabs" id="logs-filter-tabs" style="margin-bottom: 0;">
+                                <button type="button" class="inner-tab-btn active" data-log-filter="all">Tất cả</button>
+                                <button type="button" class="inner-tab-btn" data-log-filter="login">Đăng nhập</button>
+                                <button type="button" class="inner-tab-btn" data-log-filter="view">Xem phân hệ</button>
+                                <button type="button" class="inner-tab-btn" data-log-filter="calc">Tính toán</button>
+                                <button type="button" class="inner-tab-btn" data-log-filter="denied">Bị khóa / Yêu cầu</button>
+                            </div>
+                            <div class="logs-toolbar-right">
+                                <input type="text" id="logs-search-input" class="calc-input logs-search-input" placeholder="Lọc theo tên, email, chi tiết...">
+                                <button type="button" id="export-logs-btn" class="header-auth-btn" title="Xuất lịch sử CSV">
+                                    <i data-lucide="download"></i>
+                                    <span>Xuất CSV</span>
+                                </button>
+                                <button type="button" id="clear-logs-btn" class="btn-status-toggle" style="height: 36px; padding: 0 0.75rem;" title="Xóa toàn bộ lịch sử">
+                                    Xóa lịch sử
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="table-container users-table-wrap glass-panel">
+                            <table class="data-table" id="access-logs-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 165px;">Thời gian</th>
+                                        <th>Tài khoản</th>
+                                        <th style="width: 130px;">Hành động</th>
+                                        <th style="width: 155px;">Phân hệ</th>
+                                        <th>Chi tiết hoạt động</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="access-logs-tbody">
+                                    <!-- Injected by JS -->
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </section>
 
@@ -1279,7 +1378,7 @@
                                 <div style="display: flex; gap: 0.4rem; align-items: center;">
                                     <input type="number" id="inp-dim-wd" class="calc-input"
                                         style="flex: 1; padding: 0.3rem 0.5rem; font-size: 0.8rem; border-color: #f97316; color: #f97316;"
-                                        value="150" min="10" max="1000" step="5">
+                                        value="150" min="0" max="2000" step="any">
                                     <span style="font-size: 0.75rem; color: var(--text-secondary);">mm</span>
                                 </div>
                             </div>
@@ -1289,7 +1388,7 @@
                                 <div style="display: flex; gap: 0.4rem; align-items: center;">
                                     <input type="number" id="inp-dim-lwd" class="calc-input"
                                         style="flex: 1; padding: 0.3rem 0.5rem; font-size: 0.8rem; border-color: #22d3ee; color: #22d3ee;"
-                                        value="30" min="-500" max="500" step="5">
+                                        value="30" min="-1000" max="2000" step="any">
                                     <span style="font-size: 0.75rem; color: var(--text-secondary);">mm</span>
                                 </div>
                             </div>

@@ -727,6 +727,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const pixelLabel = getCameraPixelSizeLabel(cam);
 
         switchTab('analytics');
+        if (currentUser) {
+            logUserActivity('calc', 'Tính Toán Vision', `Chọn camera ${cam.model} từ danh mục để tính toán`);
+        }
 
         const faCamInput = document.getElementById('calc-camera-type');
         const faSensorInput = document.getElementById('calc-sensor-size');
@@ -779,6 +782,13 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (teleSensorInput) {
             teleSensorInput.value = dimensions;
+        }
+        if (typeof teleSelectedCamera !== 'undefined') {
+            teleSelectedCamera = cam;
+        }
+        if (cam.resolution && typeof teleSelectedCameraMP !== 'undefined') {
+            const rp = cam.resolution.split(/[×xX]/).map(s => parseInt(s.trim(), 10));
+            if (rp[0] && rp[1]) teleSelectedCameraMP = (rp[0] * rp[1]) / 1000000;
         }
 
         // Highlight pre-filled inputs & scroll to top
@@ -958,14 +968,79 @@ document.addEventListener('DOMContentLoaded', () => {
     // =========================================================================
     const USERS_STORAGE_KEY = 'vision_rbac_users_v1';
     const SESSION_STORAGE_KEY = 'vision_rbac_session_v1';
+    const ACCESS_LOGS_STORAGE_KEY = 'vision_rbac_access_logs_v1';
+    const MAX_ACCESS_LOGS = 300;
 
     let isLoggedIn = false;
     let currentUserRole = '';
     let currentUser = null;
     let usersList = [];
+    let accessLogs = [];
     let currentAuthMode = 'login';
     let currentUserFilter = 'all';
+    let currentLogFilter = 'all';
     let lastLockedModuleId = 'analytics';
+    let lastLoggedViewKey = '';
+    let lastLoggedViewTs = 0;
+
+    function loadAccessLogs() {
+        try {
+            const raw = localStorage.getItem(ACCESS_LOGS_STORAGE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed)) {
+                    accessLogs = parsed;
+                    return;
+                }
+            }
+        } catch (e) { }
+        accessLogs = [];
+    }
+
+    function saveAccessLogs() {
+        try {
+            localStorage.setItem(ACCESS_LOGS_STORAGE_KEY, JSON.stringify(accessLogs.slice(0, MAX_ACCESS_LOGS)));
+        } catch (e) { }
+    }
+
+    function updateLogsCountBadge() {
+        const el = document.getElementById('logs-count-badge');
+        if (el) el.textContent = accessLogs.length;
+    }
+
+    function logUserActivity(type, moduleName, detail, overrideUser = null) {
+        const u = overrideUser || currentUser;
+        // Deduplicate rapid repeated view logs for the exact same module within 3s
+        if (type === 'view') {
+            const now = Date.now();
+            const key = `${u ? u.id : 'guest'}::${moduleName}`;
+            if (key === lastLoggedViewKey && now - lastLoggedViewTs < 3000) return;
+            lastLoggedViewKey = key;
+            lastLoggedViewTs = now;
+        }
+
+        const entry = {
+            id: 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            timestamp: new Date().toISOString(),
+            userId: u ? u.id : 'guest',
+            userName: u ? (u.name || u.username) : 'Khách (Chưa đăng nhập)',
+            userEmail: u ? (u.email || u.username) : '—',
+            userRole: u ? u.role : 'guest',
+            type,
+            module: moduleName || 'Hệ thống',
+            detail: detail || ''
+        };
+        accessLogs.unshift(entry);
+        if (accessLogs.length > MAX_ACCESS_LOGS) accessLogs.length = MAX_ACCESS_LOGS;
+        saveAccessLogs();
+        updateLogsCountBadge();
+
+        // Live refresh if Admin is currently viewing the Logs tab
+        const logsView = document.getElementById('users-logs-view');
+        if (logsView && logsView.style.display !== 'none' && canAccessModule(currentUser, 'users')) {
+            renderAccessLogsTable();
+        }
+    }
 
     // Synchronous SHA-256 fallback (works identically on file://, http://, https://)
     function sha256Sync(ascii) {
@@ -1147,7 +1222,9 @@ document.addEventListener('DOMContentLoaded', () => {
     window.canPerformAction = canPerformAction;
 
     loadUsers();
+    loadAccessLogs();
     restoreSession();
+    updateLogsCountBadge();
 
     const navItems = document.querySelectorAll('.nav-item');
     const tabPanels = document.querySelectorAll('.tab-panel');
@@ -1168,6 +1245,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const mobileLoginBtn = document.getElementById('mobile-login-btn');
 
     const MODULE_DISPLAY_NAMES = {
+        cameras: 'Camera',
+        lenses: 'Lens',
         analytics: 'Tính Toán Vision',
         'ext-calc': 'Vòng Nối (EXT)',
         'vision-lab': 'Phòng Thử (Vision Lab)',
@@ -1255,6 +1334,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 lockedRequestBtn.disabled = true;
                 lockedRequestBtn.style.opacity = '0.65';
+                logUserActivity('denied', MODULE_DISPLAY_NAMES[lastLockedModuleId] || lastLockedModuleId, 'Gửi yêu cầu mở quyền truy cập');
                 updateProtectedTabsUI();
             }
         });
@@ -1263,6 +1343,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // Hardened route/tab switcher with direct logic-level permission check
     function switchTab(targetTabId) {
         if (!canAccessModule(currentUser, targetTabId)) {
+            if (currentUser) {
+                logUserActivity('denied', MODULE_DISPLAY_NAMES[targetTabId] || targetTabId, 'Thử truy cập phân hệ chưa được cấp quyền');
+            }
             showLockedModuleModal(targetTabId);
             return false;
         }
@@ -1280,6 +1363,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (targetTabId === 'users') {
             renderUsersTable();
+            renderAccessLogsTable();
+        } else if (currentUser) {
+            logUserActivity('view', MODULE_DISPLAY_NAMES[targetTabId] || targetTabId, `Mở xem phân hệ ${MODULE_DISPLAY_NAMES[targetTabId] || targetTabId}`);
         }
 
         const searchInput = document.getElementById('search-input');
@@ -1650,6 +1736,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const t = translations[currentLang] || translations.vi;
         if (isLoggedIn) {
             if (confirm(t.logoutConfirm)) {
+                const leavingUser = currentUser;
+                logUserActivity('logout', 'Hệ thống', 'Đăng xuất khỏi hệ thống', leavingUser);
                 currentUser = null;
                 isLoggedIn = false;
                 currentUserRole = '';
@@ -1733,6 +1821,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 saveUsers();
                 currentUser = newUser;
                 saveSession(newUser);
+                logUserActivity('register', 'Hệ thống', 'Đăng ký tài khoản mới (Free) & đăng nhập', newUser);
                 loginForm.reset();
                 if (loginModal) loginModal.style.display = 'none';
                 updateProtectedTabsUI();
@@ -1751,6 +1840,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 currentUser = found;
                 saveSession(found);
+                logUserActivity('login', 'Hệ thống', 'Đăng nhập thành công', found);
                 loginForm.reset();
                 if (loginModal) loginModal.style.display = 'none';
                 updateProtectedTabsUI();
@@ -1902,11 +1992,35 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td style="text-align: center;">
                     <div class="row-action-btns">
                         ${u.pendingApproval && !isAdminRow ? `<button type="button" class="btn-approve-quick" data-uid="${u.id}">Duyệt nhanh</button>` : ''}
-                        ${!isPrimaryAdmin ? `<button type="button" class="btn-status-toggle" data-uid="${u.id}">${u.status === 'locked' ? 'Mở khóa' : 'Khóa'}</button>` : '<span style="font-size:0.75rem;color:var(--text-secondary);">—</span>'}
+                        <button type="button" class="row-action-btn row-btn-edit btn-edit-user" data-uid="${u.id}" title="Sửa tên / Email / Mật khẩu"><i data-lucide="edit-2"></i></button>
+                        ${!isPrimaryAdmin ? `<button type="button" class="btn-status-toggle" data-uid="${u.id}">${u.status === 'locked' ? 'Mở khóa' : 'Khóa'}</button>` : ''}
+                        ${!isPrimaryAdmin ? `<button type="button" class="row-action-btn row-btn-delete btn-delete-user" data-uid="${u.id}" title="Xóa tài khoản"><i data-lucide="trash-2"></i></button>` : ''}
                     </div>
                 </td>
             `;
             usersTbody.appendChild(tr);
+        });
+
+        // Edit user buttons
+        usersTbody.querySelectorAll('.btn-edit-user').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const u = usersList.find(x => x.id === btn.dataset.uid);
+                if (!u) return;
+                openEditUserModal(u);
+            });
+        });
+
+        // Delete user buttons
+        usersTbody.querySelectorAll('.btn-delete-user').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const u = usersList.find(x => x.id === btn.dataset.uid);
+                if (!u || u.id === 'usr_admin_default' || (currentUser && u.id === currentUser.id)) return;
+                if (!confirm(`Xác nhận xóa tài khoản "${u.name || u.username}" (${u.email})?`)) return;
+                usersList = usersList.filter(x => x.id !== u.id);
+                saveUsers();
+                updatePendingBadge();
+                renderUsersTable();
+            });
         });
 
         // Role select handlers
@@ -1982,7 +2096,235 @@ document.addEventListener('DOMContentLoaded', () => {
                 renderUsersTable();
             });
         });
+
+        if (typeof lucide !== 'undefined') lucide.createIcons();
     }
+
+    // Edit User Modal (Admin Only)
+    const editUserModal = document.getElementById('edit-user-modal');
+    const editUserForm = document.getElementById('edit-user-form');
+    const closeEuBtn = document.getElementById('close-eu-modal-btn');
+
+    function openEditUserModal(user) {
+        if (!canAccessModule(currentUser, 'users') || !editUserModal || !user) return;
+        document.getElementById('eu-id').value = user.id;
+        document.getElementById('eu-name').value = user.name || '';
+        document.getElementById('eu-username').value = user.username || '';
+        document.getElementById('eu-email').value = user.email || '';
+        document.getElementById('eu-new-pass').value = '';
+        const err = document.getElementById('eu-error');
+        if (err) { err.textContent = ''; err.style.display = 'none'; }
+        editUserModal.style.display = 'flex';
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function closeEditUserModal() {
+        if (editUserModal) editUserModal.style.display = 'none';
+    }
+
+    if (closeEuBtn) closeEuBtn.addEventListener('click', closeEditUserModal);
+    if (editUserModal) {
+        editUserModal.addEventListener('click', (e) => {
+            if (e.target === editUserModal) closeEditUserModal();
+        });
+    }
+
+    if (editUserForm) {
+        editUserForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!canAccessModule(currentUser, 'users')) return;
+            const uid = document.getElementById('eu-id').value;
+            const name = document.getElementById('eu-name').value.trim();
+            const username = document.getElementById('eu-username').value.trim();
+            const email = document.getElementById('eu-email').value.trim();
+            const newPass = document.getElementById('eu-new-pass').value;
+            const err = document.getElementById('eu-error');
+
+            const showErr = (msg) => {
+                if (err) { err.textContent = msg; err.style.display = 'block'; }
+            };
+
+            if (!name || !username || !email) {
+                showErr('Vui lòng nhập đầy đủ Họ tên, Tên đăng nhập và Email.');
+                return;
+            }
+            if (newPass && newPass.length < 6) {
+                showErr('Mật khẩu mới phải có tối thiểu 6 ký tự.');
+                return;
+            }
+            const dup = usersList.some(x =>
+                x.id !== uid &&
+                (x.username.toLowerCase() === username.toLowerCase() || x.email.toLowerCase() === email.toLowerCase())
+            );
+            if (dup) {
+                showErr('Tên đăng nhập hoặc Email đã được dùng bởi tài khoản khác.');
+                return;
+            }
+
+            const target = usersList.find(x => x.id === uid);
+            if (!target) return;
+            target.name = name;
+            target.username = username;
+            target.email = email;
+            if (newPass) {
+                target.passwordHash = hashPassword(newPass);
+            }
+            saveUsers();
+            if (currentUser && currentUser.id === target.id) {
+                currentUser = target;
+                updateProtectedTabsUI();
+            }
+            renderUsersTable();
+            closeEditUserModal();
+        });
+    }
+
+    // ===== ACCESS & ACTIVITY LOGS UI + AUTOMATIC CALCULATION TRACKING =====
+    function formatLogTime(iso) {
+        try {
+            const d = new Date(iso);
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+        } catch (e) { return iso || '—'; }
+    }
+
+    const LOG_TYPE_META = {
+        login:    { label: 'Đăng nhập', cls: 'log-type-login' },
+        logout:   { label: 'Đăng xuất', cls: 'log-type-logout' },
+        register: { label: 'Đăng ký',   cls: 'log-type-register' },
+        view:     { label: 'Xem',       cls: 'log-type-view' },
+        calc:     { label: 'Tính toán', cls: 'log-type-calc' },
+        denied:   { label: 'Bị khóa',   cls: 'log-type-denied' }
+    };
+
+    function renderAccessLogsTable() {
+        if (!canAccessModule(currentUser, 'users')) return;
+        const logsTbody = document.getElementById('access-logs-tbody');
+        if (!logsTbody) return;
+        updateLogsCountBadge();
+
+        const q = (document.getElementById('logs-search-input')?.value || '').trim().toLowerCase();
+        const filtered = accessLogs.filter(item => {
+            if (currentLogFilter !== 'all') {
+                if (currentLogFilter === 'login' && item.type !== 'login' && item.type !== 'register' && item.type !== 'logout') return false;
+                if (currentLogFilter !== 'login' && item.type !== currentLogFilter) return false;
+            }
+            if (q) {
+                const hay = `${item.userName} ${item.userEmail} ${item.module} ${item.detail}`.toLowerCase();
+                if (!hay.includes(q)) return false;
+            }
+            return true;
+        });
+
+        logsTbody.innerHTML = '';
+        if (filtered.length === 0) {
+            logsTbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding: 1.5rem; color: var(--text-secondary);">Chưa có lịch sử truy cập nào phù hợp.</td></tr>`;
+            return;
+        }
+
+        filtered.forEach(item => {
+            const meta = LOG_TYPE_META[item.type] || { label: item.type, cls: 'log-type-view' };
+            const roleLabel = item.userRole === 'admin' ? 'Admin' : (item.userRole === 'member' ? 'Member' : (item.userRole === 'free' ? 'Free' : 'Khách'));
+            const roleCls = item.userRole === 'admin' ? 'role-admin' : (item.userRole === 'member' ? 'role-member' : 'role-free');
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td class="numeric"><span class="num-cell" style="font-size:0.78rem;">${formatLogTime(item.timestamp)}</span></td>
+                <td>
+                    <div style="display:flex; align-items:center; gap:0.45rem;">
+                        <span style="font-weight:600; color:var(--text-primary);">${item.userName}</span>
+                        <span class="role-pill ${roleCls}">${roleLabel}</span>
+                    </div>
+                    <div class="font-mono" style="font-size:0.74rem; color:var(--text-secondary);">${item.userEmail}</div>
+                </td>
+                <td><span class="log-type-badge ${meta.cls}">${meta.label}</span></td>
+                <td><span style="font-weight:500; color:var(--text-primary);">${item.module}</span></td>
+                <td style="white-space:normal; max-width:340px; color:var(--text-secondary); font-size:0.82rem;">${item.detail}</td>
+            `;
+            logsTbody.appendChild(tr);
+        });
+    }
+
+    // Sub-tabs inside #tab-users: Accounts vs Access Logs
+    document.querySelectorAll('#users-section-tabs .inner-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('#users-section-tabs .inner-tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            const view = btn.dataset.usersView;
+            const accView = document.getElementById('users-accounts-view');
+            const logView = document.getElementById('users-logs-view');
+            if (accView) accView.style.display = view === 'accounts' ? 'block' : 'none';
+            if (logView) logView.style.display = view === 'logs' ? 'block' : 'none';
+            if (view === 'logs') renderAccessLogsTable();
+            else renderUsersTable();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        });
+    });
+
+    document.querySelectorAll('#logs-filter-tabs .inner-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('#logs-filter-tabs .inner-tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentLogFilter = btn.dataset.logFilter || 'all';
+            renderAccessLogsTable();
+        });
+    });
+
+    const logsSearchInput = document.getElementById('logs-search-input');
+    if (logsSearchInput) logsSearchInput.addEventListener('input', renderAccessLogsTable);
+
+    const clearLogsBtn = document.getElementById('clear-logs-btn');
+    if (clearLogsBtn) {
+        clearLogsBtn.addEventListener('click', () => {
+            if (!canAccessModule(currentUser, 'users')) return;
+            if (!confirm('Xác nhận xóa toàn bộ lịch sử truy cập?')) return;
+            accessLogs = [];
+            saveAccessLogs();
+            renderAccessLogsTable();
+        });
+    }
+
+    const exportLogsBtn = document.getElementById('export-logs-btn');
+    if (exportLogsBtn) {
+        exportLogsBtn.addEventListener('click', () => {
+            if (!canAccessModule(currentUser, 'users')) return;
+            const header = ['Thoi gian', 'Ten', 'Email', 'Vai tro', 'Hanh dong', 'Phan he', 'Chi tiet'];
+            const rows = accessLogs.map(i => [
+                formatLogTime(i.timestamp), i.userName, i.userEmail, i.userRole, i.type, i.module, i.detail
+            ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
+            const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `vision_access_logs_${new Date().toISOString().slice(0, 10)}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        });
+    }
+
+    // Track optical calculation actions automatically
+    const calcTrackBindings = [
+        { id: 'calc-fov-btn', mod: 'Tính Toán Vision', detail: () => `Tính FA WD → FOV (${document.getElementById('calc-camera-type')?.value || '—'} / ${document.getElementById('calc-lens-type')?.value || '—'})` },
+        { id: 'calc-wd-btn', mod: 'Tính Toán Vision', detail: () => `Tính FA FOV → WD (${document.getElementById('calc-camera-type')?.value || '—'} / ${document.getElementById('calc-lens-type')?.value || '—'})` },
+        { id: 'calculate-recommendation-btn', mod: 'Tính Toán Vision', detail: () => 'Chạy gợi ý phần cứng FA' },
+        { id: 'show-fa-3d-btn', mod: 'Tính Toán Vision', detail: () => `Mở mô phỏng 3D FA (${document.getElementById('calc-camera-type')?.value || '—'})` },
+        { id: 'tele-calc-fov-btn', mod: 'Tính Toán Vision', detail: () => `Tính Telecentric FOV (${document.getElementById('tele-calc-camera-type')?.value || '—'} / ${document.getElementById('tele-calc-lens-type')?.value || '—'})` },
+        { id: 'tele-calculate-recommendation-btn', mod: 'Tính Toán Vision', detail: () => 'Chạy gợi ý phần cứng Telecentric' },
+        { id: 'show-tele-3d-btn', mod: 'Tính Toán Vision', detail: () => 'Mở mô phỏng 3D Telecentric' },
+        { id: 'show-ext-3d-btn', mod: 'Vòng Nối (EXT)', detail: () => `Mở mô phỏng 3D EXT (${document.getElementById('ext-lens-select')?.value || '—'})` }
+    ];
+    calcTrackBindings.forEach(b => {
+        const el = document.getElementById(b.id);
+        if (el) {
+            el.addEventListener('click', () => {
+                if (currentUser && canAccessModule(currentUser, b.mod === 'Vòng Nối (EXT)' ? 'ext-calc' : 'analytics')) {
+                    logUserActivity('calc', b.mod, b.detail());
+                }
+            });
+        }
+    });
 
     // Initialize Protected Tabs UI State
     updateProtectedTabsUI();
@@ -2203,7 +2545,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!input || !results) return;
 
         input.addEventListener('focus', () => {
-            renderResults(input.value);
+            const rawPool = (typeof data === 'function') ? data() : data;
+            const exactMatch = rawPool.some(item => item.model === input.value.trim());
+            renderResults(exactMatch ? '' : input.value);
             results.classList.add('active');
         });
 
@@ -2220,25 +2564,41 @@ document.addEventListener('DOMContentLoaded', () => {
 
         function renderResults(query) {
             results.innerHTML = '';
-            let pool = (typeof data === 'function') ? data() : data;
-            // Apply dynamic filter if provided
+            const rawPool = (typeof data === 'function') ? data() : data;
+            let pool = rawPool;
+            let usedFallbackAll = false;
+            // Apply dynamic filter if provided; fall back to full list if 0 compatible items
             if (typeof filterFn === 'function') {
-                pool = pool.filter(filterFn);
+                const compatPool = rawPool.filter(filterFn);
+                if (compatPool.length > 0) {
+                    pool = compatPool;
+                } else if (rawPool.length > 0) {
+                    pool = rawPool;
+                    usedFallbackAll = true;
+                }
             }
+            const q = (query || '').trim().toLowerCase();
             const filtered = pool.filter(item =>
-                item.model.toLowerCase().includes(query.toLowerCase())
-            ).slice(0, 50);
+                item.model.toLowerCase().includes(q)
+            ).slice(0, 60);
 
             if (filtered.length === 0) {
-                results.innerHTML = '<div class="search-select-item">No results found</div>';
+                results.innerHTML = '<div class="search-select-item">Không tìm thấy kết quả</div>';
                 return;
+            }
+
+            if (usedFallbackAll) {
+                const hint = document.createElement('div');
+                hint.className = 'search-select-hint';
+                hint.textContent = 'Hiển thị toàn bộ danh sách (cảm biến camera lớn hơn chuẩn lens)';
+                results.appendChild(hint);
             }
 
             filtered.forEach(item => {
                 const div = document.createElement('div');
                 div.className = 'search-select-item';
 
-                const regex = query ? new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi') : null;
+                const regex = q ? new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi') : null;
                 const highlighted = regex ? item.model.replace(regex, '<b>$1</b>') : item.model;
                 div.innerHTML = highlighted;
 
@@ -2450,7 +2810,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function getCameraSensorDiagonal(cam) {
         if (!cam) return null;
         const dimStr = cam.dimensions || sensorDimensionsMap[cam.sensorSize] || '';
-        const p = dimStr.split('×').map(s => parseFloat(s.trim()));
+        const p = dimStr.split(/[×xX]/).map(s => parseFloat(s.trim()));
         if (p.length >= 2 && p[0] > 0 && p[1] > 0) return Math.sqrt(p[0] * p[0] + p[1] * p[1]);
         return null;
     }
@@ -2492,8 +2852,11 @@ document.addEventListener('DOMContentLoaded', () => {
             if (m.startsWith('TEC-V05')) return '0.5';
             if (m.startsWith('TEC-V10')) return '1.0';
             if (m.startsWith('TEC-V03')) return '0.34';
+            if (m.startsWith('TEC-V7X')) return '1.0';
         }
-        return '';
+        const xMatch = m.match(/(\d+(?:\.\d+)?)\s*x\b/i);
+        if (xMatch) return xMatch[1];
+        return '1.0';
     }
 
     const teleCalcLensType = document.getElementById('tele-calc-lens-type');
@@ -2508,12 +2871,20 @@ document.addEventListener('DOMContentLoaded', () => {
     const teleCalcFovBtn = document.getElementById('tele-calc-fov-btn');
 
     // Initialize Searchable Selects for Tele Calculator
-    initSearchableSelect('tele-calc-lens-type', 'tele-calc-lens-results', () => teleLensData, (lens) => {
+    // Always show all Tele lenses (compatible ones sorted first) so engineers can freely test any lens
+    initSearchableSelect('tele-calc-lens-type', 'tele-calc-lens-results', () => {
+        if (!teleSelectedCamera) return teleLensData;
+        return [...teleLensData].sort((a, b) => {
+            const aOk = isTeleLensCompatibleWithCameraMP(a, teleSelectedCameraMP, teleSelectedCamera) ? 0 : 1;
+            const bOk = isTeleLensCompatibleWithCameraMP(b, teleSelectedCameraMP, teleSelectedCamera) ? 0 : 1;
+            return aOk - bOk;
+        });
+    }, (lens) => {
         teleCalcWdRange.value = lens.workingDistance || '';
 
         const mag = getTeleLensMag(lens);
         teleCalcMagnification.value = mag;
-    }, (lens) => isTeleLensCompatibleWithCameraMP(lens, teleSelectedCameraMP, teleSelectedCamera));
+    });
 
     initSearchableSelect('tele-calc-camera-type', 'tele-calc-camera-results', () => cameraData, (cam) => {
         teleSelectedCamera = cam;
@@ -2521,32 +2892,32 @@ document.addEventListener('DOMContentLoaded', () => {
         teleCalcSensorSize.value = dimensions;
         teleCalcCameraType.dataset.currentRes = cam.resolution || '';
 
-        // Update selected camera MP and clear lens selection if incompatible
-        const resParts = cam.resolution.split('×').map(s => parseInt(s.trim()));
+        const resParts = cam.resolution.split(/[×xX]/).map(s => parseInt(s.trim(), 10));
         teleSelectedCameraMP = (resParts[0] * resParts[1]) / 1000000;
-
-        const currentLensModel = teleCalcLensType.value;
-        if (currentLensModel) {
-            const currentLens = teleLensData.find(l => l.model === currentLensModel);
-            if (currentLens && !isTeleLensCompatibleWithCameraMP(currentLens, teleSelectedCameraMP, cam)) {
-                teleCalcLensType.value = '';
-                teleCalcMagnification.value = '';
-                teleCalcWdRange.value = '';
-            }
-        }
     });
+
+    if (teleCalcCameraType) {
+        teleCalcCameraType.addEventListener('input', () => {
+            if (!teleCalcCameraType.value.trim()) {
+                teleSelectedCamera = null;
+                teleSelectedCameraMP = null;
+                if (teleCalcSensorSize) teleCalcSensorSize.value = '';
+                teleCalcCameraType.dataset.currentRes = '';
+            }
+        });
+    }
 
     // Tele FOV Calculation
     if (teleCalcFovBtn) {
         teleCalcFovBtn.addEventListener('click', () => {
             const mag = parseFloat(teleCalcMagnification.value);
             const sensorStr = teleCalcSensorSize.value;
-            const sensorParts = sensorStr.split('×').map(s => parseFloat(s.trim()));
+            const sensorParts = sensorStr.split(/[×xX]/).map(s => parseFloat(s.trim()));
             const sensorWidth = sensorParts[0] || 0;
             const sensorHeight = sensorParts[1] || 0;
 
             if (!mag || !sensorWidth || !sensorHeight) {
-                alert('Please select both Telecentric Lens and Camera first!');
+                alert('Vui lòng chọn cả Camera và Ống kính Telecentric (hoặc nhập độ phóng đại β) trước khi tính!');
                 return;
             }
 
@@ -2558,8 +2929,12 @@ document.addEventListener('DOMContentLoaded', () => {
             teleCalcFovHeight.value = fovHeight.toFixed(2) + ' mm';
 
             // Calculate Pixel Size and Vision Error
-            const resStr = teleCalcCameraType.dataset.currentRes || '';
-            const resWidth = parseInt(resStr.split('×')[0]) || 1;
+            let resStr = teleCalcCameraType.dataset.currentRes || '';
+            if (!resStr && teleCalcCameraType.value) {
+                const matchedCam = cameraData.find(c => c.model === teleCalcCameraType.value.trim());
+                if (matchedCam && matchedCam.resolution) resStr = matchedCam.resolution;
+            }
+            const resWidth = parseInt((resStr.split(/[×xX]/)[0] || '').trim(), 10) || 1;
             const pixelSizeVal = fovWidth / resWidth;
             teleCalcPixelSize.value = pixelSizeVal.toFixed(4);
             teleCalcVisionError.value = (pixelSizeVal * 3).toFixed(4);
@@ -4609,7 +4984,7 @@ document.addEventListener('DOMContentLoaded', () => {
         scene3D.background = new THREE.Color(0xffffff);
 
         camera3D = new THREE.PerspectiveCamera(45, width / height, 0.1, 4000);
-        camera3D.position.set(240, 220, 300);
+        camera3D.position.set(320, 290, 420);
 
         renderer3D = new THREE.WebGLRenderer({
             canvas: canvas,
@@ -4660,11 +5035,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (controls3D) controls3D.enabled = !event.value;
             });
             transformControls3D.addEventListener('change', function () {
-                if (activeTransformTarget) {
+                if (activeTransformTarget && transformControls3D.dragging) {
                     syncLightSlidersFrom3D();
-                }
-                if (showWdLwdAnnotation) {
-                    drawDimensionAnnotations(current3DConfig);
+                    if (typeof syncDimensionAnnotationsFrom3DObjects === 'function') {
+                        syncDimensionAnnotationsFrom3DObjects();
+                    }
                 }
             });
             scene3D.add(transformControls3D);
@@ -4727,16 +5102,18 @@ document.addEventListener('DOMContentLoaded', () => {
         animFrame3DId = requestAnimationFrame(animate3D);
         if (controls3D) controls3D.update();
 
-        const curProductY = activeWorkGroup3D ? activeWorkGroup3D.position.y : 0;
+        const wpTopLocal = (activeWorkGroup3D && typeof activeWorkGroup3D.userData.productTopLocalY === 'number')
+            ? activeWorkGroup3D.userData.productTopLocalY : 0;
+        const curProductY = (activeWorkGroup3D ? activeWorkGroup3D.position.y : 0) + wpTopLocal;
 
         // ── Dynamic FOV cone: rebuild when workpiece Y has changed ───────────────
         if (activeFovGroup3D && Math.abs(curProductY - (activeFovGroup3D.userData.lastWorkpieceY || 0)) > 0.05) {
             rebuildFovCone(current3DConfig, curProductY);
         }
 
-        // ── Dynamic WD/LWD annotation lines: redraw when workpiece Y has changed ──
+        // ── Dynamic WD/LWD annotation lines: redraw ONLY when workpiece Y has actually changed ──
         if (showWdLwdAnnotation) {
-            if (dimensionGroup3D && (dimAnnotWDBottomY !== curProductY || dimAnnotLWDBottomY !== curProductY)) {
+            if (dimensionGroup3D && (Math.abs(dimAnnotWDBottomY - curProductY) > 0.01 || Math.abs(dimAnnotLWDBottomY - curProductY) > 0.01)) {
                 if (!window._dimIsRedrawing && scene3D) {
                     window._dimIsRedrawing = true;
                     drawDimensionAnnotations(current3DConfig);
@@ -4888,7 +5265,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, yBottom, 0), new THREE.Vector3(xOff - 20, yBottom, 0)]), dim));
         }
 
-        const productSurfaceY = activeWorkGroup3D ? activeWorkGroup3D.position.y : 0;
+        // Bottom surface of WD & LWD = top surface of the product specimen
+        const wpTopLocal = (activeWorkGroup3D && typeof activeWorkGroup3D.userData.productTopLocalY === 'number')
+            ? activeWorkGroup3D.userData.productTopLocalY
+            : 0;
+        const productSurfaceY = (activeWorkGroup3D ? activeWorkGroup3D.position.y : 0) + wpTopLocal;
         const minAllowedY = productSurfaceY + 0.5;   // WD must stay above surface
 
         // Stationary top tick positions (Lens bottom face & Light bottom face)
@@ -4923,11 +5304,11 @@ document.addEventListener('DOMContentLoaded', () => {
         dimLabelWD = Math.abs(dimAnnotWDTopY - dimAnnotWDBottomY);
         dimLabelLWD = dimAnnotLWDTopY - dimAnnotLWDBottomY;  // signed: negative for backlight
 
-        // Keep sidebar inputs in sync with real-time distance
+        // Keep sidebar inputs in sync with real-time distance (never overwrite while user is typing)
         const inpWd = document.getElementById('inp-dim-wd');
         const inpLwd = document.getElementById('inp-dim-lwd');
-        if (inpWd) inpWd.value = dimLabelWD.toFixed(0);
-        if (inpLwd) inpLwd.value = dimLabelLWD.toFixed(0);
+        if (inpWd && document.activeElement !== inpWd) inpWd.value = dimLabelWD.toFixed(0);
+        if (inpLwd && document.activeElement !== inpLwd) inpLwd.value = dimLabelLWD.toFixed(0);
 
         updateDimLabelPositions();
         setupDimDragHandlers();
@@ -5264,6 +5645,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const lblScale = document.getElementById('lbl-light-scale');
 
         if (lblY) lblY.textContent = dy + ' mm';
+        if (typeof syncDimensionAnnotationsFrom3DObjects === 'function') {
+            syncDimensionAnnotationsFrom3DObjects();
+        }
         if (lblX) lblX.textContent = dx + ' mm';
         if (lblZ) lblZ.textContent = dz + ' mm';
         if (lblRot) lblRot.textContent = rot + '°';
@@ -5307,6 +5691,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const lblScale = document.getElementById('lbl-light-scale');
 
         if (lblY) lblY.textContent = dy + ' mm';
+        if (typeof syncDimensionAnnotationsFrom3DObjects === 'function') {
+            syncDimensionAnnotationsFrom3DObjects();
+        }
         if (lblX) lblX.textContent = dx + ' mm';
         if (lblZ) lblZ.textContent = dz + ' mm';
         if (lblRot) lblRot.textContent = rot + '°';
@@ -5419,6 +5806,9 @@ document.addEventListener('DOMContentLoaded', () => {
         initialOpen3DConfig = JSON.parse(JSON.stringify(config || {}));
 
         windowToModalConfig(config || {});
+        if (typeof window._frame3DCamera === 'function') {
+            window._frame3DCamera('isometric', current3DConfig);
+        }
 
         const forceResize = () => {
             on3DWindowResize();
@@ -5506,8 +5896,37 @@ document.addEventListener('DOMContentLoaded', () => {
         // Ensure bottom edge of lens is ALWAYS positioned at EXACTLY Y = wd
         const baseCamAssemblyPosY = wd + (currentLensLen + visExtLen / 2) * camLensScale;
 
+        // Helper: Frame 3D camera cleanly below top toolbar so full model never clips
+        window._frame3DCamera = function (view, cfgOverride) {
+            if (!camera3D || !controls3D) return;
+            const c = cfgOverride || current3DConfig || {};
+            const cWd = Math.max(30, c.workingDistance || 150);
+            const cExt = Math.max(0, c.extensionLength || 0);
+            const cVisExt = cExt > 0 ? Math.max(8, cExt * 1.5) : 0;
+            const selLens = document.getElementById('select-3d-lens-type');
+            const cTele = !!(c.isTelecentric || (c.lensName && /telecentric|tec-|tele/i.test(c.lensName)) || (selLens && selLens.value === 'telecentric'));
+            const cLensLen = cTele ? 95 : 50;
+            const totalH = cWd + (cLensLen + cVisExt + 55) * 0.7;
+            // Aim slightly above midpoint so the whole assembly sits lower, well clear of the top HUD bar
+            const targetY = totalH * 0.58;
+            const dist = Math.max(500, totalH * 2.15);
+
+            if (view === 'front') {
+                camera3D.position.set(0, targetY + 12, dist * 1.08);
+            } else if (view === 'side') {
+                camera3D.position.set(dist * 1.08, targetY + 12, 0);
+            } else if (view === 'top') {
+                camera3D.position.set(0, totalH + dist * 0.9, 0.1);
+            } else {
+                camera3D.position.set(dist * 0.62, targetY + dist * 0.34, dist * 0.82);
+            }
+            controls3D.target.set(0, targetY, 0);
+            controls3D.update();
+        };
+
         if (controls3D) {
-            controls3D.target.set(0, wd / 2, 0);
+            const totalH = wd + (currentLensLen + visExtLen + camLen) * camLensScale;
+            controls3D.target.set(0, totalH * 0.58, 0);
         }
 
         // ==================== 1. UNIFIED CAMERA + LENS ASSEMBLY ====================
@@ -5518,40 +5937,260 @@ document.addEventListener('DOMContentLoaded', () => {
         camLensScaleWrapper.scale.set(camLensScale, camLensScale, camLensScale);
         camLensAssemblyGroup.add(camLensScaleWrapper);
 
-        // 1A. CAMERA BODY
+        // Helper: High-Contrast Full-Face Daekhon Vina Camera Sticker Texture (Unlit / Anti-Glare)
+        function createDaekhonCameraLabelTexture(camModelText) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 640;
+            canvas.height = 480;
+            const ctx = canvas.getContext('2d');
+
+            // Soft off-white sticker base (prevents harsh glare)
+            ctx.fillStyle = '#f1f5f9';
+            ctx.fillRect(0, 0, 640, 480);
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 8;
+            ctx.strokeRect(4, 4, 632, 472);
+
+            // Large Centered Official Segmented Blue Circle Logo
+            const cx = 320, cy = 128, r = 82;
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.fillStyle = '#6c9dce';
+            ctx.fill();
+            // Crisp white 6-segment cuts matching official logo
+            ctx.fillStyle = '#f1f5f9';
+            ctx.fillRect(cx - 5.5, cy - r - 4, 11, r * 2 + 8);
+            ctx.fillRect(cx - r - 4, cy - 30, r * 2 + 8, 10);
+            ctx.fillRect(cx - r - 4, cy + 20, r * 2 + 8, 10);
+            ctx.restore();
+
+            // Large Bold Company Name (Official Serif Style)
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '700 58px Georgia, "Times New Roman", serif';
+            ctx.fillText('DAEKHON VINA', 320, 276);
+
+            ctx.fillStyle = '#1e293b';
+            ctx.font = '700 34px Georgia, "Times New Roman", serif';
+            ctx.fillText('CO., LTD', 320, 322);
+
+            // Divider
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(44, 348);
+            ctx.lineTo(596, 348);
+            ctx.stroke();
+
+            // Bold Camera Model Name
+            const modelStr = (camModelText || 'MV-CS050-10GM').slice(0, 24);
+            ctx.fillStyle = '#1d4ed8';
+            ctx.font = '700 30px "JetBrains Mono", Consolas, monospace';
+            ctx.fillText(modelStr, 320, 392);
+
+            // Clean Bold Barcode Bars at bottom
+            const barY = 412;
+            const barH = 44;
+            let bx = 90;
+            const pattern = [4,2,2,3,5,2,3,4,2,3,2,5,2,4,3,2,4,3,2,2,5,3,2,3,4,2,3,5,3,2,4,3,2,3,4];
+            ctx.fillStyle = '#0f172a';
+            pattern.forEach((w, idx) => {
+                const pxW = w * 3.8;
+                if (idx % 2 === 0 && bx + pxW < 550) {
+                    ctx.fillRect(bx, barY, pxW, barH);
+                }
+                bx += pxW + 2.5;
+            });
+            ctx.textAlign = 'left';
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.anisotropy = 8;
+            return tex;
+        }
+
+        // Helper: Engraved FA Lens Barrel Marking Texture (16mm 1:2.8 1.1" / 2.8 4 8 16 ∞)
+        function createLensEngravingTexture(lensNameStr) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1024;
+            canvas.height = 192;
+            const ctx = canvas.getContext('2d');
+
+            // Matte anodized black barrel background
+            ctx.fillStyle = '#1b1e24';
+            ctx.fillRect(0, 0, 1024, 192);
+
+            // Subtle machined horizontal highlight lines
+            ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, 10); ctx.lineTo(1024, 10);
+            ctx.moveTo(0, 182); ctx.lineTo(1024, 182);
+            ctx.stroke();
+
+            // Extract focal length if available in lensName
+            let focalText = '16mm';
+            if (lensNameStr) {
+                const m = String(lensNameStr).match(/(\d{1,3})\s*mm/i) || String(lensNameStr).match(/[A-Z]{2}(\d{2})\d{2}/);
+                if (m) focalText = `${parseInt(m[1], 10)}mm`;
+            }
+
+            // Crisp white laser-engraved markings (front side + rear side)
+            ctx.fillStyle = '#f1f5f9';
+            ctx.font = '600 34px Inter, Arial, sans-serif';
+            ctx.fillText(focalText, 55, 118);
+            ctx.fillText('1:2.8', 195, 118);
+            ctx.fillText('1.1"', 335, 118);
+
+            // White alignment tick above focal length
+            ctx.fillRect(92, 24, 8, 24);
+
+            // Aperture & focus scale on opposite side (matching right lens in photo)
+            ctx.fillText('2.8', 540, 118);
+            ctx.fillText('4', 655, 118);
+            ctx.fillText('8', 755, 118);
+            ctx.fillText('16', 840, 118);
+
+            // Infinity symbol & index dot
+            ctx.font = '700 38px Inter, Arial, sans-serif';
+            ctx.fillText('∞', 705, 58);
+            ctx.fillRect(830, 26, 8, 22);
+
+            // White index dot below
+            ctx.beginPath();
+            ctx.arc(755, 158, 9, 0, Math.PI * 2);
+            ctx.fill();
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.anisotropy = 4;
+            return tex;
+        }
+
+        // 1A. CAMERA BODY (Matte Black Anodized Industrial Housing + Mounting Screws + Daekhon Vina Sticker)
         const camGroup = new THREE.Group();
         camGroup.position.set(0, visExtLen / 2 + camLen / 2, 0);
 
-        const camGeo = new THREE.BoxGeometry(camSize, camLen, camSize);
-        const camMat = new THREE.MeshStandardMaterial({
-            color: 0x1e2638,
-            metalness: 0.8,
-            roughness: 0.3
+        const camBodyMat = new THREE.MeshStandardMaterial({
+            color: 0x1d2128,
+            metalness: 0.55,
+            roughness: 0.45
         });
-        const camMesh = new THREE.Mesh(camGeo, camMat);
+        const camSeamMat = new THREE.MeshStandardMaterial({
+            color: 0x13161c,
+            metalness: 0.65,
+            roughness: 0.35
+        });
+        const screwMetalMat = new THREE.MeshStandardMaterial({
+            color: 0x3b4252,
+            metalness: 0.85,
+            roughness: 0.25
+        });
+
+        // Main anodized camera housing block
+        const camGeo = new THREE.BoxGeometry(camSize, camLen, camSize);
+        const camMesh = new THREE.Mesh(camGeo, camBodyMat);
         camMesh.castShadow = true;
         camGroup.add(camMesh);
 
-        // Front C-mount flange ring
-        const flangeGeo = new THREE.CylinderGeometry(15, 17, 6, 32);
-        const flangeMat = new THREE.MeshStandardMaterial({ color: 0xc0c8d0, metalness: 0.9, roughness: 0.2 });
+        // Front faceplate seam groove (matching machined front plate near lens mount)
+        const seamGeo = new THREE.BoxGeometry(camSize + 0.5, 1.4, camSize + 0.5);
+        const seamMesh = new THREE.Mesh(seamGeo, camSeamMat);
+        seamMesh.position.y = -camLen / 2 + 10;
+        camGroup.add(seamMesh);
+
+        // 4 small mounting screws on front (+Z) & back (-Z) faces (top and bottom pairs)
+        const camScrewGeo = new THREE.CylinderGeometry(1.7, 1.7, 0.8, 12);
+        const screwCoords = [
+            [-camSize * 0.32, -camLen / 2 + 6.5],
+            [ camSize * 0.32, -camLen / 2 + 6.5],
+            [-camSize * 0.32,  camLen / 2 - 5.5],
+            [ camSize * 0.32,  camLen / 2 - 5.5]
+        ];
+        [1, -1].forEach(zSign => {
+            screwCoords.forEach(([sx, sy]) => {
+                const sc = new THREE.Mesh(camScrewGeo, screwMetalMat);
+                sc.rotation.x = Math.PI / 2;
+                sc.position.set(sx, sy, zSign * (camSize / 2 + 0.2));
+                camGroup.add(sc);
+            });
+        });
+
+        // Daekhon Vina Full-Face Sticker on Front (+Z) and Back (-Z) faces (MeshBasicMaterial prevents whiteout glare)
+        const labelTex = createDaekhonCameraLabelTexture(cfg.cameraName);
+        const labelMat = new THREE.MeshBasicMaterial({
+            map: labelTex,
+            toneMapped: false
+        });
+        const labelGeo = new THREE.PlaneGeometry(camSize * 0.92, camLen * 0.68);
+        const frontLabel = new THREE.Mesh(labelGeo, labelMat);
+        frontLabel.position.set(0, 5.5, camSize / 2 + 0.35);
+        camGroup.add(frontLabel);
+
+        const backLabel = new THREE.Mesh(labelGeo, labelMat);
+        backLabel.rotation.y = Math.PI;
+        backLabel.position.set(0, 5.5, -camSize / 2 - 0.35);
+        camGroup.add(backLabel);
+
+        // Side Logo Sticker ("DAEKHON VINA CO., LTD") on +X and -X faces (full width, anti-glare)
+        const sideCanvas = document.createElement('canvas');
+        sideCanvas.width = 640;
+        sideCanvas.height = 240;
+        const sctx = sideCanvas.getContext('2d');
+        sctx.fillStyle = '#f1f5f9';
+        sctx.fillRect(0, 0, 640, 240);
+        sctx.strokeStyle = '#94a3b8';
+        sctx.lineWidth = 6;
+        sctx.strokeRect(3, 3, 634, 234);
+        const scx = 84, scy = 120, sr = 58;
+        sctx.beginPath();
+        sctx.arc(scx, scy, sr, 0, Math.PI * 2);
+        sctx.fillStyle = '#6c9dce';
+        sctx.fill();
+        sctx.fillStyle = '#f1f5f9';
+        sctx.fillRect(scx - 4.2, scy - sr - 3, 8.4, sr * 2 + 6);
+        sctx.fillRect(scx - sr - 3, scy - 22, sr * 2 + 6, 7.5);
+        sctx.fillRect(scx - sr - 3, scy + 14.5, sr * 2 + 6, 7.5);
+        sctx.fillStyle = '#0f172a';
+        sctx.font = '700 44px Georgia, "Times New Roman", serif';
+        sctx.fillText('DAEKHON VINA', 162, 112);
+        sctx.fillStyle = '#1e293b';
+        sctx.font = '700 32px Georgia, "Times New Roman", serif';
+        sctx.fillText('CO., LTD', 162, 158);
+        const sideTex = new THREE.CanvasTexture(sideCanvas);
+        sideTex.anisotropy = 8;
+        const sideLabelMat = new THREE.MeshBasicMaterial({ map: sideTex, toneMapped: false });
+        const sideLabelGeo = new THREE.PlaneGeometry(camSize * 0.92, camSize * 0.36);
+
+        const rightLabel = new THREE.Mesh(sideLabelGeo, sideLabelMat);
+        rightLabel.rotation.y = Math.PI / 2;
+        rightLabel.position.set(camSize / 2 + 0.35, 5.5, 0);
+        camGroup.add(rightLabel);
+
+        const leftLabel = new THREE.Mesh(sideLabelGeo, sideLabelMat);
+        leftLabel.rotation.y = -Math.PI / 2;
+        leftLabel.position.set(-camSize / 2 - 0.35, 5.5, 0);
+        camGroup.add(leftLabel);
+
+        // Dark anodized C-mount collar protruding from front of camera body
+        const flangeGeo = new THREE.CylinderGeometry(15.5, 16.5, 7, 36);
+        const flangeMat = new THREE.MeshStandardMaterial({ color: 0x222730, metalness: 0.7, roughness: 0.35 });
         const flangeMesh = new THREE.Mesh(flangeGeo, flangeMat);
-        flangeMesh.position.y = -camLen / 2 - 3;
+        flangeMesh.position.y = -camLen / 2 - 3.5;
         camGroup.add(flangeMesh);
 
-        // Rear RJ45/USB3 connector ports
-        const portGeo = new THREE.CylinderGeometry(6, 6, 8, 16);
-        const portMat = new THREE.MeshStandardMaterial({ color: 0x0a0d14, metalness: 0.5, roughness: 0.5 });
+        // Rear GigE / Power connector port on top (+Y) face
+        const portGeo = new THREE.CylinderGeometry(5.5, 5.5, 6, 16);
+        const portMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.25 });
         const portMesh = new THREE.Mesh(portGeo, portMat);
-        portMesh.rotation.x = Math.PI / 2;
-        portMesh.position.set(0, camLen / 4, camSize / 2 + 3);
+        portMesh.position.set(8, camLen / 2 + 2.5, 0);
         camGroup.add(portMesh);
 
         // Status LED
-        const ledGeo = new THREE.SphereGeometry(2, 16, 16);
-        const ledMat = new THREE.MeshBasicMaterial({ color: 0x00f2ff });
+        const ledGeo = new THREE.SphereGeometry(1.6, 14, 14);
+        const ledMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
         const ledMesh = new THREE.Mesh(ledGeo, ledMat);
-        ledMesh.position.set(-camSize / 3, camLen / 3, camSize / 2 + 1);
+        ledMesh.position.set(-camSize / 3, camLen / 2 + 0.6, camSize / 3);
         camGroup.add(ledMesh);
 
         camLensScaleWrapper.add(camGroup);
@@ -5583,105 +6222,210 @@ document.addEventListener('DOMContentLoaded', () => {
         const lensGroup = new THREE.Group();
 
         if (isTelecentricLens) {
-            // Detailed Industrial Telecentric Lens with Coaxial Illumination Side Port (Matching User Reference Photo)
+            // Sleek Industrial Standard Telecentric Lens (Matching Reference Photo: Wide Gunmetal C-Mount Flange, 2-Stage Stepped Black Barrel, Multi-Coated Front Lens)
             const teleLen = 95;
             lensGroup.position.set(0, -visExtLen / 2 - teleLen / 2, 0);
 
-            // 1. C-Mount Top Connection Collar
-            const topCollarGeo = new THREE.CylinderGeometry(15, 15, 14, 32);
-            const collarMat = new THREE.MeshStandardMaterial({ color: 0x1e2433, metalness: 0.85, roughness: 0.25 });
-            const topCollar = new THREE.Mesh(topCollarGeo, collarMat);
-            topCollar.position.y = teleLen / 2 - 7;
-            lensGroup.add(topCollar);
+            const teleBlackMat = new THREE.MeshStandardMaterial({ color: 0x1b1e24, metalness: 0.62, roughness: 0.34 });
+            const teleGunmetalMat = new THREE.MeshStandardMaterial({ color: 0x9aa3b2, metalness: 0.88, roughness: 0.24 });
+            const teleDarkGrooveMat = new THREE.MeshStandardMaterial({ color: 0x101318, metalness: 0.7, roughness: 0.35 });
 
-            // Laser Engraved Silver Ring Collar
-            const markRingGeo = new THREE.CylinderGeometry(15.5, 15.5, 6, 32);
-            const markRingMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.95, roughness: 0.1 });
-            const markRing = new THREE.Mesh(markRingGeo, markRingMat);
-            markRing.position.y = teleLen / 2 - 14;
-            lensGroup.add(markRing);
+            // 1. Wide Brushed Gunmetal-Silver C-Mount Flange Collar (Camera Side, top)
+            const cMountTopGeo = new THREE.CylinderGeometry(16.2, 16.6, 5.0, 44);
+            const cMountTop = new THREE.Mesh(cMountTopGeo, teleGunmetalMat);
+            cMountTop.position.y = teleLen / 2 - 2.5;
+            lensGroup.add(cMountTop);
 
-            // 2. Long Slender Main Barrel Body Tube
-            const mainTubeGeo = new THREE.CylinderGeometry(14, 14, 48, 32);
-            const tubeMat = new THREE.MeshStandardMaterial({ color: 0x121620, metalness: 0.85, roughness: 0.3 });
-            const mainTube = new THREE.Mesh(mainTubeGeo, tubeMat);
-            mainTube.position.y = 5;
-            lensGroup.add(mainTube);
+            // Fine dark groove on gunmetal collar
+            const collarGroove = new THREE.Mesh(new THREE.TorusGeometry(16.5, 0.35, 10, 44), teleDarkGrooveMat);
+            collarGroove.rotation.x = Math.PI / 2;
+            collarGroove.position.y = teleLen / 2 - 4.8;
+            lensGroup.add(collarGroove);
 
-            // 3. Perpendicular Coaxial Light Side Input Port (Side Tube matching User Photo)
-            const coaxPortGeo = new THREE.CylinderGeometry(6.5, 6.5, 18, 24);
-            const coaxPortMat = new THREE.MeshStandardMaterial({ color: 0x181e2b, metalness: 0.85, roughness: 0.3 });
-            const coaxPort = new THREE.Mesh(coaxPortGeo, coaxPortMat);
-            coaxPort.rotation.z = Math.PI / 2;
-            coaxPort.position.set(14, 2, 0);
-            lensGroup.add(coaxPort);
+            // Main wide gunmetal mounting ring with chamfered lower lip
+            const wideFlangeGeo = new THREE.CylinderGeometry(17.2, 17.2, 9.5, 44);
+            const wideFlange = new THREE.Mesh(wideFlangeGeo, teleGunmetalMat);
+            wideFlange.position.y = teleLen / 2 - 9.8;
+            lensGroup.add(wideFlange);
 
-            // Side Port Lock Thumbscrew
-            const screwGeo = new THREE.CylinderGeometry(2, 2, 6, 16);
-            const screwMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.95, roughness: 0.1 });
-            const screwMesh = new THREE.Mesh(screwGeo, screwMat);
-            screwMesh.position.set(16, 8, 0);
-            lensGroup.add(screwMesh);
+            const flangeBevelGeo = new THREE.CylinderGeometry(17.2, 15.6, 2.2, 44);
+            const flangeBevel = new THREE.Mesh(flangeBevelGeo, teleGunmetalMat);
+            flangeBevel.position.y = teleLen / 2 - 15.6;
+            lensGroup.add(flangeBevel);
 
-            // 4. Wide Flared Front Objective Hood
-            const hoodGeo = new THREE.CylinderGeometry(14, 23, 30, 32);
-            const hoodMesh = new THREE.Mesh(hoodGeo, tubeMat);
-            hoodMesh.position.y = -teleLen / 2 + 16;
-            lensGroup.add(hoodMesh);
+            // Small recessed set-screw hole on side of gunmetal flange
+            const setScrewHole = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 1.0, 14), teleDarkGrooveMat);
+            setScrewHole.rotation.z = Math.PI / 2;
+            setScrewHole.position.set(17.1, teleLen / 2 - 9.8, 0);
+            lensGroup.add(setScrewHole);
 
-            // 5. Multi-Coated Optical Glass Front Element
-            const glassGeo = new THREE.CylinderGeometry(20.5, 20.5, 2.5, 32);
-            const glassMat = new THREE.MeshPhysicalMaterial({
-                color: 0x00f2ff,
-                emissive: 0x004466,
-                emissiveIntensity: 0.25,
+            // 2. Upper Slender Smooth Matte-Black Barrel
+            const upperTubeGeo = new THREE.CylinderGeometry(12.6, 12.6, 37, 44);
+            const upperTube = new THREE.Mesh(upperTubeGeo, teleBlackMat);
+            upperTube.position.y = teleLen / 2 - 34.5;
+            lensGroup.add(upperTube);
+
+            // Subtle hairline machined seam on upper barrel
+            const barrelSeam = new THREE.Mesh(new THREE.TorusGeometry(12.68, 0.18, 8, 44), teleGunmetalMat);
+            barrelSeam.rotation.x = Math.PI / 2;
+            barrelSeam.position.y = teleLen / 2 - 26.5;
+            lensGroup.add(barrelSeam);
+
+            // 3. Smooth Beveled Step Transition to Lower Wider Barrel
+            const stepBevelGeo = new THREE.CylinderGeometry(12.6, 15.4, 3.5, 44);
+            const stepBevel = new THREE.Mesh(stepBevelGeo, teleBlackMat);
+            stepBevel.position.y = teleLen / 2 - 54.5;
+            lensGroup.add(stepBevel);
+
+            // 4. Lower Wider Straight Cylindrical Objective Barrel (Object Side)
+            const lowerBarrelGeo = new THREE.CylinderGeometry(15.4, 15.2, 39, 44);
+            const lowerBarrel = new THREE.Mesh(lowerBarrelGeo, teleBlackMat);
+            lowerBarrel.position.y = -teleLen / 2 + 19.5;
+            lensGroup.add(lowerBarrel);
+
+            // Inner black recessed bezel wall at front objective
+            const frontRim = new THREE.Mesh(new THREE.TorusGeometry(14.0, 1.1, 14, 44), teleDarkGrooveMat);
+            frontRim.rotation.x = Math.PI / 2;
+            frontRim.position.y = -teleLen / 2 + 0.6;
+            lensGroup.add(frontRim);
+
+            // 5. Multi-Coated Iridescent Green/Cyan Curved Front Optical Glass Element
+            const glassOuterGeo = new THREE.CylinderGeometry(13.2, 13.2, 1.8, 40);
+            const glassOuterMat = new THREE.MeshPhysicalMaterial({
+                color: 0x34d399,
+                emissive: 0x065f46,
+                emissiveIntensity: 0.22,
                 transparent: true,
-                opacity: 0.75,
-                roughness: 0.05,
-                metalness: 0.1,
-                transmission: 0.9
+                opacity: 0.78,
+                roughness: 0.06,
+                metalness: 0.18,
+                transmission: 0.85
             });
-            const glassMesh = new THREE.Mesh(glassGeo, glassMat);
-            glassMesh.position.y = -teleLen / 2;
-            lensGroup.add(glassMesh);
+            const glassOuter = new THREE.Mesh(glassOuterGeo, glassOuterMat);
+            glassOuter.position.y = -teleLen / 2 + 1.2;
+            lensGroup.add(glassOuter);
+
+            // Subtle inner blue-violet anti-reflective coating ring
+            const glassInnerRing = new THREE.Mesh(
+                new THREE.TorusGeometry(9.2, 1.2, 12, 36),
+                new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 })
+            );
+            glassInnerRing.rotation.x = Math.PI / 2;
+            glassInnerRing.position.y = -teleLen / 2 + 0.4;
+            lensGroup.add(glassInnerRing);
 
         } else {
-            // Standard Fixed Focal Length Lens
+            // Detailed Industrial FA Lens (Matching Reference Photo: Silver C-Mount Ring, Ribbed Rings, Engraved Markings, Locking Thumbscrews)
             const lensLen = 50;
             lensGroup.position.set(0, -visExtLen / 2 - lensLen / 2, 0);
 
-            const lUpperGeo = new THREE.CylinderGeometry(16, 18, 18, 32);
-            const lMat1 = new THREE.MeshStandardMaterial({ color: 0x111622, metalness: 0.7, roughness: 0.3 });
-            const lUpperMesh = new THREE.Mesh(lUpperGeo, lMat1);
-            lUpperMesh.position.y = 14;
-            lensGroup.add(lUpperMesh);
+            const lensBlackMat = new THREE.MeshStandardMaterial({ color: 0x1a1e24, metalness: 0.58, roughness: 0.38 });
+            const lensGripMat = new THREE.MeshStandardMaterial({ color: 0x22272f, metalness: 0.5, roughness: 0.48 });
+            const silverRingMat = new THREE.MeshStandardMaterial({ color: 0xdbe2ea, metalness: 0.9, roughness: 0.22 });
+            const thumbScrewMat = new THREE.MeshStandardMaterial({ color: 0x717a87, metalness: 0.88, roughness: 0.28 });
 
-            const lMidGeo = new THREE.CylinderGeometry(19, 19, 16, 32);
-            const lMat2 = new THREE.MeshStandardMaterial({ color: 0x242d40, metalness: 0.6, roughness: 0.5 });
-            const lMidMesh = new THREE.Mesh(lMidGeo, lMat2);
-            lMidMesh.position.y = -2;
+            // 1. Brushed Silver Anodized C-Mount Base Ring (at top of lens meeting camera collar)
+            const silverBaseGeo = new THREE.CylinderGeometry(18.6, 19.2, 4.2, 40);
+            const silverBaseMesh = new THREE.Mesh(silverBaseGeo, silverRingMat);
+            silverBaseMesh.position.y = 22.8;
+            lensGroup.add(silverBaseMesh);
+
+            // 2. Upper Ribbed Iris Grip Ring (near camera side)
+            const irisCoreGeo = new THREE.CylinderGeometry(18.5, 18.8, 12.5, 40);
+            const irisCoreMesh = new THREE.Mesh(irisCoreGeo, lensGripMat);
+            irisCoreMesh.position.y = 14.2;
+            lensGroup.add(irisCoreMesh);
+
+            // Vertical fluted ribs around Iris Grip Ring
+            const ribGeo = new THREE.BoxGeometry(1.1, 10.5, 1.0);
+            const ribCount = 28;
+            for (let i = 0; i < ribCount; i++) {
+                const ang = (i / ribCount) * Math.PI * 2;
+                const rib = new THREE.Mesh(ribGeo, lensBlackMat);
+                rib.position.set(Math.cos(ang) * 18.7, 14.2, Math.sin(ang) * 18.7);
+                rib.rotation.y = -ang;
+                lensGroup.add(rib);
+            }
+
+            // 2 Protruding Knurled Locking Thumbscrews on Iris Ring (left & right, matching reference photo)
+            const addThumbScrew = (angleRad, yPos) => {
+                const tsGroup = new THREE.Group();
+                const shaft = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 4.5, 12), thumbScrewMat);
+                shaft.rotation.z = Math.PI / 2;
+                shaft.position.x = 2.0;
+                const head = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 3.6, 16), thumbScrewMat);
+                head.rotation.z = Math.PI / 2;
+                head.position.x = 4.6;
+                tsGroup.add(shaft, head);
+                tsGroup.position.set(Math.cos(angleRad) * 18.5, yPos, Math.sin(angleRad) * 18.5);
+                tsGroup.rotation.y = -angleRad;
+                lensGroup.add(tsGroup);
+            };
+            addThumbScrew(0, 13.5);
+            addThumbScrew(Math.PI, 13.5);
+
+            // 3. Middle Smooth Engraved Ring with White Focal/Aperture Markings
+            const engravingTex = createLensEngravingTexture(cfg.lensName);
+            const midEngraveMat = new THREE.MeshStandardMaterial({
+                map: engravingTex,
+                metalness: 0.45,
+                roughness: 0.42
+            });
+            const lMidGeo = new THREE.CylinderGeometry(19.0, 19.0, 12.2, 48, 1, true);
+            const lMidMesh = new THREE.Mesh(lMidGeo, midEngraveMat);
+            lMidMesh.position.y = 1.6;
             lensGroup.add(lMidMesh);
 
-            const lLowerGeo = new THREE.CylinderGeometry(18, 20, 16, 32);
-            const lLowerMesh = new THREE.Mesh(lLowerGeo, lMat1);
-            lLowerMesh.position.y = -18;
-            lensGroup.add(lLowerMesh);
+            // Solid inner core for middle ring + subtle divider grooves
+            const midCoreMesh = new THREE.Mesh(new THREE.CylinderGeometry(18.8, 18.8, 12.4, 36), lensBlackMat);
+            midCoreMesh.position.y = 1.6;
+            lensGroup.add(midCoreMesh);
 
-            const glassGeo = new THREE.CylinderGeometry(17, 17, 2, 32);
+            // Third thumbscrew on middle/focus ring (matching right lens in photo)
+            addThumbScrew(Math.PI * 0.15, 0.5);
+
+            // 4. Lower Ribbed Focus Ring + Front Barrel (object side)
+            const focusCoreGeo = new THREE.CylinderGeometry(19.0, 19.5, 14.5, 40);
+            const focusCoreMesh = new THREE.Mesh(focusCoreGeo, lensBlackMat);
+            focusCoreMesh.position.y = -12.0;
+            lensGroup.add(focusCoreMesh);
+
+            // Horizontal recessed grooves on front focus barrel (like reference photo)
+            [-7.2, -11.5, -16.2].forEach(gy => {
+                const gRing = new THREE.Mesh(
+                    new THREE.TorusGeometry(19.35, 0.45, 12, 40),
+                    camSeamMat
+                );
+                gRing.rotation.x = Math.PI / 2;
+                gRing.position.y = gy;
+                lensGroup.add(gRing);
+            });
+
+            // Front objective bezel lip
+            const frontLipGeo = new THREE.CylinderGeometry(19.4, 19.0, 5.5, 40);
+            const frontLipMesh = new THREE.Mesh(frontLipGeo, lensBlackMat);
+            frontLipMesh.position.y = -21.8;
+            lensGroup.add(frontLipMesh);
+
+            // 5. Recessed Multi-coated Optical Front Glass Element
+            const glassGeo = new THREE.CylinderGeometry(16.2, 16.2, 2, 36);
             const glassMat = new THREE.MeshPhysicalMaterial({
-                color: 0x88ccff,
+                color: 0x38bdf8,
+                emissive: 0x0c4a6e,
+                emissiveIntensity: 0.2,
                 transparent: true,
-                opacity: 0.65,
-                roughness: 0.1,
-                metalness: 0.1,
-                transmission: 0.9
+                opacity: 0.72,
+                roughness: 0.08,
+                metalness: 0.15,
+                transmission: 0.85
             });
             const glassMesh = new THREE.Mesh(glassGeo, glassMat);
-            glassMesh.position.y = -lensLen / 2;
+            glassMesh.position.y = -lensLen / 2 + 0.5;
             lensGroup.add(glassMesh);
         }
 
         camLensScaleWrapper.add(lensGroup);
+        window._activeLensGroup3D = lensGroup;
 
         components3DGroup.add(camLensAssemblyGroup);
         activeCamAssemblyGroup3D = camLensAssemblyGroup;
@@ -6517,52 +7261,8 @@ document.addEventListener('DOMContentLoaded', () => {
         syncDualLightUI();
 
         // ==================== 5. FOV OPTICAL CONE ====================
-        if (cfg.showFov !== false) {
-            const fovConeGroup = new THREE.Group();
-            const topLensY = wd;
-            const botY = 0;
-
-            // 4 Corner Lines forming Pyramid
-            const lineMat = new THREE.LineBasicMaterial({ color: lightColorHex, linewidth: 2, transparent: true, opacity: 0.8 });
-            const corners = [
-                [-fovW / 2, botY, -fovH / 2],
-                [fovW / 2, botY, -fovH / 2],
-                [fovW / 2, botY, fovH / 2],
-                [-fovW / 2, botY, fovH / 2]
-            ];
-
-            corners.forEach(c => {
-                const points = [];
-                points.push(new THREE.Vector3(0, topLensY, 0));
-                points.push(new THREE.Vector3(c[0], c[1], c[2]));
-                const lineGeo = new THREE.BufferGeometry().setFromPoints(points);
-                fovConeGroup.add(new THREE.Line(lineGeo, lineMat));
-            });
-
-            // Translucent Pyramid Volume
-            const pyShape = new THREE.BufferGeometry();
-            const vertices = new Float32Array([
-                0, topLensY, 0, -fovW / 2, botY, -fovH / 2, fovW / 2, botY, -fovH / 2,
-                0, topLensY, 0, fovW / 2, botY, -fovH / 2, fovW / 2, botY, fovH / 2,
-                0, topLensY, 0, fovW / 2, botY, fovH / 2, -fovW / 2, botY, fovH / 2,
-                0, topLensY, 0, -fovW / 2, botY, fovH / 2, -fovW / 2, botY, -fovH / 2
-            ]);
-            pyShape.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
-            pyShape.computeVertexNormals();
-
-            const pyMat = new THREE.MeshBasicMaterial({
-                color: lightColorHex,
-                transparent: true,
-                opacity: 0.12,
-                side: THREE.DoubleSide
-            });
-            const pyMesh = new THREE.Mesh(pyShape, pyMat);
-            fovConeGroup.add(pyMesh);
-
-            components3DGroup.add(fovConeGroup);
-            activeFovGroup3D = fovConeGroup;
-            activeFovGroup3D.userData.lastWorkpieceY = 0;  // workpiece starts at Y=0
-        }
+        // Projection rays from camera to workpiece removed per user request
+        activeFovGroup3D = null;
 
         // ==================== 6. TARGET WORKPIECE ====================
         const workGroup = new THREE.Group();
@@ -6638,31 +7338,63 @@ document.addEventListener('DOMContentLoaded', () => {
             workGroup.add(gridMesh);
         }
 
+        // Record exact top surface of the product (in workGroup local Y) so WD & LWD start from the product surface
+        const wpTopMap = { pcb: 3, cnc: 15, grid: 1, bottle: 0 };
+        workGroup.userData.productTopLocalY = wpTopMap[wpType] !== undefined ? wpTopMap[wpType] : 0;
+
         components3DGroup.add(workGroup);
         activeWorkGroup3D = workGroup;
         baseWorkGroupPosY = workGroup.position.y;
 
         select3DTransformTarget(activeWorkGroup3D, 'Workpiece / Product Specimen');
 
-        // ── Auto-fill dimension annotations from calculated config ──────────────────
-        // WD: always from the calculated working distance (lens bottom → product)
-        dimAnnotationWD = cfg.workingDistance || 150;
+        // Helper: Recompute real Lens bottom & Light housing bottom Y and sync WD/LWD lines + inputs live
+        window._getLightHousingBottomY = (grp, lType) => {
+            if (!grp) return 0;
+            const halfH = ({
+                'ring': 13,
+                'ring-flat': 7.5,
+                'coaxial': 12,
+                'dome': 20,
+                'backlight': 5,
+                'bar': 10,
+                'square-bar': 10
+            })[lType] || 13;
+            return grp.position.y - halfH * (grp.scale ? grp.scale.y : 1);
+        };
 
-        // LWD: from the real light bottom Y position.
-        // baseLightPosY = lightGroup.position.y (world). Light half-heights per type:
-        const halfHOf = (t) => ({ 'ring': 13, 'ring-flat': 8, 'coaxial': 12, 'dome': 30, 'backlight': 5, 'bar': 10, 'square-bar': 10 }[t] || 13);
-        let lightBottomY = baseLightPosY - halfHOf(cfg.lightType || 'ring');
-        // Dual-light: LWD is measured from the lowest (front-most) light
-        if (activeLightGroup2_3D) {
-            lightBottomY = Math.min(lightBottomY, baseLight2PosY - halfHOf(cfg.light2Type || 'bar'));
-        }
-        const initProdY = activeWorkGroup3D ? activeWorkGroup3D.position.y : 0;
-        dimAnnotationLWD = Math.max(initProdY + 0.5, lightBottomY);
+        window._syncDimensionAnnotationsFrom3DObjects = () => {
+            if (!activeWorkGroup3D) return;
+            const prodY = activeWorkGroup3D.position.y + (activeWorkGroup3D.userData.productTopLocalY || 0);
+
+            if (activeCamAssemblyGroup3D && window._activeLensGroup3D) {
+                activeCamAssemblyGroup3D.updateMatrixWorld(true);
+                window._activeLensGroup3D.updateMatrixWorld(true);
+                const lBox = new THREE.Box3().setFromObject(window._activeLensGroup3D);
+                if (isFinite(lBox.min.y)) {
+                    dimAnnotationWD = Math.max(prodY + 0.5, lBox.min.y);
+                    dimAnnotWDTopY = dimAnnotationWD;
+                }
+            }
+
+            if (activeLightGroup3D) {
+                let lBot = window._getLightHousingBottomY(activeLightGroup3D, current3DConfig.lightType || 'ring');
+                if (activeLightGroup2_3D) {
+                    lBot = Math.min(lBot, window._getLightHousingBottomY(activeLightGroup2_3D, current3DConfig.light2Type || 'bar'));
+                }
+                dimAnnotationLWD = (current3DConfig.lightType === 'backlight') ? lBot : Math.max(prodY + 0.5, lBot);
+                dimAnnotLWDTopY = dimAnnotationLWD;
+            }
+
+            if (showWdLwdAnnotation) {
+                drawDimensionAnnotations(current3DConfig);
+            }
+        };
 
         // Reset line X offsets so they reinitialise from the new config's base offset
         dimWDXOffset = 0;
         dimLWDXOffset = 0;
-        drawDimensionAnnotations(cfg);
+        window._syncDimensionAnnotationsFrom3DObjects();
     }
 
     // Export 3D Snapshot as High-Resolution Square PNG Image (1:1 Aspect Ratio)
@@ -6976,18 +7708,9 @@ document.addEventListener('DOMContentLoaded', () => {
             presetBtns.forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
             const view = btn.getAttribute('data-view');
-            const wd = current3DConfig.workingDistance || 150;
-
-            if (view === 'isometric') {
-                camera3D.position.set(240, 220, 300);
-            } else if (view === 'front') {
-                camera3D.position.set(0, wd / 2, 380);
-            } else if (view === 'side') {
-                camera3D.position.set(380, wd / 2, 0);
-            } else if (view === 'top') {
-                camera3D.position.set(0, wd * 2.5, 0.1);
+            if (typeof window._frame3DCamera === 'function') {
+                window._frame3DCamera(view, current3DConfig);
             }
-            if (controls3D) controls3D.target.set(0, wd / 2, 0);
         });
     });
 
@@ -7025,9 +7748,9 @@ document.addEventListener('DOMContentLoaded', () => {
         window._resetDimTop = false;
 
         // 5. Restore camera to the initial isometric position
-        const wd = cfg.workingDistance || 150;
-        if (camera3D) camera3D.position.set(240, 220, 300);
-        if (controls3D) controls3D.target.set(0, wd / 2, 0);
+        if (typeof window._frame3DCamera === 'function') {
+            window._frame3DCamera('isometric', cfg);
+        }
 
         // 6. Restore dropdowns to initial values
         const initLightType = cfg.lightType || 'ring';
@@ -7189,21 +7912,53 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    function syncDimensionAnnotationsFrom3DObjects() {
+        if (typeof window._syncDimensionAnnotationsFrom3DObjects === 'function') {
+            window._syncDimensionAnnotationsFrom3DObjects();
+        }
+    }
+
+    const applyManualDimLabels = () => {
+        const inpWd = document.getElementById('inp-dim-wd');
+        const inpLwd = document.getElementById('inp-dim-lwd');
+        if (inpWd && inpWd.value.trim() !== '') {
+            const parsedWd = parseFloat(inpWd.value);
+            if (!isNaN(parsedWd) && parsedWd >= 0) {
+                dimLabelWD = parsedWd;
+                const hudWd = document.getElementById('hud-wd-val');
+                if (hudWd) hudWd.textContent = parsedWd.toFixed(0) + ' mm';
+            }
+        }
+        if (inpLwd && inpLwd.value.trim() !== '') {
+            const parsedLwd = parseFloat(inpLwd.value);
+            if (!isNaN(parsedLwd)) {
+                dimLabelLWD = parsedLwd;
+            }
+        }
+        // Only update the displayed measurement label text — do NOT move 3D objects or dimension lines
+        updateDimLabelPositions();
+    };
+
     const btnApplyDim = document.getElementById('btn-apply-dim-annotation');
     if (btnApplyDim) {
-        btnApplyDim.addEventListener('click', () => {
-            const inpWd = document.getElementById('inp-dim-wd');
-            const inpLwd = document.getElementById('inp-dim-lwd');
-            // Only update the LABEL text — dimension line endpoints do NOT move
-            if (inpWd) dimLabelWD = Math.max(0, parseFloat(inpWd.value) || dimLabelWD);
-            // LWD allows negative values for backlight mode (light below workpiece)
-            if (inpLwd) {
-                const parsed = parseFloat(inpLwd.value);
-                if (!isNaN(parsed)) dimLabelLWD = parsed;
-            }
-            updateDimLabelPositions();   // refresh label badges only, no 3D rebuild
-        });
+        btnApplyDim.addEventListener('click', applyManualDimLabels);
     }
+    ['inp-dim-wd', 'inp-dim-lwd'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.addEventListener('mousedown', (e) => e.stopPropagation());
+            el.addEventListener('pointerdown', (e) => e.stopPropagation());
+            el.addEventListener('keydown', (e) => {
+                e.stopPropagation();
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    applyManualDimLabels();
+                }
+            });
+            el.addEventListener('input', applyManualDimLabels);
+            el.addEventListener('change', applyManualDimLabels);
+        }
+    });
 
     const select3DBgTheme = document.getElementById('select-3d-bg-theme');
     if (select3DBgTheme) {
