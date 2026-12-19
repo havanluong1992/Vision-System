@@ -1181,10 +1181,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         function renderResults(query) {
             results.innerHTML = '';
-            let pool = data;
+            let pool = (typeof data === 'function') ? data() : data;
             // Apply dynamic filter if provided
             if (typeof filterFn === 'function') {
-                pool = data.filter(filterFn);
+                pool = pool.filter(filterFn);
             }
             const filtered = pool.filter(item =>
                 item.model.toLowerCase().includes(query.toLowerCase())
@@ -1199,7 +1199,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const div = document.createElement('div');
                 div.className = 'search-select-item';
 
-                const regex = query ? new RegExp(`(${query})`, 'gi') : null;
+                const regex = query ? new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi') : null;
                 const highlighted = regex ? item.model.replace(regex, '<b>$1</b>') : item.model;
                 div.innerHTML = highlighted;
 
@@ -1396,15 +1396,56 @@ document.addEventListener('DOMContentLoaded', () => {
     // ===== TELECENTRIC CALCULATOR =====
     let teleSelectedCameraMP = null;
 
-    function isTeleLensCompatibleWithCameraMP(lens, cameraMP) {
-        if (cameraMP === null || cameraMP === undefined) return true;
-        const lensSensorSize = lens.sensorSize || '';
-        if (lensSensorSize.includes('2/3')) {
-            return cameraMP < 5;
-        } else if (lensSensorSize.includes('1') || lensSensorSize.includes('1.1')) {
-            return cameraMP >= 12;
+    let teleSelectedCamera = null;
+
+    // Diagonal (mm) of a camera sensor, from its dimensions string or sensor-size map
+    function getCameraSensorDiagonal(cam) {
+        if (!cam) return null;
+        const dimStr = cam.dimensions || sensorDimensionsMap[cam.sensorSize] || '';
+        const p = dimStr.split('×').map(s => parseFloat(s.trim()));
+        if (p.length >= 2 && p[0] > 0 && p[1] > 0) return Math.sqrt(p[0] * p[0] + p[1] * p[1]);
+        return null;
+    }
+
+    // Image-circle diagonal (mm) a telecentric lens can cover, from its format
+    function getTeleLensImageCircle(lens) {
+        const s = (lens.sensorSize || '').replace(/\s/g, '');
+        if (s.startsWith('1.1')) return 17.6;
+        if (s.startsWith('2/3')) return 11;
+        if (s.startsWith('1"') || s === '1') return 16;
+        return null;
+    }
+
+    // A lens is compatible when its image circle covers the camera sensor.
+    // (Fallback to MP rule only when the camera diagonal is unknown.)
+    function isTeleLensCompatibleWithCameraMP(lens, cameraMP, cam) {
+        const camera = cam || teleSelectedCamera;
+        const diag = getCameraSensorDiagonal(camera);
+        const circle = getTeleLensImageCircle(lens);
+        if (diag !== null) {
+            if (circle === null) return true;
+            return diag <= circle + 0.6;
         }
+        if (cameraMP === null || cameraMP === undefined) return true;
+        if (circle === 11) return cameraMP <= 5.5;
+        if (circle !== null) return cameraMP > 5.5;
         return true;
+    }
+
+    function getTeleLensMag(lens) {
+        if (lens.mag) return String(lens.mag);
+        const m = lens.model || '';
+        if (/^TEC-M55/.test(m)) return '0.55';
+        if (m.startsWith('TEC-M')) {
+            const n = parseInt(m.substring(5, 7), 10);
+            if (!isNaN(n)) return (n / 10).toFixed(1);
+        } else if (m.startsWith('TEC-V')) {
+            if (m.includes('0345')) return '0.34';
+            if (m.startsWith('TEC-V05')) return '0.5';
+            if (m.startsWith('TEC-V10')) return '1.0';
+            if (m.startsWith('TEC-V03')) return '0.34';
+        }
+        return '';
     }
 
     const teleCalcLensType = document.getElementById('tele-calc-lens-type');
@@ -1419,27 +1460,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const teleCalcFovBtn = document.getElementById('tele-calc-fov-btn');
 
     // Initialize Searchable Selects for Tele Calculator
-    initSearchableSelect('tele-calc-lens-type', 'tele-calc-lens-results', teleLensData, (lens) => {
+    initSearchableSelect('tele-calc-lens-type', 'tele-calc-lens-results', () => teleLensData, (lens) => {
         teleCalcWdRange.value = lens.workingDistance || '';
 
-        // Try to extract magnification from model or use saved mag
-        let mag = lens.mag || '';
-        if (!mag) {
-            if (lens.model.startsWith('TEC-M')) {
-                const numericPart = lens.model.substring(5, 7);
-                if (!isNaN(numericPart)) {
-                    mag = (parseFloat(numericPart) / 10).toFixed(1);
-                }
-            } else if (lens.model.startsWith('TEC-V')) {
-                if (lens.model.includes('05')) mag = '0.5';
-                else if (lens.model.includes('03')) mag = '0.34';
-                else if (lens.model.includes('10')) mag = '1.0';
-            }
-        }
+        const mag = getTeleLensMag(lens);
         teleCalcMagnification.value = mag;
-    }, (lens) => isTeleLensCompatibleWithCameraMP(lens, teleSelectedCameraMP));
+    }, (lens) => isTeleLensCompatibleWithCameraMP(lens, teleSelectedCameraMP, teleSelectedCamera));
 
-    initSearchableSelect('tele-calc-camera-type', 'tele-calc-camera-results', cameraData, (cam) => {
+    initSearchableSelect('tele-calc-camera-type', 'tele-calc-camera-results', () => cameraData, (cam) => {
+        teleSelectedCamera = cam;
         const dimensions = cam.dimensions || sensorDimensionsMap[cam.sensorSize] || 'N/A';
         teleCalcSensorSize.value = dimensions;
         teleCalcCameraType.dataset.currentRes = cam.resolution || '';
@@ -1451,7 +1480,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const currentLensModel = teleCalcLensType.value;
         if (currentLensModel) {
             const currentLens = teleLensData.find(l => l.model === currentLensModel);
-            if (currentLens && !isTeleLensCompatibleWithCameraMP(currentLens, teleSelectedCameraMP)) {
+            if (currentLens && !isTeleLensCompatibleWithCameraMP(currentLens, teleSelectedCameraMP, cam)) {
                 teleCalcLensType.value = '';
                 teleCalcMagnification.value = '';
                 teleCalcWdRange.value = '';
@@ -1581,7 +1610,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             const camMP = (resW * resH) / 1000000;
 
                             // Filter by tele compatibility rules
-                            if (!isTeleLensCompatibleWithCameraMP(lens, camMP)) {
+                            if (!isTeleLensCompatibleWithCameraMP(lens, camMP, cam)) {
                                 return;
                             }
 
