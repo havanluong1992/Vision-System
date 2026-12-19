@@ -114,12 +114,49 @@ document.addEventListener('DOMContentLoaded', () => {
         { model: 'MVL-LF5036M-M58-65MP', focalLength: '50 mm', imageSize: 'Ø46 mm' }
     ];
 
+    // Track models explicitly deleted or renamed by Admin so defaults are not re-added on reload
+    const DELETED_MODELS_KEY = 'vision_deletedModels';
+    let deletedModelsMap = { camera: [], fa: [], tele: [] };
+    try {
+        const savedDeleted = localStorage.getItem(DELETED_MODELS_KEY);
+        if (savedDeleted) {
+            const parsedDel = JSON.parse(savedDeleted);
+            deletedModelsMap = {
+                camera: Array.isArray(parsedDel.camera) ? parsedDel.camera : [],
+                fa: Array.isArray(parsedDel.fa) ? parsedDel.fa : [],
+                tele: Array.isArray(parsedDel.tele) ? parsedDel.tele : []
+            };
+        }
+    } catch (e) { }
+
+    const saveDeletedModels = () => {
+        localStorage.setItem(DELETED_MODELS_KEY, JSON.stringify(deletedModelsMap));
+    };
+
+    const markModelDeleted = (type, model) => {
+        if (!model || !deletedModelsMap[type]) return;
+        if (!deletedModelsMap[type].includes(model)) {
+            deletedModelsMap[type].push(model);
+            saveDeletedModels();
+        }
+    };
+
+    const unmarkModelDeleted = (type, model) => {
+        if (!model || !deletedModelsMap[type]) return;
+        const idx = deletedModelsMap[type].indexOf(model);
+        if (idx !== -1) {
+            deletedModelsMap[type].splice(idx, 1);
+            saveDeletedModels();
+        }
+    };
+
     try {
         const savedLensData = localStorage.getItem('vision_lensData');
         if (savedLensData) {
             const parsed = JSON.parse(savedLensData);
             const existingModels = new Set(parsed.map(item => item.model));
-            const newDefaults = lensData.filter(item => !existingModels.has(item.model));
+            const deletedSet = new Set(deletedModelsMap.fa);
+            const newDefaults = lensData.filter(item => !existingModels.has(item.model) && !deletedSet.has(item.model));
             lensData = [...parsed, ...newDefaults];
             localStorage.setItem('vision_lensData', JSON.stringify(lensData));
         }
@@ -145,16 +182,27 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td><span class="model-name">${lens.model}</span></td>
                 <td><span class="focal-badge">${lens.focalLength}</span></td>
                 <td><span class="sensor-badge">${lens.imageSize}</span></td>
+                <td class="admin-only-col" style="text-align: center;">
+                    <div class="row-action-btns">
+                        <button type="button" class="row-action-btn row-btn-edit" title="Edit Lens"><i data-lucide="edit-2"></i></button>
+                        <button type="button" class="row-action-btn row-btn-delete" title="Delete Lens"><i data-lucide="trash-2"></i></button>
+                    </div>
+                </td>
             `;
             row.addEventListener('click', () => {
                 const parentTbody = row.parentElement;
                 parentTbody.querySelectorAll('tr').forEach(r => r.classList.remove('selected-row'));
                 row.classList.add('selected-row');
             });
+            const editBtn = row.querySelector('.row-btn-edit');
+            const delBtn = row.querySelector('.row-btn-delete');
+            if (editBtn) editBtn.addEventListener('click', (e) => { e.stopPropagation(); openProductCrudModal('fa', 'edit', lens.model); });
+            if (delBtn) delBtn.addEventListener('click', (e) => { e.stopPropagation(); deleteProductByModel('fa', lens.model); });
             lensTbody.appendChild(row);
         });
         if (lensShowingCount) lensShowingCount.textContent = data.length;
         if (lensTotalCount) lensTotalCount.textContent = lensData.length;
+        if (typeof lucide !== 'undefined') lucide.createIcons();
     }
 
     renderLensTable(lensData);
@@ -211,7 +259,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (savedTeleLensData) {
             const parsed = JSON.parse(savedTeleLensData);
             const existingModels = new Set(parsed.map(item => item.model));
-            const newDefaults = teleLensData.filter(item => !existingModels.has(item.model));
+            const deletedSet = new Set(deletedModelsMap.tele);
+            const newDefaults = teleLensData.filter(item => !existingModels.has(item.model) && !deletedSet.has(item.model));
             teleLensData = [...parsed, ...newDefaults];
             localStorage.setItem('vision_teleLensData', JSON.stringify(teleLensData));
         }
@@ -237,16 +286,27 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td><span class="model-name">${lens.model}</span></td>
                 <td><span class="sensor-badge">${lens.sensorSize}</span></td>
                 <td><span class="dimension-badge">${lens.workingDistance}</span></td>
+                <td class="admin-only-col" style="text-align: center;">
+                    <div class="row-action-btns">
+                        <button type="button" class="row-action-btn row-btn-edit" title="Edit Tele Lens"><i data-lucide="edit-2"></i></button>
+                        <button type="button" class="row-action-btn row-btn-delete" title="Delete Tele Lens"><i data-lucide="trash-2"></i></button>
+                    </div>
+                </td>
             `;
             row.addEventListener('click', () => {
                 const parentTbody = row.parentElement;
                 parentTbody.querySelectorAll('tr').forEach(r => r.classList.remove('selected-row'));
                 row.classList.add('selected-row');
             });
+            const editBtn = row.querySelector('.row-btn-edit');
+            const delBtn = row.querySelector('.row-btn-delete');
+            if (editBtn) editBtn.addEventListener('click', (e) => { e.stopPropagation(); openProductCrudModal('tele', 'edit', lens.model); });
+            if (delBtn) delBtn.addEventListener('click', (e) => { e.stopPropagation(); deleteProductByModel('tele', lens.model); });
             teleTbody.appendChild(row);
         });
         if (teleShowingCount) teleShowingCount.textContent = data.length;
         if (teleTotalCount) teleTotalCount.textContent = teleLensData.length;
+        if (typeof lucide !== 'undefined') lucide.createIcons();
     }
 
     renderTeleTable(teleLensData);
@@ -534,7 +594,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (savedCameraData) {
             const parsed = JSON.parse(savedCameraData);
             const existingModels = new Set(parsed.map(item => item.model));
-            const newDefaults = cameraData.filter(item => !existingModels.has(item.model));
+            const deletedSet = new Set(deletedModelsMap.camera);
+            const newDefaults = cameraData.filter(item => !existingModels.has(item.model) && !deletedSet.has(item.model));
             cameraData = [...parsed, ...newDefaults];
             localStorage.setItem('vision_cameraData', JSON.stringify(cameraData));
         }
@@ -572,18 +633,29 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td><span class="resolution-badge">${cam.resolution}</span></td>
                 <td><span class="sensor-badge">${cam.sensorSize}</span></td>
                 <td><span class="dimension-badge">${dimensions}</span></td>
+                <td class="admin-only-col" style="text-align: center;">
+                    <div class="row-action-btns">
+                        <button type="button" class="row-action-btn row-btn-edit" title="Edit Camera"><i data-lucide="edit-2"></i></button>
+                        <button type="button" class="row-action-btn row-btn-delete" title="Delete Camera"><i data-lucide="trash-2"></i></button>
+                    </div>
+                </td>
             `;
             row.addEventListener('click', () => {
                 const parentTbody = row.parentElement;
                 parentTbody.querySelectorAll('tr').forEach(r => r.classList.remove('selected-row'));
                 row.classList.add('selected-row');
             });
+            const editBtn = row.querySelector('.row-btn-edit');
+            const delBtn = row.querySelector('.row-btn-delete');
+            if (editBtn) editBtn.addEventListener('click', (e) => { e.stopPropagation(); openProductCrudModal('camera', 'edit', cam.model); });
+            if (delBtn) delBtn.addEventListener('click', (e) => { e.stopPropagation(); deleteProductByModel('camera', cam.model); });
             tbody.appendChild(row);
         });
 
         showingCount.textContent = data.length;
         totalCount.textContent = cameraData.length;
         renderPagination(data.length);
+        if (typeof lucide !== 'undefined') lucide.createIcons();
     }
 
     function renderPagination(totalItems) {
@@ -756,9 +828,34 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
+    const LANG_FLAGS_SVG = {
+        vi: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 20" width="22" height="15" style="border-radius: 2px; box-shadow: 0 0 0 1px rgba(255,255,255,0.2);">
+                <rect width="30" height="20" fill="#da251d"/>
+                <polygon points="15,4 16.76,9.42 22.46,9.42 17.85,12.77 19.61,18.19 15,14.84 10.39,18.19 12.15,12.77 7.54,9.42 13.24,9.42" fill="#ffde00"/>
+             </svg>`,
+        en: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 20" width="22" height="15" style="border-radius: 2px; box-shadow: 0 0 0 1px rgba(255,255,255,0.2);">
+                <clipPath id="uk-clip"><rect width="30" height="20"/></clipPath>
+                <g clip-path="url(#uk-clip)">
+                    <rect width="30" height="20" fill="#012169"/>
+                    <path d="M0,0 L30,20 M30,0 L0,20" stroke="#ffffff" stroke-width="4"/>
+                    <path d="M0,0 L30,20 M30,0 L0,20" stroke="#c8102e" stroke-width="2"/>
+                    <path d="M15,0 V20 M0,10 H30" stroke="#ffffff" stroke-width="6.5"/>
+                    <path d="M15,0 V20 M0,10 H30" stroke="#c8102e" stroke-width="3.8"/>
+                </g>
+             </svg>`
+    };
+
     function updateLanguageUI() {
-        const langBtnText = document.getElementById('lang-btn-text');
-        if (langBtnText) langBtnText.textContent = currentLang.toUpperCase();
+        const langFlagIcon = document.getElementById('lang-flag-icon');
+        if (langFlagIcon) {
+            langFlagIcon.innerHTML = LANG_FLAGS_SVG[currentLang] || LANG_FLAGS_SVG.en;
+        }
+        const langBtn = document.getElementById('lang-toggle-btn');
+        if (langBtn) {
+            langBtn.title = currentLang === 'vi'
+                ? 'Tiếng Việt (Bấm để chuyển sang English)'
+                : 'English (Click to switch to Tiếng Việt)';
+        }
 
         const t = translations[currentLang] || translations.en;
 
@@ -818,6 +915,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const adminControls = document.querySelector('.admin-data-controls');
         const protectedNavItems = document.querySelectorAll('.protected-nav');
         const t = translations[currentLang] || translations.en;
+        const isAdmin = isLoggedIn && currentUserRole === 'Admin';
+        document.body.classList.toggle('is-admin', isAdmin);
 
         if (isLoggedIn) {
             if (lockBtn) {
@@ -988,11 +1087,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 const category = btn.dataset.category;
                 if (category === 'hik') {
-                    currentFilteredData = cameraData.filter(cam => cam.model.startsWith('MV-'));
+                    currentFilteredData = cameraData.filter(cam => cam.brand === 'hik' || (!cam.brand && cam.model.startsWith('MV-')));
                 } else if (category === 'basler') {
-                    currentFilteredData = cameraData.filter(cam => cam.model.toLowerCase().includes('basler') || cam.model.startsWith('acA') || cam.model.startsWith('daA') || cam.model.startsWith('a2A') || cam.model.startsWith('a4A') || cam.model.startsWith('puA'));
+                    currentFilteredData = cameraData.filter(cam => cam.brand === 'basler' || (!cam.brand && (cam.model.toLowerCase().includes('basler') || cam.model.startsWith('acA') || cam.model.startsWith('daA') || cam.model.startsWith('a2A') || cam.model.startsWith('a4A') || cam.model.startsWith('puA'))));
                 } else if (category === 'cognex') {
-                    currentFilteredData = cameraData.filter(cam => cam.model.toLowerCase().includes('cognex') || cam.model.startsWith('CIC') || cam.model.startsWith('IS') || cam.model.startsWith('DM'));
+                    currentFilteredData = cameraData.filter(cam => cam.brand === 'cognex' || (!cam.brand && (cam.model.toLowerCase().includes('cognex') || cam.model.startsWith('CIC') || cam.model.startsWith('IS') || cam.model.startsWith('DM'))));
                 } else {
                     currentFilteredData = cameraData;
                 }
@@ -1245,13 +1344,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Initialize Searchable Selects for FA Calculator
     // Lens list is filtered based on the currently selected camera resolution
-    initSearchableSelect('calc-lens-type', 'calc-lens-results', lensData, (lens) => {
+    initSearchableSelect('calc-lens-type', 'calc-lens-results', () => lensData, (lens) => {
         calcFocalLength.value = lens.focalLength || '';
         calcImageSize.value = lens.imageSize || '';
         syncRingToWD();
     }, (lens) => isLensCompatibleWithCameraMP(lens, faSelectedCameraMP));
 
-    initSearchableSelect('calc-camera-type', 'calc-camera-results', cameraData, (cam) => {
+    initSearchableSelect('calc-camera-type', 'calc-camera-results', () => cameraData, (cam) => {
         const dimensions = cam.dimensions || sensorDimensionsMap[cam.sensorSize] || 'N/A';
         calcSensorSize.value = dimensions;
         calcCameraType.dataset.currentRes = cam.resolution || '';
@@ -1594,17 +1693,10 @@ document.addEventListener('DOMContentLoaded', () => {
                         let minMagDiff = Infinity;
 
                         teleLensData.forEach(lens => {
-                            // Try to extract mag from model or data
-                            let lensMag = parseFloat(lens.mag);
-                            if (isNaN(lensMag)) {
+                            // Extract magnification consistently via getTeleLensMag
+                            let lensMag = parseFloat(getTeleLensMag(lens));
+                            if (isNaN(lensMag) || lensMag <= 0) {
                                 lensMag = 1.0;
-                                if (lens.model.startsWith('TEC-M')) {
-                                    lensMag = parseFloat(lens.model.substring(5, 7)) / 10;
-                                } else if (lens.model.startsWith('TEC-V')) {
-                                    if (lens.model.includes('05')) lensMag = 0.5;
-                                    else if (lens.model.includes('10')) lensMag = 1.0;
-                                    else if (lens.model.includes('03')) lensMag = 0.34;
-                                }
                             }
 
                             const camMP = (resW * resH) / 1000000;
@@ -1739,187 +1831,339 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 
-    // Admin Controls: Add and Delete Products
+    // ===== ADMIN PRODUCT CRUD (ADD / EDIT / DELETE MODAL) =====
+    const crudModal = document.getElementById('modal-product-crud');
+    const crudForm = document.getElementById('product-crud-form');
+    const crudTitle = document.getElementById('crud-modal-title');
+    const crudErrorMsg = document.getElementById('crud-error-msg');
+    const closeCrudBtn = document.getElementById('close-crud-modal-btn');
+    const cancelCrudBtn = document.getElementById('cancel-crud-modal-btn');
+
+    let crudState = { type: 'camera', mode: 'add', originalModel: null };
+
+    function inferCameraBrand(cam) {
+        if (cam.brand) return cam.brand;
+        const m = (cam.model || '');
+        if (m.toLowerCase().includes('basler') || /^(acA|daA|a2A|a4A|puA)/.test(m)) return 'basler';
+        if (m.toLowerCase().includes('cognex') || /^(CIC|IS|DM)/.test(m)) return 'cognex';
+        return 'hik';
+    }
+
+    function refreshCatalogView(type) {
+        if (type === 'camera') {
+            if (searchInput && searchInput.value.trim()) {
+                searchInput.dispatchEvent(new Event('input'));
+            } else {
+                const activeBtn = document.querySelector('.inner-tab-btn[data-category].active');
+                if (activeBtn) activeBtn.click();
+                else renderTable(cameraData);
+            }
+        } else if (type === 'fa') {
+            if (searchInput && searchInput.value.trim()) {
+                searchInput.dispatchEvent(new Event('input'));
+            } else {
+                renderLensTable(lensData);
+            }
+        } else if (type === 'tele') {
+            if (searchInput && searchInput.value.trim()) {
+                searchInput.dispatchEvent(new Event('input'));
+            } else {
+                renderTeleTable(teleLensData);
+            }
+        }
+    }
+
+    function closeProductCrudModal() {
+        if (crudModal) {
+            crudModal.style.display = 'none';
+            crudModal.classList.remove('active');
+        }
+        if (crudErrorMsg) {
+            crudErrorMsg.style.display = 'none';
+            crudErrorMsg.textContent = '';
+        }
+    }
+
+    function openProductCrudModal(type, mode, targetModel = null) {
+        if (!isLoggedIn || currentUserRole !== 'Admin') {
+            alert('Admin privilege required. Please sign in as Admin first.');
+            return;
+        }
+        if (!crudModal) return;
+
+        crudState = { type, mode, originalModel: targetModel };
+
+        const fieldsCam = document.getElementById('crud-fields-camera');
+        const fieldsFa = document.getElementById('crud-fields-fa');
+        const fieldsTele = document.getElementById('crud-fields-tele');
+        if (fieldsCam) fieldsCam.style.display = type === 'camera' ? 'flex' : 'none';
+        if (fieldsFa) fieldsFa.style.display = type === 'fa' ? 'flex' : 'none';
+        if (fieldsTele) fieldsTele.style.display = type === 'tele' ? 'flex' : 'none';
+
+        if (crudErrorMsg) {
+            crudErrorMsg.style.display = 'none';
+            crudErrorMsg.textContent = '';
+        }
+
+        const labelMap = { camera: 'Camera', fa: 'FA Lens', tele: 'Telecentric Lens' };
+        const iconName = mode === 'edit' ? 'edit-2' : 'plus-circle';
+        if (crudTitle) {
+            crudTitle.innerHTML = `<i data-lucide="${iconName}"></i> <span>${mode === 'edit' ? 'Edit' : 'Add'} ${labelMap[type]}</span>`;
+        }
+
+        if (type === 'camera') {
+            const activeCatBtn = document.querySelector('.inner-tab-btn[data-category].active');
+            const defaultBrand = activeCatBtn ? activeCatBtn.dataset.category : 'hik';
+            const item = mode === 'edit' ? cameraData.find(c => c.model === targetModel) : null;
+            document.getElementById('crud-cam-brand').value = item ? inferCameraBrand(item) : defaultBrand;
+            document.getElementById('crud-cam-model').value = item ? item.model : '';
+            document.getElementById('crud-cam-res').value = item ? (item.resolution || '') : '';
+            document.getElementById('crud-cam-sensor').value = item ? (item.sensorSize || '') : '';
+            document.getElementById('crud-cam-dims').value = item ? (item.dimensions || '') : '';
+        } else if (type === 'fa') {
+            const item = mode === 'edit' ? lensData.find(l => l.model === targetModel) : null;
+            document.getElementById('crud-fa-model').value = item ? item.model : '';
+            document.getElementById('crud-fa-focal').value = item ? (item.focalLength || '') : '';
+            document.getElementById('crud-fa-image').value = item ? (item.imageSize || '') : '';
+        } else if (type === 'tele') {
+            const item = mode === 'edit' ? teleLensData.find(l => l.model === targetModel) : null;
+            document.getElementById('crud-tele-model').value = item ? item.model : '';
+            document.getElementById('crud-tele-sensor').value = item ? (item.sensorSize || '') : '';
+            document.getElementById('crud-tele-wd').value = item ? (item.workingDistance || '') : '';
+            document.getElementById('crud-tele-mag').value = item ? (item.mag || getTeleLensMag(item) || '') : '';
+        }
+
+        crudModal.style.display = 'flex';
+        crudModal.classList.add('active');
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function deleteProductByModel(type, modelName) {
+        if (!isLoggedIn || currentUserRole !== 'Admin') {
+            alert('Admin privilege required. Please sign in as Admin first.');
+            return;
+        }
+        if (!modelName) return;
+        if (!confirm(`Confirm deletion of: ${modelName}?`)) return;
+
+        if (type === 'camera') {
+            const idx = cameraData.findIndex(c => c.model === modelName);
+            if (idx !== -1) {
+                cameraData.splice(idx, 1);
+                markModelDeleted('camera', modelName);
+                saveCameraData();
+            }
+        } else if (type === 'fa') {
+            const idx = lensData.findIndex(l => l.model === modelName);
+            if (idx !== -1) {
+                lensData.splice(idx, 1);
+                markModelDeleted('fa', modelName);
+                saveLensData();
+            }
+        } else if (type === 'tele') {
+            const idx = teleLensData.findIndex(l => l.model === modelName);
+            if (idx !== -1) {
+                teleLensData.splice(idx, 1);
+                markModelDeleted('tele', modelName);
+                saveTeleLensData();
+            }
+        }
+        refreshCatalogView(type);
+    }
+
+    if (closeCrudBtn) closeCrudBtn.addEventListener('click', closeProductCrudModal);
+    if (cancelCrudBtn) cancelCrudBtn.addEventListener('click', closeProductCrudModal);
+    if (crudModal) {
+        crudModal.addEventListener('click', (e) => {
+            if (e.target === crudModal) closeProductCrudModal();
+        });
+    }
+
+    if (crudForm) {
+        crudForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!isLoggedIn || currentUserRole !== 'Admin') return;
+
+            const showErr = (msg) => {
+                if (crudErrorMsg) {
+                    crudErrorMsg.textContent = msg;
+                    crudErrorMsg.style.display = 'block';
+                }
+            };
+
+            const { type, mode, originalModel } = crudState;
+
+            const normalizeCross = (str) => str.replace(/\s*[xX*×]\s*/g, ' × ');
+
+            if (type === 'camera') {
+                const brand = document.getElementById('crud-cam-brand').value;
+                const model = document.getElementById('crud-cam-model').value.trim();
+                const resolution = normalizeCross(document.getElementById('crud-cam-res').value.trim());
+                const sensorSize = document.getElementById('crud-cam-sensor').value.trim();
+                const dimensions = normalizeCross(document.getElementById('crud-cam-dims').value.trim());
+
+                if (!model || !resolution || !sensorSize) {
+                    showErr('Please fill in Camera Model, Resolution, and Sensor Size.');
+                    return;
+                }
+                const duplicate = cameraData.some(c => c.model === model && (mode === 'add' || c.model !== originalModel));
+                if (duplicate) {
+                    showErr(`Camera model "${model}" already exists.`);
+                    return;
+                }
+
+                const newItem = { model, resolution, sensorSize, brand };
+                if (dimensions) newItem.dimensions = dimensions;
+
+                if (mode === 'edit') {
+                    const idx = cameraData.findIndex(c => c.model === originalModel);
+                    if (idx !== -1) cameraData[idx] = newItem;
+                    if (originalModel && originalModel !== model) markModelDeleted('camera', originalModel);
+                } else {
+                    cameraData.unshift(newItem);
+                }
+                unmarkModelDeleted('camera', model);
+                saveCameraData();
+                // Switch to the item's brand tab so the admin sees it immediately
+                const brandBtn = document.querySelector(`.inner-tab-btn[data-category="${brand}"]`);
+                if (brandBtn) brandBtn.click();
+                else refreshCatalogView('camera');
+            } else if (type === 'fa') {
+                const model = document.getElementById('crud-fa-model').value.trim();
+                const focalLength = document.getElementById('crud-fa-focal').value.trim();
+                const imageSize = document.getElementById('crud-fa-image').value.trim();
+
+                if (!model || !focalLength || !imageSize) {
+                    showErr('Please fill in Model, Focal Length, and Max Sensor Format.');
+                    return;
+                }
+                const duplicate = lensData.some(l => l.model === model && (mode === 'add' || l.model !== originalModel));
+                if (duplicate) {
+                    showErr(`FA Lens model "${model}" already exists.`);
+                    return;
+                }
+
+                const newItem = { model, focalLength, imageSize };
+                if (mode === 'edit') {
+                    const idx = lensData.findIndex(l => l.model === originalModel);
+                    if (idx !== -1) lensData[idx] = newItem;
+                    if (originalModel && originalModel !== model) markModelDeleted('fa', originalModel);
+                } else {
+                    lensData.unshift(newItem);
+                }
+                unmarkModelDeleted('fa', model);
+                saveLensData();
+                refreshCatalogView('fa');
+            } else if (type === 'tele') {
+                const model = document.getElementById('crud-tele-model').value.trim();
+                const sensorSize = document.getElementById('crud-tele-sensor').value.trim();
+                const workingDistance = document.getElementById('crud-tele-wd').value.trim();
+                const mag = document.getElementById('crud-tele-mag').value.trim();
+
+                if (!model || !sensorSize || !workingDistance) {
+                    showErr('Please fill in Model, Sensor Size, and Working Distance.');
+                    return;
+                }
+                const duplicate = teleLensData.some(l => l.model === model && (mode === 'add' || l.model !== originalModel));
+                if (duplicate) {
+                    showErr(`Telecentric Lens model "${model}" already exists.`);
+                    return;
+                }
+
+                const newItem = { model, sensorSize, workingDistance };
+                if (mag) newItem.mag = mag;
+                if (mode === 'edit') {
+                    const idx = teleLensData.findIndex(l => l.model === originalModel);
+                    if (idx !== -1) teleLensData[idx] = newItem;
+                    if (originalModel && originalModel !== model) markModelDeleted('tele', originalModel);
+                } else {
+                    teleLensData.unshift(newItem);
+                }
+                unmarkModelDeleted('tele', model);
+                saveTeleLensData();
+                refreshCatalogView('tele');
+            }
+
+            closeProductCrudModal();
+        });
+    }
+
+    // Header Admin Buttons: Lens Catalog (FA / Telecentric)
     const addLensBtn = document.getElementById('add-lens-btn');
+    const editLensBtn = document.getElementById('edit-lens-btn');
     const deleteLensBtn = document.getElementById('delete-lens-btn');
+
+    const getActiveLensType = () => {
+        const activeTab = document.querySelector('.inner-tab-btn[data-lens-category].active');
+        return activeTab && activeTab.dataset.lensCategory === 'tele' ? 'tele' : 'fa';
+    };
 
     if (addLensBtn) {
         addLensBtn.addEventListener('click', () => {
-            const activeLensCategory = document.querySelector('.inner-tab-btn[data-lens-category].active').dataset.lensCategory;
-            const newModel = prompt('Enter Product Model:', 'NEW-MODEL-01');
-            if (!newModel) return;
+            openProductCrudModal(getActiveLensType(), 'add');
+        });
+    }
 
-            if (activeLensCategory === 'fa') {
-                const focalLength = prompt('Enter Focal Length (mm):', '16 mm') || '16 mm';
-                const imageSize = prompt('Enter Max Image Circle:', 'Ø11 mm (2/3")') || 'Ø11 mm (2/3")';
-                lensData.unshift({ model: newModel, focalLength: focalLength, imageSize: imageSize });
-                saveLensData();
-                renderLensTable(lensData);
-            } else {
-                const sensorSize = prompt('Enter Sensor Size:', '2/3"') || '2/3"';
-                const workingDistance = prompt('Enter Working Distance:', '110 mm') || '110 mm';
-                const mag = prompt('Enter Magnification (β):', '1.0') || '1.0';
-                teleLensData.unshift({ model: newModel, sensorSize: sensorSize, workingDistance: workingDistance, mag: mag });
-                saveTeleLensData();
-                renderTeleTable(teleLensData);
+    if (editLensBtn) {
+        editLensBtn.addEventListener('click', () => {
+            const type = getActiveLensType();
+            const tbodyId = type === 'fa' ? 'lens-tbody' : 'tele-tbody';
+            const selectedRow = document.querySelector(`#${tbodyId} tr.selected-row`);
+            if (!selectedRow) {
+                alert('Please select a lens row in the table (or click the Edit icon on a row).');
+                return;
             }
+            const modelName = selectedRow.querySelector('.model-name')?.textContent;
+            openProductCrudModal(type, 'edit', modelName);
         });
     }
 
     if (deleteLensBtn) {
         deleteLensBtn.addEventListener('click', () => {
-            const activeLensCategory = document.querySelector('.inner-tab-btn[data-lens-category].active').dataset.lensCategory;
-            const tbodyId = activeLensCategory === 'fa' ? 'lens-tbody' : 'tele-tbody';
+            const type = getActiveLensType();
+            const tbodyId = type === 'fa' ? 'lens-tbody' : 'tele-tbody';
             const selectedRow = document.querySelector(`#${tbodyId} tr.selected-row`);
-
             if (!selectedRow) {
-                alert('Please click a product row in the table to delete.');
+                alert('Please select a lens row in the table (or click the Delete icon on a row).');
                 return;
             }
-
-            const modelName = selectedRow.querySelector('.model-name').textContent;
-
-            if (confirm(`Confirm deletion of: ${modelName}?`)) {
-                if (activeLensCategory === 'fa') {
-                    const idx = lensData.findIndex(l => l.model === modelName);
-                    if (idx !== -1) {
-                        lensData.splice(idx, 1);
-                        saveLensData();
-                    }
-                    searchInput.dispatchEvent(new Event('input'));
-                } else {
-                    const idx = teleLensData.findIndex(l => l.model === modelName);
-                    if (idx !== -1) {
-                        teleLensData.splice(idx, 1);
-                        saveTeleLensData();
-                    }
-                    searchInput.dispatchEvent(new Event('input'));
-                }
-            }
+            const modelName = selectedRow.querySelector('.model-name')?.textContent;
+            deleteProductByModel(type, modelName);
         });
     }
 
-    const editLensBtn = document.getElementById('edit-lens-btn');
-    if (editLensBtn) {
-        editLensBtn.addEventListener('click', () => {
-            const activeLensCategory = document.querySelector('.inner-tab-btn[data-lens-category].active').dataset.lensCategory;
-            const tbodyId = activeLensCategory === 'fa' ? 'lens-tbody' : 'tele-tbody';
-            const selectedRow = document.querySelector(`#${tbodyId} tr.selected-row`);
-
-            if (!selectedRow) {
-                alert('Please click a product row in the table to edit.');
-                return;
-            }
-
-            const modelName = selectedRow.querySelector('.model-name').textContent;
-
-            if (activeLensCategory === 'fa') {
-                const idx = lensData.findIndex(l => l.model === modelName);
-                if (idx !== -1) {
-                    const item = lensData[idx];
-                    const newModel = prompt('Edit Model:', item.model);
-                    if (!newModel) return;
-                    const focalLength = prompt('Edit Focal Length (mm):', item.focalLength) || item.focalLength;
-                    const imageSize = prompt('Edit Max Image Circle:', item.imageSize) || item.imageSize;
-
-                    lensData[idx] = { model: newModel, focalLength: focalLength, imageSize: imageSize };
-                    saveLensData();
-                    renderLensTable(lensData);
-                    alert('Lens specifications updated successfully!');
-                }
-            } else {
-                const idx = teleLensData.findIndex(l => l.model === modelName);
-                if (idx !== -1) {
-                    const item = teleLensData[idx];
-                    const newModel = prompt('Edit Model:', item.model);
-                    if (!newModel) return;
-                    const sensorSize = prompt('Edit Sensor Size:', item.sensorSize) || item.sensorSize;
-                    const workingDistance = prompt('Edit Working Distance:', item.workingDistance) || item.workingDistance;
-                    const mag = prompt('Edit Magnification (β):', item.mag || '1.0') || (item.mag || '1.0');
-
-                    teleLensData[idx] = { model: newModel, sensorSize: sensorSize, workingDistance: workingDistance, mag: mag };
-                    saveTeleLensData();
-                    renderTeleTable(teleLensData);
-                    alert('Lens specifications updated successfully!');
-                }
-            }
-        });
-    }
-
+    // Header Admin Buttons: Camera Catalog
     const addCameraBtn = document.getElementById('add-camera-btn');
+    const editCameraBtn = document.getElementById('edit-camera-btn');
     const deleteCameraBtn = document.getElementById('delete-camera-btn');
 
     if (addCameraBtn) {
         addCameraBtn.addEventListener('click', () => {
-            const newModel = prompt('Enter Camera Model:', 'MV-CS000-NEW');
-            if (!newModel) return;
-            const res = prompt('Enter Resolution (e.g., 1920 × 1200):', '1920 × 1200') || '1920 × 1200';
-            const sensor = prompt('Enter Sensor Size (e.g., 1/1.8"):', '1/1.8"') || '1/1.8"';
-            cameraData.unshift({ model: newModel, resolution: res, sensorSize: sensor });
-            saveCameraData();
-            // Re-render current category
-            const activeBtn = document.querySelector('.inner-tab-btn[data-category].active');
-            if (activeBtn) activeBtn.click();
+            openProductCrudModal('camera', 'add');
+        });
+    }
+
+    if (editCameraBtn) {
+        editCameraBtn.addEventListener('click', () => {
+            const selectedRow = document.querySelector('#camera-tbody tr.selected-row');
+            if (!selectedRow) {
+                alert('Please select a camera row in the table (or click the Edit icon on a row).');
+                return;
+            }
+            const modelName = selectedRow.querySelector('.model-name')?.textContent;
+            openProductCrudModal('camera', 'edit', modelName);
         });
     }
 
     if (deleteCameraBtn) {
         deleteCameraBtn.addEventListener('click', () => {
-            const selectedRow = document.querySelector(`#camera-tbody tr.selected-row`);
-
+            const selectedRow = document.querySelector('#camera-tbody tr.selected-row');
             if (!selectedRow) {
-                alert('Please click a camera row in the table to delete.');
+                alert('Please select a camera row in the table (or click the Delete icon on a row).');
                 return;
             }
-
-            const modelName = selectedRow.querySelector('.model-name').textContent;
-
-            if (confirm(`Confirm deletion of: ${modelName}?`)) {
-                const idx = cameraData.findIndex(c => c.model === modelName);
-                if (idx !== -1) {
-                    cameraData.splice(idx, 1);
-                    saveCameraData();
-                }
-
-                if (searchInput.value) {
-                    searchInput.dispatchEvent(new Event('input'));
-                } else {
-                    const activeBtn = document.querySelector('.inner-tab-btn[data-category].active');
-                    if (activeBtn) activeBtn.click();
-                }
-            }
-        });
-    }
-
-    const editCameraBtn = document.getElementById('edit-camera-btn');
-    if (editCameraBtn) {
-        editCameraBtn.addEventListener('click', () => {
-            const selectedRow = document.querySelector(`#camera-tbody tr.selected-row`);
-
-            if (!selectedRow) {
-                alert('Please click a camera row in the table to edit.');
-                return;
-            }
-
-            const modelName = selectedRow.querySelector('.model-name').textContent;
-            const idx = cameraData.findIndex(c => c.model === modelName);
-
-            if (idx !== -1) {
-                const item = cameraData[idx];
-                const newModel = prompt('Edit Model:', item.model);
-                if (!newModel) return;
-                const res = prompt('Edit Resolution (e.g., 1920 × 1200):', item.resolution) || item.resolution;
-                const sensor = prompt('Edit Sensor Size (e.g., 1/1.8"):', item.sensorSize) || item.sensorSize;
-                const dims = prompt('Edit W × H dimensions (mm) (e.g., 7.20 × 5.40 or leave blank):', item.dimensions || '') || item.dimensions || '';
-
-                cameraData[idx] = { model: newModel, resolution: res, sensorSize: sensor, dimensions: dims };
-                saveCameraData();
-
-                // Re-render
-                const activeBtn = document.querySelector('.inner-tab-btn[data-category].active');
-                if (activeBtn) activeBtn.click();
-                alert('Camera specifications updated successfully!');
-            }
+            const modelName = selectedRow.querySelector('.model-name')?.textContent;
+            deleteProductByModel('camera', modelName);
         });
     }
 
@@ -2781,48 +3025,105 @@ document.addEventListener('DOMContentLoaded', () => {
         if (typeof lucide !== 'undefined') lucide.createIcons();
     }
 
-    // ===== THEME TOGGLE LOGIC =====
+    // ===== THEME TOGGLE LOGIC (DROPDOWN MENU WITH 6 MODES) =====
     const themeToggleBtn = document.getElementById('theme-toggle-btn');
     const themeIcon = document.getElementById('theme-icon');
+    const themePopover = document.getElementById('theme-swatch-popover');
+    const themeMenuItems = document.querySelectorAll('.theme-menu-item[data-theme-choice]');
+    const VALID_THEMES = ['light', 'dark', 'warm', 'ocean', 'midnight', 'system'];
+    const THEME_ICON_MAP = {
+        light: 'sun',
+        dark: 'moon',
+        warm: 'eye',
+        ocean: 'droplet',
+        midnight: 'sparkles',
+        system: 'monitor'
+    };
 
-    // Check for saved theme preference or system preference
-    const savedTheme = localStorage.getItem('vision-theme') || 'dark';
-    if (savedTheme === 'light') {
-        document.body.setAttribute('data-theme', 'light');
-        if (themeIcon) {
-            themeIcon.setAttribute('data-lucide', 'moon');
+    const sysDarkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    let currentThemeChoice = 'dark';
+
+    function applyAppTheme(themeName) {
+        const choice = VALID_THEMES.includes(themeName) ? themeName : 'dark';
+        currentThemeChoice = choice;
+
+        // Reset theme attributes & variant classes
+        document.body.removeAttribute('data-theme');
+        document.body.classList.remove('theme-warm', 'theme-ocean', 'theme-midnight');
+
+        const resolved = (choice === 'system')
+            ? (sysDarkQuery && sysDarkQuery.matches ? 'dark' : 'light')
+            : choice;
+
+        if (resolved === 'light') {
+            document.body.setAttribute('data-theme', 'light');
+        } else if (resolved === 'warm') {
+            document.body.setAttribute('data-theme', 'light');
+            document.body.classList.add('theme-warm');
+        } else if (resolved === 'ocean') {
+            document.body.setAttribute('data-theme', 'light');
+            document.body.classList.add('theme-ocean');
+        } else if (resolved === 'midnight') {
+            document.body.classList.add('theme-midnight');
         }
+
+        themeMenuItems.forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.themeChoice === choice);
+        });
+        if (themeIcon) {
+            themeIcon.setAttribute('data-lucide', THEME_ICON_MAP[choice] || 'moon');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+        localStorage.setItem('vision-theme', choice);
     }
 
-    if (themeToggleBtn) {
-        themeToggleBtn.addEventListener('click', () => {
-            const currentTheme = document.body.getAttribute('data-theme');
-            let newTheme = 'dark';
-            let iconName = 'sun';
+    const savedTheme = localStorage.getItem('vision-theme') || 'dark';
+    applyAppTheme(savedTheme);
 
-            if (currentTheme !== 'light') {
-                newTheme = 'light';
-                iconName = 'moon';
-            }
+    if (sysDarkQuery && sysDarkQuery.addEventListener) {
+        sysDarkQuery.addEventListener('change', () => {
+            if (currentThemeChoice === 'system') applyAppTheme('system');
+        });
+    }
 
-            // Apply theme
-            if (newTheme === 'light') {
-                document.body.setAttribute('data-theme', 'light');
-            } else {
-                document.body.removeAttribute('data-theme');
-            }
+    const settingsToggleBtn = document.getElementById('settings-toggle-btn');
+    const settingsPopover = document.getElementById('settings-menu-popover');
 
-            // Save preference
-            localStorage.setItem('vision-theme', newTheme);
-
-            // Change icon
-            if (themeIcon) {
-                // Update icon inner HTML
-                themeIcon.setAttribute('data-lucide', iconName);
-                if (typeof lucide !== 'undefined') lucide.createIcons();
+    if (themeToggleBtn && themePopover) {
+        themeToggleBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (settingsPopover) settingsPopover.classList.remove('open');
+            themePopover.classList.toggle('open');
+        });
+        document.addEventListener('click', (e) => {
+            if (!themePopover.contains(e.target) && !themeToggleBtn.contains(e.target)) {
+                themePopover.classList.remove('open');
             }
         });
     }
+
+    if (settingsToggleBtn && settingsPopover) {
+        settingsToggleBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (themePopover) themePopover.classList.remove('open');
+            settingsPopover.classList.toggle('open');
+        });
+        settingsPopover.addEventListener('click', () => {
+            settingsPopover.classList.remove('open');
+        });
+        document.addEventListener('click', (e) => {
+            if (!settingsPopover.contains(e.target) && !settingsToggleBtn.contains(e.target)) {
+                settingsPopover.classList.remove('open');
+            }
+        });
+    }
+
+    themeMenuItems.forEach(btn => {
+        btn.addEventListener('click', () => {
+            applyAppTheme(btn.dataset.themeChoice);
+            if (themePopover) themePopover.classList.remove('open');
+        });
+    });
 
     // ===== EXT CALCULATOR LOGIC =====
     const extData = {
@@ -4204,12 +4505,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const camLen = 55;
         const camSize = 44;
 
+        // Scale camera + lens + extension ring assembly down by 30% (0.7x) relative to lighting & workpiece
+        const camLensScale = 0.7;
+
         // Base Positions (Y-axis pointing UP, Workpiece surface at Y=0)
         // Ensure bottom edge of lens is ALWAYS positioned at EXACTLY Y = wd
-        const baseCamAssemblyPosY = wd + currentLensLen / 2 + visExtLen / 2;
-        const lensPosY = wd + currentLensLen / 2;
-        const extPosY = wd + currentLensLen + visExtLen / 2;
-        const camPosY = wd + currentLensLen + visExtLen + camLen / 2;
+        const baseCamAssemblyPosY = wd + (currentLensLen + visExtLen / 2) * camLensScale;
 
         if (controls3D) {
             controls3D.target.set(0, wd / 2, 0);
@@ -4218,6 +4519,10 @@ document.addEventListener('DOMContentLoaded', () => {
         // ==================== 1. UNIFIED CAMERA + LENS ASSEMBLY ====================
         const camLensAssemblyGroup = new THREE.Group();
         camLensAssemblyGroup.position.set(0, baseCamAssemblyPosY, 0);
+
+        const camLensScaleWrapper = new THREE.Group();
+        camLensScaleWrapper.scale.set(camLensScale, camLensScale, camLensScale);
+        camLensAssemblyGroup.add(camLensScaleWrapper);
 
         // 1A. CAMERA BODY
         const camGroup = new THREE.Group();
@@ -4255,7 +4560,7 @@ document.addEventListener('DOMContentLoaded', () => {
         ledMesh.position.set(-camSize / 3, camLen / 3, camSize / 2 + 1);
         camGroup.add(ledMesh);
 
-        camLensAssemblyGroup.add(camGroup);
+        camLensScaleWrapper.add(camGroup);
 
         // 1B. EXTENSION RING
         if (extLen > 0) {
@@ -4277,7 +4582,7 @@ document.addEventListener('DOMContentLoaded', () => {
             grooveMesh.rotation.x = Math.PI / 2;
             extGroup.add(grooveMesh);
 
-            camLensAssemblyGroup.add(extGroup);
+            camLensScaleWrapper.add(extGroup);
         }
 
         // 1C. LENS ASSEMBLY
@@ -4382,7 +4687,7 @@ document.addEventListener('DOMContentLoaded', () => {
             lensGroup.add(glassMesh);
         }
 
-        camLensAssemblyGroup.add(lensGroup);
+        camLensScaleWrapper.add(lensGroup);
 
         components3DGroup.add(camLensAssemblyGroup);
         activeCamAssemblyGroup3D = camLensAssemblyGroup;
