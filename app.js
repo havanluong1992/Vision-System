@@ -718,6 +718,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function useCameraInCalculator(cam) {
         if (!cam) return;
+        if (!canAccessModule(currentUser, 'analytics')) {
+            showLockedModuleModal('analytics');
+            return;
+        }
         const dimensions = getCameraDimensions(cam);
         const pixelUm = getCameraPixelSizeNumber(cam);
         const pixelLabel = getCameraPixelSizeLabel(cam);
@@ -949,10 +953,201 @@ document.addEventListener('DOMContentLoaded', () => {
         renderTeleTable(filteredTeleLenses);
     });
 
-    // Login State Management
-    // Session-only: always start logged out on each app open/reload (no localStorage persistence)
+    // =========================================================================
+    // MODULE-BASED RBAC & AUTHENTICATION SYSTEM
+    // =========================================================================
+    const USERS_STORAGE_KEY = 'vision_rbac_users_v1';
+    const SESSION_STORAGE_KEY = 'vision_rbac_session_v1';
+
     let isLoggedIn = false;
     let currentUserRole = '';
+    let currentUser = null;
+    let usersList = [];
+    let currentAuthMode = 'login';
+    let currentUserFilter = 'all';
+    let lastLockedModuleId = 'analytics';
+
+    // Synchronous SHA-256 fallback (works identically on file://, http://, https://)
+    function sha256Sync(ascii) {
+        function rightRotate(value, amount) { return (value >>> amount) | (value << (32 - amount)); }
+        const maxWord = Math.pow(2, 32);
+        let result = '';
+        const words = [];
+        const asciiBitLength = ascii.length * 8;
+        const hash = [];
+        const k = [];
+        let primeCounter = 0;
+        const isComposite = {};
+        for (let candidate = 2; primeCounter < 64; candidate++) {
+            if (!isComposite[candidate]) {
+                for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+                hash[primeCounter] = (Math.pow(candidate, 0.5) * maxWord) | 0;
+                k[primeCounter++] = (Math.pow(candidate, 1 / 3) * maxWord) | 0;
+            }
+        }
+        ascii += '\x80';
+        while ((ascii.length % 64) - 56) ascii += '\x00';
+        for (let i = 0; i < ascii.length; i++) {
+            const j = ascii.charCodeAt(i);
+            words[i >> 2] |= j << (((3 - i) % 4) * 8);
+        }
+        words[words.length] = (asciiBitLength / maxWord) | 0;
+        words[words.length] = asciiBitLength;
+        for (let j = 0; j < words.length;) {
+            const w = words.slice(j, (j += 16));
+            const oldHash = hash.slice(0);
+            for (let i = 0; i < 64; i++) {
+                const w15 = w[i - 15], w2 = w[i - 2];
+                const a = hash[0], e = hash[4];
+                const temp1 = hash[7]
+                    + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+                    + ((e & hash[5]) ^ ((~e) & hash[6]))
+                    + k[i]
+                    + (w[i] = i < 16 ? w[i] : (
+                        w[i - 16]
+                        + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+                        + w[i - 7]
+                        + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+                    ) | 0);
+                const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+                    + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+                hash.unshift((temp1 + temp2) | 0);
+                hash[4] = (hash[4] + temp1) | 0;
+                hash.pop();
+            }
+            for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+        }
+        for (let i = 0; i < 8; i++) {
+            for (let j = 3; j + 1; j--) {
+                const b = (hash[i] >> (j * 8)) & 255;
+                result += (b < 16 ? '0' : '') + b.toString(16);
+            }
+        }
+        return result;
+    }
+
+    function hashPassword(plain) {
+        return sha256Sync('vs_rbac_salt_2026::' + String(plain));
+    }
+
+    function getDefaultUsers() {
+        return [
+            {
+                id: 'usr_admin_default',
+                username: 'admin',
+                email: 'admin@vision.local',
+                name: 'Administrator',
+                role: 'admin',
+                status: 'active',
+                passwordHash: hashPassword('Admin@123'),
+                permissions: {
+                    catalogRead: true,
+                    analytics: true,
+                    extCalc: true,
+                    visionLab: true,
+                    dataCrud: true
+                },
+                pendingApproval: false,
+                requestedModules: [],
+                createdAt: new Date().toISOString()
+            },
+            {
+                id: 'usr_free_demo',
+                username: 'demo',
+                email: 'demo@vision.local',
+                name: 'Kỹ sư Demo',
+                role: 'free',
+                status: 'active',
+                passwordHash: hashPassword('123456'),
+                permissions: {
+                    catalogRead: true,
+                    analytics: false,
+                    extCalc: false,
+                    visionLab: false,
+                    dataCrud: false
+                },
+                pendingApproval: false,
+                requestedModules: [],
+                createdAt: new Date().toISOString()
+            }
+        ];
+    }
+
+    function loadUsers() {
+        try {
+            const raw = localStorage.getItem(USERS_STORAGE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed) && parsed.length > 0) {
+                    usersList = parsed;
+                    if (!usersList.some(u => u.role === 'admin')) {
+                        usersList.unshift(getDefaultUsers()[0]);
+                        saveUsers();
+                    }
+                    return;
+                }
+            }
+        } catch (e) { }
+        usersList = getDefaultUsers();
+        saveUsers();
+    }
+
+    function saveUsers() {
+        localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(usersList));
+    }
+
+    function restoreSession() {
+        try {
+            const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+            if (!raw) return;
+            const sess = JSON.parse(raw);
+            const found = usersList.find(u => u.id === sess.userId && u.status === 'active');
+            if (found) {
+                currentUser = found;
+                isLoggedIn = true;
+                currentUserRole = found.role === 'admin' ? 'Admin' : found.role;
+            } else {
+                localStorage.removeItem(SESSION_STORAGE_KEY);
+            }
+        } catch (e) { }
+    }
+
+    function saveSession(user) {
+        if (user) {
+            localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ userId: user.id }));
+        } else {
+            localStorage.removeItem(SESSION_STORAGE_KEY);
+        }
+    }
+
+    // Centralized Permission Checks
+    function canAccessModule(user, moduleName) {
+        if (moduleName === 'cameras' || moduleName === 'lenses') return true;
+        if (!user || user.status !== 'active') return false;
+        if (user.role === 'admin') return true;
+        if (moduleName === 'users') return false;
+        const perms = user.permissions || {};
+        if (moduleName === 'analytics') return !!perms.analytics;
+        if (moduleName === 'ext-calc') return !!perms.extCalc;
+        if (moduleName === 'vision-lab') return !!perms.visionLab;
+        return false;
+    }
+
+    function canPerformAction(user, action) {
+        if (!user || user.status !== 'active') return false;
+        if (user.role === 'admin') return true;
+        if (action === 'create' || action === 'edit' || action === 'delete') {
+            return !!(user.permissions && user.permissions.dataCrud);
+        }
+        return false;
+    }
+
+    // Expose for auditability / debugging
+    window.canAccessModule = canAccessModule;
+    window.canPerformAction = canPerformAction;
+
+    loadUsers();
+    restoreSession();
 
     const navItems = document.querySelectorAll('.nav-item');
     const tabPanels = document.querySelectorAll('.tab-panel');
@@ -961,12 +1156,117 @@ document.addEventListener('DOMContentLoaded', () => {
     const loginForm = document.getElementById('login-form');
     const closeLoginBtn = document.getElementById('close-login-btn');
     const loginError = document.getElementById('login-error');
-    const displayUserName = document.getElementById('display-user-name');
-    const displayUserRole = document.getElementById('display-user-role');
+    const authSuccess = document.getElementById('auth-success');
+    const lockedModal = document.getElementById('locked-module-modal');
+    const lockedRequestBtn = document.getElementById('locked-request-access-btn');
+    const lockedOpenLoginBtn = document.getElementById('locked-open-login-btn');
+    const lockedRequestStatus = document.getElementById('locked-request-status');
+    const changePassModal = document.getElementById('change-password-modal');
+    const changePassTrigger = document.getElementById('change-pass-trigger');
+    const changePassForm = document.getElementById('change-password-form');
     const userAvatarTrigger = document.getElementById('user-avatar-trigger');
     const mobileLoginBtn = document.getElementById('mobile-login-btn');
 
+    const MODULE_DISPLAY_NAMES = {
+        analytics: 'Tính Toán Vision',
+        'ext-calc': 'Vòng Nối (EXT)',
+        'vision-lab': 'Phòng Thử (Vision Lab)',
+        users: 'Quản lý tài khoản'
+    };
+
+    function showLockedModuleModal(moduleId) {
+        lastLockedModuleId = moduleId || 'analytics';
+        if (!lockedModal) return;
+        const titleEl = document.getElementById('locked-modal-title');
+        const descEl = document.getElementById('locked-modal-desc');
+        const modName = MODULE_DISPLAY_NAMES[moduleId] || moduleId;
+        if (titleEl) titleEl.textContent = `Mục "${modName}" đang bị khóa`;
+        if (descEl) {
+            descEl.textContent = 'Tính năng này cần được Admin phê duyệt. Vui lòng liên hệ Admin để mở quyền truy cập.';
+        }
+        if (lockedRequestStatus) {
+            lockedRequestStatus.style.display = 'none';
+            lockedRequestStatus.textContent = '';
+        }
+
+        if (currentUser && currentUser.status === 'active') {
+            if (lockedOpenLoginBtn) lockedOpenLoginBtn.style.display = 'none';
+            if (lockedRequestBtn) {
+                lockedRequestBtn.style.display = 'inline-flex';
+                if (currentUser.pendingApproval) {
+                    lockedRequestBtn.disabled = true;
+                    lockedRequestBtn.style.opacity = '0.65';
+                    if (lockedRequestStatus) {
+                        lockedRequestStatus.textContent = 'Bạn đã gửi yêu cầu mở quyền. Đang chờ Admin phê duyệt.';
+                        lockedRequestStatus.style.display = 'block';
+                    }
+                } else {
+                    lockedRequestBtn.disabled = false;
+                    lockedRequestBtn.style.opacity = '1';
+                }
+            }
+        } else {
+            if (lockedRequestBtn) lockedRequestBtn.style.display = 'none';
+            if (lockedOpenLoginBtn) lockedOpenLoginBtn.style.display = 'inline-flex';
+        }
+
+        lockedModal.style.display = 'flex';
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function closeLockedModuleModal() {
+        if (lockedModal) lockedModal.style.display = 'none';
+    }
+
+    if (document.getElementById('close-locked-modal-btn')) {
+        document.getElementById('close-locked-modal-btn').addEventListener('click', closeLockedModuleModal);
+    }
+    if (document.getElementById('close-locked-modal-x')) {
+        document.getElementById('close-locked-modal-x').addEventListener('click', closeLockedModuleModal);
+    }
+    if (lockedModal) {
+        lockedModal.addEventListener('click', (e) => {
+            if (e.target === lockedModal) closeLockedModuleModal();
+        });
+    }
+    if (lockedOpenLoginBtn) {
+        lockedOpenLoginBtn.addEventListener('click', () => {
+            closeLockedModuleModal();
+            openAuthModal('login');
+        });
+    }
+    if (lockedRequestBtn) {
+        lockedRequestBtn.addEventListener('click', () => {
+            if (!currentUser) {
+                closeLockedModuleModal();
+                openAuthModal('login');
+                return;
+            }
+            const userRef = usersList.find(u => u.id === currentUser.id);
+            if (userRef) {
+                userRef.pendingApproval = true;
+                userRef.requestedModules = Array.from(new Set([...(userRef.requestedModules || []), lastLockedModuleId]));
+                userRef.requestedAt = new Date().toISOString();
+                saveUsers();
+                currentUser = userRef;
+                if (lockedRequestStatus) {
+                    lockedRequestStatus.textContent = 'Đã gửi yêu cầu mở quyền thành công! Admin sẽ thấy yêu cầu của bạn trong trang Quản lý tài khoản.';
+                    lockedRequestStatus.style.display = 'block';
+                }
+                lockedRequestBtn.disabled = true;
+                lockedRequestBtn.style.opacity = '0.65';
+                updateProtectedTabsUI();
+            }
+        });
+    }
+
+    // Hardened route/tab switcher with direct logic-level permission check
     function switchTab(targetTabId) {
+        if (!canAccessModule(currentUser, targetTabId)) {
+            showLockedModuleModal(targetTabId);
+            return false;
+        }
+
         navItems.forEach(i => i.classList.remove('active'));
         const targetNav = document.querySelector(`.nav-item[data-tab="${targetTabId}"]`);
         if (targetNav) targetNav.classList.add('active');
@@ -977,6 +1277,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 panel.classList.add('active');
             }
         });
+
+        if (targetTabId === 'users') {
+            renderUsersTable();
+        }
 
         const searchInput = document.getElementById('search-input');
         if (searchInput) {
@@ -994,7 +1298,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (typeof lucide !== 'undefined') lucide.createIcons();
         requestAnimationFrame(updateStickyTabsTop);
+        return true;
     }
+
+    // Logic-level capture guard: blocks ALL clicks/submits inside restricted panels if user lacks permission
+    ['analytics', 'ext-calc', 'vision-lab', 'users'].forEach(modId => {
+        const panel = document.getElementById(`tab-${modId}`);
+        if (!panel) return;
+        const guardHandler = (e) => {
+            if (!canAccessModule(currentUser, modId)) {
+                e.stopImmediatePropagation();
+                e.preventDefault();
+                panel.classList.remove('active');
+                switchTab('cameras');
+                showLockedModuleModal(modId);
+            }
+        };
+        panel.addEventListener('click', guardHandler, true);
+        panel.addEventListener('submit', guardHandler, true);
+    });
 
 
     // ===== LANGUAGE / I18N SYSTEM =====
@@ -1186,63 +1508,98 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     updateLanguageUI();
 
+    function getUserRoleBadgeInfo(user) {
+        if (!user) return { label: 'Khách', cls: 'role-free' };
+        if (user.status === 'locked') return { label: 'Bị khóa', cls: 'role-locked' };
+        if (user.role === 'admin') return { label: 'Admin', cls: 'role-admin' };
+        const p = user.permissions || {};
+        if (user.role === 'member' || p.analytics || p.extCalc || p.visionLab || p.dataCrud) {
+            return { label: 'Đã mở khóa', cls: 'role-member' };
+        }
+        return { label: 'Free', cls: 'role-free' };
+    }
+
+    function updatePendingBadge() {
+        const badge = document.getElementById('nav-pending-count');
+        if (!badge) return;
+        const pendingCount = usersList.filter(u => u.pendingApproval && u.role !== 'admin').length;
+        badge.textContent = pendingCount;
+        badge.classList.toggle('has-pending', pendingCount > 0);
+    }
+
     function updateProtectedTabsUI() {
         const lockBtn = document.getElementById('user-login-trigger');
         const lockIcon = document.getElementById('lock-auth-icon');
+        const headerAuthLabel = document.getElementById('header-auth-label');
+        const headerPill = document.getElementById('header-account-pill');
+        const headerUserName = document.getElementById('header-user-name');
+        const headerRoleBadge = document.getElementById('header-user-role-badge');
         const adminControls = document.querySelector('.admin-data-controls');
         const protectedNavItems = document.querySelectorAll('.protected-nav');
-        const t = translations[currentLang] || translations.en;
-        const isAdmin = isLoggedIn && currentUserRole === 'Admin';
+        const t = translations[currentLang] || translations.vi;
+
+        const isAdmin = !!(currentUser && currentUser.status === 'active' && currentUser.role === 'admin');
+        const canCrud = canPerformAction(currentUser, 'create');
+        isLoggedIn = !!(currentUser && currentUser.status === 'active');
+        currentUserRole = isAdmin ? 'Admin' : (currentUser ? currentUser.role : '');
+
         document.body.classList.toggle('is-admin', isAdmin);
+        document.body.classList.toggle('can-crud', canCrud);
 
-        if (isLoggedIn) {
+        if (isLoggedIn && currentUser) {
+            if (headerPill) headerPill.style.display = 'inline-flex';
+            if (headerUserName) headerUserName.textContent = currentUser.name || currentUser.username;
+            if (headerRoleBadge) {
+                const info = getUserRoleBadgeInfo(currentUser);
+                headerRoleBadge.textContent = info.label;
+                headerRoleBadge.className = `role-pill ${info.cls}`;
+            }
+            if (changePassTrigger) changePassTrigger.style.display = 'inline-flex';
             if (lockBtn) {
+                lockBtn.classList.remove('primary');
                 lockBtn.title = t.loggedInAdmin;
-                lockBtn.style.background = 'rgba(34, 197, 94, 0.15)';
-                lockBtn.style.borderColor = 'rgba(34, 197, 94, 0.4)';
-                lockBtn.style.color = '#22c55e';
-                lockBtn.style.boxShadow = '0 0 10px rgba(34, 197, 94, 0.2)';
             }
-            if (lockIcon) {
-                lockIcon.setAttribute('data-lucide', 'lock');
-            }
-            if (adminControls) {
-                adminControls.style.display = 'flex';
-            }
-            protectedNavItems.forEach(item => {
-                item.style.display = 'flex';
-                item.style.opacity = '1';
-                item.style.pointerEvents = 'auto';
-                item.style.cursor = 'pointer';
-                item.classList.remove('disabled');
-                item.removeAttribute('title');
-            });
+            if (lockIcon) lockIcon.setAttribute('data-lucide', 'log-out');
+            if (headerAuthLabel) headerAuthLabel.textContent = currentLang === 'vi' ? 'Đăng xuất' : 'Log Out';
+            if (adminControls) adminControls.style.display = isAdmin ? 'flex' : 'none';
         } else {
+            if (headerPill) headerPill.style.display = 'none';
+            if (changePassTrigger) changePassTrigger.style.display = 'none';
             if (lockBtn) {
+                lockBtn.classList.add('primary');
                 lockBtn.title = t.notLoggedIn;
-                lockBtn.style.background = 'rgba(249, 115, 22, 0.15)';
-                lockBtn.style.borderColor = 'rgba(249, 115, 22, 0.4)';
-                lockBtn.style.color = '#f97316';
-                lockBtn.style.boxShadow = '0 0 10px rgba(249, 115, 22, 0.15)';
             }
-            if (lockIcon) {
-                lockIcon.setAttribute('data-lucide', 'lock-keyhole-open');
-            }
-            if (adminControls) {
-                adminControls.style.display = 'none';
-            }
-            protectedNavItems.forEach(item => {
-                item.style.display = 'flex';
-                item.style.opacity = '0.4';
-                item.style.pointerEvents = 'none';
-                item.style.cursor = 'not-allowed';
-                item.classList.add('disabled');
-                item.title = t.loginRequired;
-            });
+            if (lockIcon) lockIcon.setAttribute('data-lucide', 'log-in');
+            if (headerAuthLabel) headerAuthLabel.textContent = currentLang === 'vi' ? 'Đăng nhập' : 'Log In';
+            if (adminControls) adminControls.style.display = 'none';
+        }
 
-            // If a protected tab is currently active, switch back to 'cameras'
-            const activeTab = document.querySelector('.nav-item.active');
-            if (activeTab && activeTab.classList.contains('protected-nav')) {
+        // Update per-module lock indicators in Sidebar (never disable click so user sees the Locked Modal!)
+        protectedNavItems.forEach(item => {
+            const tabId = item.dataset.tab;
+            const allowed = canAccessModule(currentUser, tabId);
+            item.style.display = 'flex';
+            item.style.opacity = '';
+            item.style.pointerEvents = 'auto';
+            item.style.cursor = 'pointer';
+            item.classList.remove('disabled');
+            item.classList.toggle('nav-locked', !allowed);
+            const lockBadge = item.querySelector('.nav-lock-badge');
+            if (lockBadge) lockBadge.style.display = allowed ? 'none' : 'inline-flex';
+            if (!allowed) {
+                item.title = 'Tính năng cần Admin phê duyệt';
+            } else {
+                item.removeAttribute('title');
+            }
+        });
+
+        updatePendingBadge();
+
+        // If user is currently on a module they no longer have access to, return to cameras
+        const activeNav = document.querySelector('.nav-item.active');
+        if (activeNav) {
+            const activeId = activeNav.dataset.tab;
+            if (!canAccessModule(currentUser, activeId)) {
                 switchTab('cameras');
             }
         }
@@ -1250,33 +1607,58 @@ document.addEventListener('DOMContentLoaded', () => {
         if (typeof lucide !== 'undefined') lucide.createIcons();
     }
 
-    // Tab Navigation (Sidebar) - All tabs are 100% accessible to all users
+    // Tab Navigation (Sidebar) -> always routed through hardened switchTab()
     navItems.forEach(item => {
         item.addEventListener('click', (e) => {
             e.preventDefault();
-            if (item.classList.contains('disabled') || (!isLoggedIn && item.classList.contains('protected-nav'))) {
-                return;
-            }
             const tabId = item.dataset.tab;
             switchTab(tabId);
         });
     });
 
-    // Login Trigger (User Header / Avatar / Mobile Login)
+    // Auth Modal Mode Switching (Login vs Register)
+    function openAuthModal(mode = 'login') {
+        currentAuthMode = mode === 'register' ? 'register' : 'login';
+        const isReg = currentAuthMode === 'register';
+        const tabLogin = document.getElementById('auth-tab-login');
+        const tabReg = document.getElementById('auth-tab-register');
+        const nameGrp = document.getElementById('register-name-group');
+        const confirmGrp = document.getElementById('register-confirm-group');
+        const heading = document.getElementById('auth-modal-heading');
+        const submitLabel = document.getElementById('auth-submit-label');
+        const hintBox = document.getElementById('auth-hint-box');
+
+        if (tabLogin) tabLogin.classList.toggle('active', !isReg);
+        if (tabReg) tabReg.classList.toggle('active', isReg);
+        if (nameGrp) nameGrp.style.display = isReg ? 'block' : 'none';
+        if (confirmGrp) confirmGrp.style.display = isReg ? 'block' : 'none';
+        if (heading) heading.textContent = isReg ? 'Đăng ký tài khoản (Free)' : 'Đăng nhập hệ thống';
+        if (submitLabel) submitLabel.textContent = isReg ? 'Tạo tài khoản Free' : 'Đăng nhập';
+        if (hintBox) hintBox.style.display = isReg ? 'none' : 'block';
+
+        if (loginError) { loginError.textContent = ''; loginError.style.display = 'none'; }
+        if (authSuccess) { authSuccess.textContent = ''; authSuccess.style.display = 'none'; }
+        if (loginModal) loginModal.style.display = 'flex';
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    document.querySelectorAll('.auth-mode-tab').forEach(btn => {
+        btn.addEventListener('click', () => openAuthModal(btn.dataset.authMode));
+    });
+
     function handleUserLoginClick() {
-        const t = translations[currentLang] || translations.en;
+        const t = translations[currentLang] || translations.vi;
         if (isLoggedIn) {
             if (confirm(t.logoutConfirm)) {
+                currentUser = null;
                 isLoggedIn = false;
                 currentUserRole = '';
+                saveSession(null);
                 updateProtectedTabsUI();
+                switchTab('cameras');
             }
         } else {
-            if (loginError) {
-                loginError.textContent = '';
-                loginError.style.display = 'none';
-            }
-            if (loginModal) loginModal.style.display = 'flex';
+            openAuthModal('login');
         }
     }
 
@@ -1292,32 +1674,313 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (loginModal) {
         loginModal.addEventListener('click', (e) => {
-            if (e.target === loginModal) {
-                loginModal.style.display = 'none';
-            }
+            if (e.target === loginModal) loginModal.style.display = 'none';
         });
     }
 
     if (loginForm) {
         loginForm.addEventListener('submit', (e) => {
             e.preventDefault();
-            const idInput = document.getElementById('login-id');
-            const passInput = document.getElementById('login-pass');
-            const idVal = idInput ? idInput.value.trim() : '';
-            const passVal = passInput ? passInput.value.trim() : '';
+            const showErr = (msg) => {
+                if (loginError) { loginError.textContent = msg; loginError.style.display = 'block'; }
+                if (authSuccess) authSuccess.style.display = 'none';
+            };
+            const idVal = (document.getElementById('login-id')?.value || '').trim();
+            const passVal = (document.getElementById('login-pass')?.value || '').trim();
 
-            if ((idVal === 'Admin' || idVal.length > 0) && (passVal === '123' || passVal.length > 0)) {
-                isLoggedIn = true;
-                currentUserRole = 'Admin';
+            if (!idVal || !passVal) {
+                showErr('Vui lòng nhập đầy đủ tài khoản và mật khẩu.');
+                return;
+            }
+
+            if (currentAuthMode === 'register') {
+                const fullName = (document.getElementById('register-name')?.value || '').trim() || idVal;
+                const confirmVal = (document.getElementById('register-confirm-pass')?.value || '').trim();
+                if (passVal.length < 6) {
+                    showErr('Mật khẩu phải có tối thiểu 6 ký tự.');
+                    return;
+                }
+                if (passVal !== confirmVal) {
+                    showErr('Mật khẩu xác nhận không khớp.');
+                    return;
+                }
+                const lowerId = idVal.toLowerCase();
+                const exists = usersList.some(u => u.username.toLowerCase() === lowerId || u.email.toLowerCase() === lowerId);
+                if (exists) {
+                    showErr('Email / Tên đăng nhập này đã tồn tại.');
+                    return;
+                }
+                const newUser = {
+                    id: 'usr_' + Date.now(),
+                    username: idVal,
+                    email: idVal.includes('@') ? idVal : `${idVal}@vision.local`,
+                    name: fullName,
+                    role: 'free',
+                    status: 'active',
+                    passwordHash: hashPassword(passVal),
+                    permissions: {
+                        catalogRead: true,
+                        analytics: false,
+                        extCalc: false,
+                        visionLab: false,
+                        dataCrud: false
+                    },
+                    pendingApproval: false,
+                    requestedModules: [],
+                    createdAt: new Date().toISOString()
+                };
+                usersList.push(newUser);
+                saveUsers();
+                currentUser = newUser;
+                saveSession(newUser);
+                loginForm.reset();
                 if (loginModal) loginModal.style.display = 'none';
-                if (loginError) loginError.style.display = 'none';
                 updateProtectedTabsUI();
             } else {
-                if (loginError) {
-                    loginError.textContent = 'Invalid Username or Password';
-                    loginError.style.display = 'block';
+                const lowerId = idVal.toLowerCase();
+                const found = usersList.find(u =>
+                    u.username.toLowerCase() === lowerId || u.email.toLowerCase() === lowerId
+                );
+                if (!found || found.passwordHash !== hashPassword(passVal)) {
+                    showErr('Sai tài khoản hoặc mật khẩu.');
+                    return;
                 }
+                if (found.status === 'locked') {
+                    showErr('Tài khoản này đã bị Admin khóa. Vui lòng liên hệ quản trị viên.');
+                    return;
+                }
+                currentUser = found;
+                saveSession(found);
+                loginForm.reset();
+                if (loginModal) loginModal.style.display = 'none';
+                updateProtectedTabsUI();
             }
+        });
+    }
+
+    // Change Password Modal Logic
+    function closeChangePassModal() {
+        if (changePassModal) changePassModal.style.display = 'none';
+    }
+    if (changePassTrigger) {
+        changePassTrigger.addEventListener('click', () => {
+            if (!currentUser) return;
+            const lbl = document.getElementById('change-pass-user-label');
+            const err = document.getElementById('cp-error');
+            const ok = document.getElementById('cp-success');
+            if (lbl) lbl.textContent = `Tài khoản: ${currentUser.name} (${currentUser.username})`;
+            if (err) { err.textContent = ''; err.style.display = 'none'; }
+            if (ok) { ok.textContent = ''; ok.style.display = 'none'; }
+            if (changePassForm) changePassForm.reset();
+            if (changePassModal) changePassModal.style.display = 'flex';
+        });
+    }
+    if (document.getElementById('close-cp-modal-btn')) {
+        document.getElementById('close-cp-modal-btn').addEventListener('click', closeChangePassModal);
+    }
+    if (changePassModal) {
+        changePassModal.addEventListener('click', (e) => {
+            if (e.target === changePassModal) closeChangePassModal();
+        });
+    }
+    if (changePassForm) {
+        changePassForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!currentUser) return;
+            const cur = document.getElementById('cp-current').value;
+            const nw = document.getElementById('cp-new').value;
+            const cf = document.getElementById('cp-confirm').value;
+            const err = document.getElementById('cp-error');
+            const ok = document.getElementById('cp-success');
+            if (err) err.style.display = 'none';
+            if (ok) ok.style.display = 'none';
+
+            if (currentUser.passwordHash !== hashPassword(cur)) {
+                if (err) { err.textContent = 'Mật khẩu hiện tại không đúng.'; err.style.display = 'block'; }
+                return;
+            }
+            if (nw.length < 6) {
+                if (err) { err.textContent = 'Mật khẩu mới phải có tối thiểu 6 ký tự.'; err.style.display = 'block'; }
+                return;
+            }
+            if (nw !== cf) {
+                if (err) { err.textContent = 'Xác nhận mật khẩu mới không khớp.'; err.style.display = 'block'; }
+                return;
+            }
+            const userRef = usersList.find(u => u.id === currentUser.id);
+            if (userRef) {
+                userRef.passwordHash = hashPassword(nw);
+                saveUsers();
+                currentUser = userRef;
+                if (ok) { ok.textContent = 'Đã đổi mật khẩu thành công!'; ok.style.display = 'block'; }
+                changePassForm.reset();
+                setTimeout(closeChangePassModal, 900);
+            }
+        });
+    }
+
+    // ===== ADMIN USER MANAGEMENT UI (#tab-users) =====
+    document.querySelectorAll('#users-filter-tabs .inner-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('#users-filter-tabs .inner-tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentUserFilter = btn.dataset.userFilter || 'all';
+            renderUsersTable();
+        });
+    });
+
+    function renderUsersTable() {
+        if (!canAccessModule(currentUser, 'users')) return;
+        const usersTbody = document.getElementById('users-tbody');
+        if (!usersTbody) return;
+        usersTbody.innerHTML = '';
+
+        const filtered = usersList.filter(u => {
+            if (currentUserFilter === 'pending') return !!u.pendingApproval && u.role !== 'admin';
+            if (currentUserFilter === 'member') return u.role === 'member' && u.status === 'active';
+            if (currentUserFilter === 'free') return u.role === 'free' && u.status === 'active';
+            if (currentUserFilter === 'locked') return u.status === 'locked';
+            return true;
+        });
+
+        if (filtered.length === 0) {
+            usersTbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding: 1.5rem; color: var(--text-secondary);">Không có tài khoản nào trong bộ lọc này.</td></tr>`;
+            return;
+        }
+
+        filtered.forEach(u => {
+            const isPrimaryAdmin = u.id === 'usr_admin_default' || (currentUser && u.id === currentUser.id);
+            const p = u.permissions || {};
+            const isAdminRow = u.role === 'admin';
+            const badge = getUserRoleBadgeInfo(u);
+            const reqModsText = (u.requestedModules || []).map(m => MODULE_DISPLAY_NAMES[m] || m).join(', ');
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>
+                    <div style="font-weight: 600; color: var(--text-primary);">${u.name || u.username}</div>
+                    <div style="font-size: 0.76rem; color: var(--text-secondary);" class="font-mono">${u.email || u.username}</div>
+                    ${u.pendingApproval ? `<span class="pending-request-tag">⏳ Chờ duyệt${reqModsText ? ': ' + reqModsText : ''}</span>` : ''}
+                </td>
+                <td>
+                    <select class="user-role-select" data-uid="${u.id}" ${isPrimaryAdmin ? 'disabled' : ''}>
+                        <option value="free" ${u.role === 'free' ? 'selected' : ''}>Free</option>
+                        <option value="member" ${u.role === 'member' ? 'selected' : ''}>Member</option>
+                        <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option>
+                    </select>
+                </td>
+                <td>
+                    <span class="role-pill ${badge.cls}">${u.status === 'locked' ? 'Bị khóa' : 'Hoạt động'}</span>
+                </td>
+                <td style="text-align: center;">
+                    <label class="perm-toggle"><input type="checkbox" checked disabled><span class="perm-slider"></span></label>
+                </td>
+                <td style="text-align: center;">
+                    <label class="perm-toggle">
+                        <input type="checkbox" class="perm-cb" data-uid="${u.id}" data-perm="analytics" ${(isAdminRow || p.analytics) ? 'checked' : ''} ${isAdminRow ? 'disabled' : ''}>
+                        <span class="perm-slider"></span>
+                    </label>
+                </td>
+                <td style="text-align: center;">
+                    <label class="perm-toggle">
+                        <input type="checkbox" class="perm-cb" data-uid="${u.id}" data-perm="extCalc" ${(isAdminRow || p.extCalc) ? 'checked' : ''} ${isAdminRow ? 'disabled' : ''}>
+                        <span class="perm-slider"></span>
+                    </label>
+                </td>
+                <td style="text-align: center;">
+                    <label class="perm-toggle">
+                        <input type="checkbox" class="perm-cb" data-uid="${u.id}" data-perm="visionLab" ${(isAdminRow || p.visionLab) ? 'checked' : ''} ${isAdminRow ? 'disabled' : ''}>
+                        <span class="perm-slider"></span>
+                    </label>
+                </td>
+                <td style="text-align: center;">
+                    <label class="perm-toggle">
+                        <input type="checkbox" class="perm-cb" data-uid="${u.id}" data-perm="dataCrud" ${(isAdminRow || p.dataCrud) ? 'checked' : ''} ${isAdminRow ? 'disabled' : ''}>
+                        <span class="perm-slider"></span>
+                    </label>
+                </td>
+                <td style="text-align: center;">
+                    <div class="row-action-btns">
+                        ${u.pendingApproval && !isAdminRow ? `<button type="button" class="btn-approve-quick" data-uid="${u.id}">Duyệt nhanh</button>` : ''}
+                        ${!isPrimaryAdmin ? `<button type="button" class="btn-status-toggle" data-uid="${u.id}">${u.status === 'locked' ? 'Mở khóa' : 'Khóa'}</button>` : '<span style="font-size:0.75rem;color:var(--text-secondary);">—</span>'}
+                    </div>
+                </td>
+            `;
+            usersTbody.appendChild(tr);
+        });
+
+        // Role select handlers
+        usersTbody.querySelectorAll('.user-role-select').forEach(sel => {
+            sel.addEventListener('change', () => {
+                const u = usersList.find(x => x.id === sel.dataset.uid);
+                if (!u) return;
+                u.role = sel.value;
+                if (u.role === 'admin') {
+                    u.permissions = { catalogRead: true, analytics: true, extCalc: true, visionLab: true, dataCrud: true };
+                    u.pendingApproval = false;
+                } else if (u.role === 'member') {
+                    u.permissions = { catalogRead: true, analytics: true, extCalc: true, visionLab: true, dataCrud: !!u.permissions?.dataCrud };
+                    u.pendingApproval = false;
+                } else {
+                    u.permissions = { catalogRead: true, analytics: false, extCalc: false, visionLab: false, dataCrud: false };
+                }
+                saveUsers();
+                updatePendingBadge();
+                renderUsersTable();
+            });
+        });
+
+        // Individual permission toggles
+        usersTbody.querySelectorAll('.perm-cb').forEach(cb => {
+            cb.addEventListener('change', () => {
+                const u = usersList.find(x => x.id === cb.dataset.uid);
+                if (!u) return;
+                if (!u.permissions) u.permissions = { catalogRead: true };
+                u.permissions[cb.dataset.perm] = cb.checked;
+                const anyAdvanced = !!(u.permissions.analytics || u.permissions.extCalc || u.permissions.visionLab);
+                if (anyAdvanced && u.role === 'free') {
+                    u.role = 'member';
+                    u.pendingApproval = false;
+                } else if (!anyAdvanced && !u.permissions.dataCrud && u.role === 'member') {
+                    u.role = 'free';
+                }
+                saveUsers();
+                updatePendingBadge();
+                renderUsersTable();
+            });
+        });
+
+        // Quick approve buttons
+        usersTbody.querySelectorAll('.btn-approve-quick').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const u = usersList.find(x => x.id === btn.dataset.uid);
+                if (!u) return;
+                u.role = 'member';
+                u.status = 'active';
+                u.pendingApproval = false;
+                u.requestedModules = [];
+                u.permissions = {
+                    catalogRead: true,
+                    analytics: true,
+                    extCalc: true,
+                    visionLab: true,
+                    dataCrud: !!(u.permissions && u.permissions.dataCrud)
+                };
+                saveUsers();
+                updatePendingBadge();
+                renderUsersTable();
+            });
+        });
+
+        // Lock / Unlock account buttons
+        usersTbody.querySelectorAll('.btn-status-toggle').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const u = usersList.find(x => x.id === btn.dataset.uid);
+                if (!u) return;
+                u.status = u.status === 'locked' ? 'active' : 'locked';
+                saveUsers();
+                renderUsersTable();
+            });
         });
     }
 
@@ -2172,8 +2835,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function openProductCrudModal(type, mode, targetModel = null) {
-        if (!isLoggedIn || currentUserRole !== 'Admin') {
-            alert('Admin privilege required. Please sign in as Admin first.');
+        if (!canPerformAction(currentUser, mode === 'edit' ? 'edit' : 'create')) {
+            alert('Bạn chưa có quyền Thêm / Sửa dữ liệu. Vui lòng liên hệ Admin.');
             return;
         }
         if (!crudModal) return;
@@ -2234,8 +2897,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function deleteProductByModel(type, modelName) {
-        if (!isLoggedIn || currentUserRole !== 'Admin') {
-            alert('Admin privilege required. Please sign in as Admin first.');
+        if (!canPerformAction(currentUser, 'delete')) {
+            alert('Bạn chưa có quyền Xóa dữ liệu. Vui lòng liên hệ Admin.');
             return;
         }
         if (!modelName) return;
@@ -2277,7 +2940,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (crudForm) {
         crudForm.addEventListener('submit', (e) => {
             e.preventDefault();
-            if (!isLoggedIn || currentUserRole !== 'Admin') return;
+            if (!canPerformAction(currentUser, crudState.mode === 'edit' ? 'edit' : 'create')) return;
 
             const showErr = (msg) => {
                 if (crudErrorMsg) {
@@ -2467,8 +3130,8 @@ document.addEventListener('DOMContentLoaded', () => {
         deleteCameraBtn.addEventListener('click', () => {
             const checkedModels = Array.from(selectedCameraModels);
             if (checkedModels.length > 0) {
-                if (!isLoggedIn || currentUserRole !== 'Admin') {
-                    alert('Admin privilege required. Please sign in as Admin first.');
+                if (!canPerformAction(currentUser, 'delete')) {
+                    alert('Bạn chưa có quyền Xóa dữ liệu. Vui lòng liên hệ Admin.');
                     return;
                 }
                 const msg = currentLang === 'vi'

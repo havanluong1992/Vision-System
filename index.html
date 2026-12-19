@@ -20,36 +20,129 @@
 </head>
 
 <body>
-    <!-- Login Modal -->
+    <!-- Auth Modal (Login / Register) -->
     <div class="modal-overlay" id="login-modal">
         <div class="login-card glass-panel">
             <div class="login-header">
-                <i data-lucide="lock"></i>
-                <h2>System Security Login</h2>
-                <p>Authorized personnel only</p>
+                <i data-lucide="shield-check"></i>
+                <h2 id="auth-modal-heading">Đăng nhập hệ thống</h2>
+                <p id="auth-modal-sub">VISION SYSTEM · Phân quyền theo tài khoản</p>
+            </div>
+            <div class="auth-mode-tabs">
+                <button type="button" class="auth-mode-tab active" id="auth-tab-login" data-auth-mode="login">Đăng nhập</button>
+                <button type="button" class="auth-mode-tab" id="auth-tab-register" data-auth-mode="register">Đăng ký (Free)</button>
             </div>
             <form id="login-form">
-                <div class="form-group">
-                    <label>User ID</label>
+                <div class="form-group" id="register-name-group" style="display: none;">
+                    <label for="register-name">Họ và tên</label>
                     <div class="input-with-icon">
-                        <i data-lucide="user"></i>
-                        <input type="text" id="login-id" value="Admin" placeholder="Enter User ID" required>
+                        <i data-lucide="badge-check"></i>
+                        <input type="text" id="register-name" placeholder="Nhập họ tên kỹ sư">
                     </div>
                 </div>
                 <div class="form-group">
-                    <label>Password</label>
+                    <label for="login-id">Email hoặc Tên đăng nhập</label>
+                    <div class="input-with-icon">
+                        <i data-lucide="user"></i>
+                        <input type="text" id="login-id" placeholder="VD: admin hoặc email@company.com" required autocomplete="username">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="login-pass">Mật khẩu</label>
                     <div class="input-with-icon">
                         <i data-lucide="key"></i>
-                        <input type="password" id="login-pass" placeholder="Enter Password" required>
+                        <input type="password" id="login-pass" placeholder="Nhập mật khẩu" required autocomplete="current-password">
+                    </div>
+                </div>
+                <div class="form-group" id="register-confirm-group" style="display: none;">
+                    <label for="register-confirm-pass">Xác nhận mật khẩu</label>
+                    <div class="input-with-icon">
+                        <i data-lucide="key-round"></i>
+                        <input type="password" id="register-confirm-pass" placeholder="Nhập lại mật khẩu" autocomplete="new-password">
                     </div>
                 </div>
                 <div id="login-error" class="login-error-msg"></div>
-                <button type="submit" class="login-submit-btn">
-                    <span>Log In</span>
+                <div id="auth-success" class="auth-success-msg"></div>
+                <button type="submit" class="login-submit-btn" id="auth-submit-btn">
+                    <span id="auth-submit-label">Đăng nhập</span>
                     <i data-lucide="log-in"></i>
                 </button>
             </form>
-            <button class="modal-close" id="close-login-btn">
+            <div class="auth-hint-box" id="auth-hint-box">
+                Tài khoản kiểm thử:<br>
+                • Admin: <code>admin</code> / <code>Admin@123</code><br>
+                • Free: <code>demo@vision.local</code> / <code>123456</code>
+            </div>
+            <button class="modal-close" id="close-login-btn" type="button" aria-label="Đóng">
+                <i data-lucide="x"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Change Password Modal -->
+    <div class="modal-overlay" id="change-password-modal">
+        <div class="login-card glass-panel">
+            <div class="login-header">
+                <i data-lucide="key-round"></i>
+                <h2>Đổi mật khẩu</h2>
+                <p id="change-pass-user-label">Cập nhật mật khẩu tài khoản hiện tại</p>
+            </div>
+            <form id="change-password-form">
+                <div class="form-group">
+                    <label for="cp-current">Mật khẩu hiện tại</label>
+                    <div class="input-with-icon">
+                        <i data-lucide="lock"></i>
+                        <input type="password" id="cp-current" placeholder="Nhập mật khẩu hiện tại" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="cp-new">Mật khẩu mới (tối thiểu 6 ký tự)</label>
+                    <div class="input-with-icon">
+                        <i data-lucide="key"></i>
+                        <input type="password" id="cp-new" placeholder="Nhập mật khẩu mới" required minlength="6">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="cp-confirm">Xác nhận mật khẩu mới</label>
+                    <div class="input-with-icon">
+                        <i data-lucide="check-circle"></i>
+                        <input type="password" id="cp-confirm" placeholder="Nhập lại mật khẩu mới" required minlength="6">
+                    </div>
+                </div>
+                <div id="cp-error" class="login-error-msg"></div>
+                <div id="cp-success" class="auth-success-msg"></div>
+                <button type="submit" class="login-submit-btn">
+                    <span>Lưu mật khẩu mới</span>
+                    <i data-lucide="save"></i>
+                </button>
+            </form>
+            <button class="modal-close" id="close-cp-modal-btn" type="button" aria-label="Đóng">
+                <i data-lucide="x"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Locked Feature Modal -->
+    <div class="modal-overlay" id="locked-module-modal">
+        <div class="locked-modal-card">
+            <div class="locked-modal-icon">
+                <i data-lucide="lock"></i>
+            </div>
+            <h3 id="locked-modal-title">Tính năng đang bị khóa</h3>
+            <p id="locked-modal-desc">Tính năng này cần được Admin phê duyệt. Vui lòng liên hệ Admin để mở quyền truy cập.</p>
+            <div id="locked-request-status" class="auth-success-msg" style="text-align: center;"></div>
+            <div class="locked-modal-actions">
+                <button type="button" class="btn-primary-add" id="locked-request-access-btn">
+                    <i data-lucide="send"></i>
+                    <span>Gửi yêu cầu mở quyền</span>
+                </button>
+                <button type="button" class="btn-primary-add" id="locked-open-login-btn" style="display: none;">
+                    <i data-lucide="log-in"></i>
+                    <span>Đăng nhập / Đăng ký</span>
+                </button>
+                <button type="button" class="header-auth-btn" id="close-locked-modal-btn">Đóng</button>
+            </div>
+            <button class="modal-close" id="close-locked-modal-x" type="button" aria-label="Đóng">
                 <i data-lucide="x"></i>
             </button>
         </div>
@@ -94,14 +187,22 @@
                 <a href="#" class="nav-item protected-nav" data-tab="analytics" id="nav-calc">
                     <i data-lucide="calculator"></i>
                     <span>Tính Toán Vision</span>
+                    <span class="nav-lock-badge" data-lock-for="analytics"><i data-lucide="lock"></i></span>
                 </a>
                 <a href="#" class="nav-item protected-nav" data-tab="ext-calc">
                     <i data-lucide="layers"></i>
                     <span>Vòng Nối (EXT)</span>
+                    <span class="nav-lock-badge" data-lock-for="ext-calc"><i data-lucide="lock"></i></span>
                 </a>
                 <a href="#" class="nav-item protected-nav" data-tab="vision-lab">
                     <i data-lucide="wrench"></i>
                     <span>Phòng Thử</span>
+                    <span class="nav-lock-badge" data-lock-for="vision-lab"><i data-lucide="lock"></i></span>
+                </a>
+                <a href="#" class="nav-item admin-only-nav" data-tab="users" id="nav-users">
+                    <i data-lucide="users"></i>
+                    <span>Quản lý tài khoản</span>
+                    <span class="nav-pending-badge" id="nav-pending-count">0</span>
                 </a>
             </nav>
 
@@ -192,14 +293,25 @@
                     <!-- Language Toggle Button (EN / VI Flag Icon) -->
                     <button id="lang-toggle-btn" class="action-btn" title="Switch Language (English / Tiếng Việt)"
                         aria-label="Switch Language"
-                        style="width: 38px; height: 38px; padding: 0; border-radius: 9px; display: flex; align-items: center; justify-content: center; background: rgba(14, 165, 233, 0.12); border: 1px solid rgba(14, 165, 233, 0.35); cursor: pointer; transition: all 0.2s ease;">
+                        style="width: 36px; height: 36px; padding: 0; border-radius: 9px; display: flex; align-items: center; justify-content: center; cursor: pointer;">
                         <span id="lang-flag-icon" style="display: inline-flex; align-items: center; justify-content: center; line-height: 0;"></span>
                     </button>
 
-                    <!-- Single Lock Authentication Button -->
-                    <button id="user-login-trigger" class="lock-auth-btn" title="Click to Log In"
-                        style="width: 38px; height: 38px; border-radius: 9px; display: flex; align-items: center; justify-content: center; background: rgba(249, 115, 22, 0.15); border: 1px solid rgba(249, 115, 22, 0.4); color: #f97316; cursor: pointer; transition: all 0.25s ease; box-shadow: 0 0 10px rgba(249, 115, 22, 0.15);">
-                        <i id="lock-auth-icon" data-lucide="lock-keyhole-open" style="width: 18px; height: 18px;"></i>
+                    <!-- Logged-in Account Status Pill -->
+                    <div id="header-account-pill" class="header-account-pill" style="display: none;">
+                        <span id="header-user-name" class="header-account-name"></span>
+                        <span id="header-user-role-badge" class="role-pill role-free">Free</span>
+                    </div>
+
+                    <!-- Change Password Button (Visible when logged in) -->
+                    <button id="change-pass-trigger" type="button" class="header-auth-btn" style="display: none; padding: 0 0.55rem;" title="Đổi mật khẩu" aria-label="Đổi mật khẩu">
+                        <i data-lucide="key-round"></i>
+                    </button>
+
+                    <!-- Login / Logout Button -->
+                    <button id="user-login-trigger" type="button" class="header-auth-btn primary" title="Đăng nhập / Đăng ký">
+                        <i id="lock-auth-icon" data-lucide="log-in"></i>
+                        <span id="header-auth-label">Đăng nhập</span>
                     </button>
                 </div>
             </header>
@@ -866,6 +978,47 @@
                                 </table>
                             </div>
                         </div>
+                    </div>
+                </section>
+
+                <!-- User Management Tab (Admin Only) -->
+                <section id="tab-users" class="tab-panel">
+                    <div class="page-header" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem;">
+                        <div>
+                            <h1><i data-lucide="users"></i> <span data-i18n="usersPageTitle">Quản Lý Tài Khoản &amp; Phân Quyền</span></h1>
+                            <p data-i18n="usersPageSubtitle">Phê duyệt yêu cầu mở quyền, khóa/mở tài khoản và bật/tắt quyền truy cập theo từng phân hệ</p>
+                        </div>
+                    </div>
+
+                    <div class="users-filter-bar">
+                        <div class="inner-tabs" id="users-filter-tabs" style="margin-bottom: 0;">
+                            <button type="button" class="inner-tab-btn active" data-user-filter="all">Tất cả</button>
+                            <button type="button" class="inner-tab-btn" data-user-filter="pending">Chờ duyệt</button>
+                            <button type="button" class="inner-tab-btn" data-user-filter="member">Đã mở khóa</button>
+                            <button type="button" class="inner-tab-btn" data-user-filter="free">Free</button>
+                            <button type="button" class="inner-tab-btn" data-user-filter="locked">Bị khóa</button>
+                        </div>
+                    </div>
+
+                    <div class="table-container users-table-wrap glass-panel">
+                        <table class="data-table" id="users-table">
+                            <thead>
+                                <tr>
+                                    <th>Tài khoản / Email</th>
+                                    <th>Vai trò</th>
+                                    <th>Trạng thái</th>
+                                    <th style="text-align: center;">Camera &amp; Lens</th>
+                                    <th style="text-align: center;">Tính Toán</th>
+                                    <th style="text-align: center;">Vòng Nối (EXT)</th>
+                                    <th style="text-align: center;">Phòng Thử</th>
+                                    <th style="text-align: center;">Thêm/Sửa/Xóa</th>
+                                    <th style="text-align: center;">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="users-tbody">
+                                <!-- Injected by JS -->
+                            </tbody>
+                        </table>
                     </div>
                 </section>
 
