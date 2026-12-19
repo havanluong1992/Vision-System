@@ -75,42 +75,35 @@
             <nav class="nav-links">
                 <a href="#" class="nav-item active" data-tab="cameras">
                     <i data-lucide="camera"></i>
-                    <span>Camera Products</span>
+                    <span>Camera</span>
                 </a>
                 <a href="#" class="nav-item" data-tab="lenses">
                     <i data-lucide="aperture"></i>
-                    <span>Lens Products</span>
+                    <span>Lens</span>
                 </a>
                 <a href="#" class="nav-item protected-nav" data-tab="analytics" id="nav-calc">
                     <i data-lucide="calculator"></i>
-                    <span>Calculation Vision</span>
+                    <span>Tính Toán Vision</span>
                 </a>
                 <a href="#" class="nav-item protected-nav" data-tab="ext-calc">
                     <i data-lucide="layers"></i>
-                    <span>EXT Calculate</span>
+                    <span>Vòng Nối (EXT)</span>
                 </a>
                 <a href="#" class="nav-item protected-nav" data-tab="vision-lab">
                     <i data-lucide="wrench"></i>
-                    <span>Vision Lab</span>
+                    <span>Phòng Thử</span>
                 </a>
-                <!-- <a href="#" class="nav-item" data-tab="settings">
-                    <i data-lucide="settings"></i>
-                    <span>Settings</span>
-                </a> -->
             </nav>
 
             <div class="system-status">
-                <div class="status-header">SYSTEM HEALTH</div>
-                <div class="status-bar-container">
-                    <div class="status-label">CPU Usage</div>
-                    <div class="status-bar">
-                        <div class="progress" style="width: 42%;"></div>
-                    </div>
-                </div>
-                <div class="status-bar-container">
-                    <div class="status-label">Memory</div>
-                    <div class="status-bar">
-                        <div class="progress" style="width: 68%;"></div>
+                <div class="sidebar-meta-summary">
+                    <div class="sidebar-meta-row">
+                        <div class="sidebar-meta-counts">
+                            <span><strong id="sidebar-cam-count">0</strong> Camera</span>
+                            <span>·</span>
+                            <span><strong id="sidebar-lens-count">0</strong> Lens</span>
+                        </div>
+                        <span class="sidebar-version-badge">v1.0</span>
                     </div>
                 </div>
 
@@ -207,28 +200,23 @@
                 <!-- Lens Products Tab -->
                 <section id="tab-lenses" class="tab-panel">
                     <div class="page-header"
-                        style="display: flex; justify-content: space-between; align-items: flex-start;">
+                        style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem;">
                         <div>
-                            <h1><i data-lucide="aperture"></i> Lens Catalog</h1>
-                            <p>Fixed Aperture (FA) and Telecentric Industrial Lens catalog</p>
+                            <h1><i data-lucide="aperture"></i> <span data-i18n="lensCatalogTitle">Danh Mục Lens</span></h1>
+                            <p data-i18n="lensCatalogSubtitle">Danh mục ống kính công nghiệp FA và Telecentric</p>
                         </div>
                         <div class="admin-controls">
-                            <button class="action-btn admin-crud-btn admin-btn-add" id="add-lens-btn" title="Add Lens (Admin)" aria-label="Add Lens">
+                            <button class="btn-primary-add" id="add-lens-btn" title="Thêm Lens (Admin)" aria-label="Add Lens">
                                 <i data-lucide="plus"></i>
-                            </button>
-                            <button class="action-btn admin-crud-btn admin-btn-edit" id="edit-lens-btn" title="Edit Selected Lens (Admin)" aria-label="Edit Selected Lens">
-                                <i data-lucide="edit-2"></i>
-                            </button>
-                            <button class="action-btn admin-crud-btn admin-btn-delete" id="delete-lens-btn" title="Delete Selected Lens (Admin)" aria-label="Delete Selected Lens">
-                                <i data-lucide="trash-2"></i>
+                                <span data-i18n="addLensBtn">Thêm Lens</span>
                             </button>
                         </div>
                     </div>
 
                     <!-- Inner Tabs for Lens Categories -->
                     <div class="inner-tabs">
-                        <button class="inner-tab-btn active" data-lens-category="fa">FA Lenses</button>
-                        <button class="inner-tab-btn" data-lens-category="tele">Telecentric Lenses</button>
+                        <button class="inner-tab-btn active" data-lens-category="fa" data-i18n="faLensesTab">Ống kính FA</button>
+                        <button class="inner-tab-btn" data-lens-category="tele" data-i18n="teleLensesTab">Ống kính Telecentric</button>
                     </div>
 
                     <!-- Lens FA Content -->
@@ -238,10 +226,10 @@
                                 <thead>
                                     <tr>
                                         <th style="width: 50px;">STT</th>
-                                        <th>Product Model</th>
-                                        <th>Focal Length</th>
-                                        <th>Max Sensor Format</th>
-                                        <th class="admin-only-col" style="width: 96px; text-align: center;">Actions</th>
+                                        <th data-i18n="colProductModel">Model Ống Kính</th>
+                                        <th data-i18n="colFocalLength">Tiêu cự</th>
+                                        <th data-i18n="colMaxSensor">Cảm biến tối đa</th>
+                                        <th class="admin-only-col" style="width: 96px; text-align: center;" data-i18n="colActions">Thao tác</th>
                                     </tr>
                                 </thead>
                                 <tbody id="lens-tbody">
@@ -250,8 +238,8 @@
                             </table>
                         </div>
                         <div class="table-footer">
-                            <span class="table-info">Showing <strong id="lens-showing-count">0</strong> / <strong
-                                    id="lens-total-count">0</strong> lenses</span>
+                            <span class="table-info"><span data-i18n="showingLabel">Hiển thị</span> <strong id="lens-showing-count">0</strong> / <strong
+                                    id="lens-total-count">0</strong> <span data-i18n="lensesUnit">ống kính</span></span>
                         </div>
                     </div>
 
@@ -262,10 +250,10 @@
                                 <thead>
                                     <tr>
                                         <th style="width: 50px;">STT</th>
-                                        <th>Product Model</th>
-                                        <th>Sensor Size</th>
-                                        <th>Working Distance (WD)</th>
-                                        <th class="admin-only-col" style="width: 96px; text-align: center;">Actions</th>
+                                        <th data-i18n="colProductModel">Model Ống Kính</th>
+                                        <th data-i18n="colSensorSize">Cảm biến</th>
+                                        <th data-i18n="colWorkingDistance">Khoảng cách làm việc (WD)</th>
+                                        <th class="admin-only-col" style="width: 96px; text-align: center;" data-i18n="colActions">Thao tác</th>
                                     </tr>
                                 </thead>
                                 <tbody id="tele-tbody">
@@ -274,8 +262,8 @@
                             </table>
                         </div>
                         <div class="table-footer">
-                            <span class="table-info">Showing <strong id="tele-showing-count">0</strong> of <strong
-                                    id="tele-total-count">0</strong> lenses</span>
+                            <span class="table-info"><span data-i18n="showingLabel">Hiển thị</span> <strong id="tele-showing-count">0</strong> / <strong
+                                    id="tele-total-count">0</strong> <span data-i18n="lensesUnit">ống kính</span></span>
                         </div>
                     </div>
                 </section>
@@ -283,20 +271,23 @@
                 <!-- Camera List Tab -->
                 <section id="tab-cameras" class="tab-panel active">
                     <div class="page-header"
-                        style="display: flex; justify-content: space-between; align-items: flex-start;">
+                        style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem;">
                         <div>
-                            <h1><i data-lucide="camera"></i> Camera Catalog</h1>
-                            <p>Comprehensive catalog of industrial vision cameras</p>
+                            <h1><i data-lucide="camera"></i> <span data-i18n="camCatalogTitle">Danh Mục Camera</span></h1>
+                            <p data-i18n="camCatalogSubtitle">Danh mục camera công nghiệp Machine Vision</p>
                         </div>
                         <div class="admin-controls">
-                            <button class="action-btn admin-crud-btn admin-btn-add" id="add-camera-btn" title="Add Camera (Admin)" aria-label="Add Camera">
-                                <i data-lucide="plus"></i>
-                            </button>
-                            <button class="action-btn admin-crud-btn admin-btn-edit" id="edit-camera-btn" title="Edit Selected Camera (Admin)" aria-label="Edit Selected Camera">
+                            <button class="bulk-action-btn bulk-edit-btn" id="edit-camera-btn" type="button">
                                 <i data-lucide="edit-2"></i>
+                                <span id="bulk-edit-label" data-i18n="editSelectedBtn">Sửa</span>
                             </button>
-                            <button class="action-btn admin-crud-btn admin-btn-delete" id="delete-camera-btn" title="Delete Selected Camera (Admin)" aria-label="Delete Selected Camera">
+                            <button class="bulk-action-btn bulk-delete-btn" id="delete-camera-btn" type="button">
                                 <i data-lucide="trash-2"></i>
+                                <span id="bulk-delete-label" data-i18n="deleteSelectedBtn">Xóa đã chọn</span>
+                            </button>
+                            <button class="btn-primary-add" id="add-camera-btn" type="button" title="Thêm Camera (Admin)" aria-label="Add Camera">
+                                <i data-lucide="plus"></i>
+                                <span data-i18n="addCameraBtn">Thêm Camera</span>
                             </button>
                         </div>
                     </div>
@@ -313,12 +304,19 @@
                         <table class="data-table" id="camera-table">
                             <thead>
                                 <tr>
-                                    <th style="width: 50px;">STT</th>
-                                    <th>Camera Model</th>
-                                    <th>Resolution</th>
-                                    <th>Sensor Size</th>
-                                    <th>W × H (mm)</th>
-                                    <th class="admin-only-col" style="width: 96px; text-align: center;">Actions</th>
+                                    <th class="admin-only-col" style="width: 40px; text-align: center;">
+                                        <input type="checkbox" id="camera-select-all" class="row-checkbox" aria-label="Chọn tất cả">
+                                    </th>
+                                    <th style="width: 48px;">STT</th>
+                                    <th data-i18n="colCamModel">Model Camera</th>
+                                    <th data-i18n="colResolution">Độ phân giải</th>
+                                    <th data-i18n="colSensorSize">Cảm biến</th>
+                                    <th data-i18n="colDimensions">W × H (mm)</th>
+                                    <th data-i18n="colPixelSize">Pixel (µm)</th>
+                                    <th data-i18n="colFpsShutter">FPS / Shutter</th>
+                                    <th data-i18n="colInterface">Giao tiếp</th>
+                                    <th data-i18n="colMount">Ngàm</th>
+                                    <th style="width: 108px; text-align: center;" data-i18n="colActions">Thao tác</th>
                                 </tr>
                             </thead>
                             <tbody id="camera-tbody">
@@ -328,8 +326,8 @@
                     </div>
 
                     <div class="table-footer">
-                        <span class="table-info">Showing <strong id="showing-count">12</strong> of <strong
-                                id="total-count">12</strong> cameras</span>
+                        <span class="table-info"><span data-i18n="showingLabel">Hiển thị</span> <strong id="showing-count">12</strong> / <strong
+                                id="total-count">12</strong> <span data-i18n="camerasUnit">camera</span></span>
                         <div class="pagination" id="pagination-container">
                             <!-- Pagination buttons will be injected by JS -->
                         </div>
@@ -341,8 +339,8 @@
                 <!-- Calculation Vision Tab -->
                 <section id="tab-analytics" class="tab-panel">
                     <div class="page-header">
-                        <h1><i data-lucide="calculator"></i> Vision Calculator</h1>
-                        <p>Calculate Field of View (FOV) and accuracy based on lens and camera specifications</p>
+                        <h1><i data-lucide="calculator"></i> <span data-i18n="calcTitle">Tính Toán Quang Học</span></h1>
+                        <p data-i18n="calcSubtitle">Tính toán trường nhìn (FOV), khoảng cách làm việc (WD) và độ chính xác theo thông số Camera &amp; Lens</p>
                     </div>
 
                     <!-- FA Lens Calculator -->
@@ -367,6 +365,10 @@
                                     <label for="calc-sensor-size">Sensor Dimensions (W × H)</label>
                                     <input type="text" id="calc-sensor-size" class="calc-input" readonly
                                         placeholder="Auto-filled from camera">
+                                </div>
+                                <div class="calc-camera-spec-bar" id="calc-camera-spec-bar">
+                                    <span>Resolution: <strong id="calc-spec-res">—</strong></span>
+                                    <span>Pixel Size: <strong id="calc-spec-pixel">—</strong></span>
                                 </div>
                             </div>
 
@@ -1341,6 +1343,24 @@
                     <div class="crud-form-row">
                         <label for="crud-cam-dims">Dimensions W × H (mm) <span style="opacity:0.7;font-weight:400;">(optional)</span></label>
                         <input type="text" id="crud-cam-dims" class="calc-input" placeholder="e.g., 8.80 × 6.60 (auto if blank)">
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem;">
+                        <div class="crud-form-row">
+                            <label for="crud-cam-pixel">Pixel Size (µm) <span style="opacity:0.7;font-weight:400;">(opt)</span></label>
+                            <input type="text" id="crud-cam-pixel" class="calc-input" placeholder="e.g., 3.45">
+                        </div>
+                        <div class="crud-form-row">
+                            <label for="crud-cam-fps">FPS / Shutter <span style="opacity:0.7;font-weight:400;">(opt)</span></label>
+                            <input type="text" id="crud-cam-fps" class="calc-input" placeholder="e.g., 24 fps · Global">
+                        </div>
+                        <div class="crud-form-row">
+                            <label for="crud-cam-interface">Interface <span style="opacity:0.7;font-weight:400;">(opt)</span></label>
+                            <input type="text" id="crud-cam-interface" class="calc-input" placeholder="GigE / 10GigE / USB3">
+                        </div>
+                        <div class="crud-form-row">
+                            <label for="crud-cam-mount">Mount <span style="opacity:0.7;font-weight:400;">(opt)</span></label>
+                            <input type="text" id="crud-cam-mount" class="calc-input" placeholder="C-Mount / F-Mount">
+                        </div>
                     </div>
                 </div>
 

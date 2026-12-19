@@ -610,9 +610,183 @@ document.addEventListener('DOMContentLoaded', () => {
     const showingCount = document.getElementById('showing-count');
     const totalCount = document.getElementById('total-count');
     const paginationContainer = document.getElementById('pagination-container');
+    const cameraSelectAll = document.getElementById('camera-select-all');
     let currentPage = 1;
     const itemsPerPage = 50;
     let currentFilteredData = []; // To store the currently filtered data for pagination
+    let currentLang = localStorage.getItem('vision_app_lang') || 'vi';
+    const selectedCameraModels = new Set();
+
+    function getCameraDimensions(cam) {
+        return cam.dimensions || sensorDimensionsMap[cam.sensorSize] || 'N/A';
+    }
+
+    function getCameraPixelSizeNumber(cam) {
+        if (cam.pixelSize !== undefined && cam.pixelSize !== null && String(cam.pixelSize).trim() !== '') {
+            const parsed = parseFloat(String(cam.pixelSize).replace(/[^\d.]/g, ''));
+            if (!isNaN(parsed) && parsed > 0) return parsed;
+        }
+        const dims = getCameraDimensions(cam);
+        if (!dims || dims === 'N/A' || !cam.resolution) return null;
+        const dimParts = dims.split(/[×xX]/).map(s => parseFloat(s.trim()));
+        const resParts = cam.resolution.split(/[×xX]/).map(s => parseFloat(s.trim()));
+        if (dimParts[0] > 0 && resParts[0] > 0) {
+            return (dimParts[0] * 1000) / resParts[0];
+        }
+        return null;
+    }
+
+    function getCameraPixelSizeLabel(cam) {
+        const px = getCameraPixelSizeNumber(cam);
+        return px ? `${px.toFixed(2)} µm` : '—';
+    }
+
+    function getCameraInterface(cam) {
+        if (cam.interface && cam.interface.trim()) return cam.interface.trim();
+        const m = (cam.model || '').toUpperCase();
+        if (/(10G|-\d+(T|F)[MC]|10GM)/.test(m)) return '10GigE';
+        if (/(CXP|-\d+(X|C|Y|V)[MC])/.test(m)) return 'CXP';
+        if (/(\d+U[MC]|USB|U3|-\d+U)/.test(m) || /\d+u[mc]\b/i.test(cam.model || '')) return 'USB3';
+        if (/(\d+G[MCN]|GIGE|^IS|^CIC|^DM)/.test(m) || /\d+g[mc]\b/i.test(cam.model || '')) return 'GigE';
+        return 'GigE';
+    }
+
+    function getCameraMount(cam) {
+        if (cam.mount && cam.mount.trim()) return cam.mount.trim();
+        const m = (cam.model || '').toUpperCase();
+        const s = (cam.sensorSize || '').toLowerCase();
+        if (m.includes('M72')) return 'M72';
+        if (m.includes('M58')) return 'M58';
+        if (m.includes('M42')) return 'M42';
+        if (m.includes('-F-') || s.includes('full frame') || s.includes('aps-c') || s.includes('aps-h') || s.includes('large format') || s.includes('medium format')) return 'F-Mount';
+        return 'C-Mount';
+    }
+
+    function getCameraFpsShutter(cam) {
+        if (cam.fpsShutter && cam.fpsShutter.trim()) return cam.fpsShutter.trim();
+        const m = (cam.model || '').toUpperCase();
+        if (/CS200|CS120|CS060|IMX178|IMX183/.test(m)) return 'Rolling';
+        return 'Global';
+    }
+
+    function updateSidebarDataCounts() {
+        const camCountEl = document.getElementById('sidebar-cam-count');
+        const lensCountEl = document.getElementById('sidebar-lens-count');
+        if (camCountEl) camCountEl.textContent = cameraData.length;
+        if (lensCountEl) lensCountEl.textContent = lensData.length + teleLensData.length;
+    }
+
+    function updateBulkCameraActions() {
+        const editBtn = document.getElementById('edit-camera-btn');
+        const delBtn = document.getElementById('delete-camera-btn');
+        const editLabel = document.getElementById('bulk-edit-label');
+        const delLabel = document.getElementById('bulk-delete-label');
+        const count = selectedCameraModels.size;
+        const isVi = (typeof currentLang !== 'undefined' ? currentLang : 'vi') === 'vi';
+
+        if (editBtn) {
+            editBtn.classList.toggle('visible', count === 1);
+            if (editLabel) editLabel.textContent = isVi ? 'Sửa (1)' : 'Edit (1)';
+        }
+        if (delBtn) {
+            delBtn.classList.toggle('visible', count >= 1);
+            if (delLabel) delLabel.textContent = isVi ? `Xóa (${count})` : `Delete (${count})`;
+        }
+
+        if (cameraSelectAll) {
+            const visibleCheckboxes = Array.from(document.querySelectorAll('#camera-tbody .camera-row-cb'));
+            const checkedCount = visibleCheckboxes.filter(cb => cb.checked).length;
+            cameraSelectAll.checked = visibleCheckboxes.length > 0 && checkedCount === visibleCheckboxes.length;
+            cameraSelectAll.indeterminate = checkedCount > 0 && checkedCount < visibleCheckboxes.length;
+        }
+    }
+
+    if (cameraSelectAll) {
+        cameraSelectAll.addEventListener('change', () => {
+            const checked = cameraSelectAll.checked;
+            document.querySelectorAll('#camera-tbody .camera-row-cb').forEach(cb => {
+                cb.checked = checked;
+                const model = cb.dataset.model;
+                if (checked) selectedCameraModels.add(model);
+                else selectedCameraModels.delete(model);
+                const tr = cb.closest('tr');
+                if (tr) tr.classList.toggle('selected-row', checked);
+            });
+            updateBulkCameraActions();
+        });
+    }
+
+    function useCameraInCalculator(cam) {
+        if (!cam) return;
+        const dimensions = getCameraDimensions(cam);
+        const pixelUm = getCameraPixelSizeNumber(cam);
+        const pixelLabel = getCameraPixelSizeLabel(cam);
+
+        switchTab('analytics');
+
+        const faCamInput = document.getElementById('calc-camera-type');
+        const faSensorInput = document.getElementById('calc-sensor-size');
+        const faPixelInput = document.getElementById('calc-pixel-size');
+        const specBar = document.getElementById('calc-camera-spec-bar');
+        const specRes = document.getElementById('calc-spec-res');
+        const specPixel = document.getElementById('calc-spec-pixel');
+
+        if (faCamInput) {
+            faCamInput.value = cam.model;
+            faCamInput.dataset.currentRes = cam.resolution || '';
+        }
+        if (faSensorInput) {
+            faSensorInput.value = dimensions;
+        }
+        if (faPixelInput && pixelUm) {
+            faPixelInput.value = (pixelUm / 1000).toFixed(4);
+        }
+        if (specBar) {
+            specBar.classList.add('active');
+            if (specRes) specRes.textContent = cam.resolution || '—';
+            if (specPixel) specPixel.textContent = pixelLabel;
+        }
+
+        // Sync FA selected camera MP & lens compatibility if defined
+        if (cam.resolution) {
+            const resParts = cam.resolution.split(/[×xX]/).map(s => parseInt(s.trim(), 10));
+            if (resParts[0] && resParts[1] && typeof faSelectedCameraMP !== 'undefined') {
+                faSelectedCameraMP = (resParts[0] * resParts[1]) / 1000000;
+                const calcLensInput = document.getElementById('calc-lens-type');
+                if (calcLensInput && calcLensInput.value && typeof isLensCompatibleWithCameraMP === 'function') {
+                    const currentLens = lensData.find(l => l.model === calcLensInput.value);
+                    if (currentLens && !isLensCompatibleWithCameraMP(currentLens, faSelectedCameraMP)) {
+                        calcLensInput.value = '';
+                        const flEl = document.getElementById('calc-focal-length');
+                        const imgEl = document.getElementById('calc-image-size');
+                        if (flEl) flEl.value = '';
+                        if (imgEl) imgEl.value = '';
+                    }
+                }
+            }
+        }
+
+        // Also prefill Telecentric Calculator camera for convenience
+        const teleCamInput = document.getElementById('tele-calc-camera-type');
+        const teleSensorInput = document.getElementById('tele-calc-sensor-size');
+        if (teleCamInput) {
+            teleCamInput.value = cam.model;
+            teleCamInput.dataset.currentRes = cam.resolution || '';
+        }
+        if (teleSensorInput) {
+            teleSensorInput.value = dimensions;
+        }
+
+        // Highlight pre-filled inputs & scroll to top
+        [faCamInput, faSensorInput].forEach(el => {
+            if (!el) return;
+            el.classList.remove('calc-prefill-pulse');
+            void el.offsetWidth;
+            el.classList.add('calc-prefill-pulse');
+        });
+        const tabArea = document.querySelector('.tab-content-area');
+        if (tabArea) tabArea.scrollTo({ top: 0, behavior: 'smooth' });
+    }
 
     function renderTable(data) {
         tbody.innerHTML = '';
@@ -623,30 +797,66 @@ document.addEventListener('DOMContentLoaded', () => {
         const start = (currentPage - 1) * itemsPerPage;
         const end = start + itemsPerPage;
         const paginatedItems = data.slice(start, end);
+        const isVi = (typeof currentLang !== 'undefined' ? currentLang : 'vi') === 'vi';
+        const calcTooltip = isVi
+            ? 'Dùng camera này để tính toán quang học'
+            : 'Use this camera for optical calculation';
+        const editTooltip = isVi ? 'Sửa Camera' : 'Edit Camera';
+        const delTooltip = isVi ? 'Xóa Camera' : 'Delete Camera';
 
         paginatedItems.forEach((cam, index) => {
-            const dimensions = cam.dimensions || sensorDimensionsMap[cam.sensorSize] || 'N/A';
+            const dimensions = getCameraDimensions(cam);
+            const pixelLabel = getCameraPixelSizeLabel(cam);
+            const fpsShutter = getCameraFpsShutter(cam);
+            const iface = getCameraInterface(cam);
+            const mount = getCameraMount(cam);
+            const isChecked = selectedCameraModels.has(cam.model);
+
             const row = document.createElement('tr');
+            if (isChecked) row.classList.add('selected-row');
             row.innerHTML = `
-                <td>${start + index + 1}</td>
-                <td><span class="model-name">${cam.model}</span></td>
-                <td><span class="resolution-badge">${cam.resolution}</span></td>
-                <td><span class="sensor-badge">${cam.sensorSize}</span></td>
-                <td><span class="dimension-badge">${dimensions}</span></td>
                 <td class="admin-only-col" style="text-align: center;">
+                    <input type="checkbox" class="row-checkbox camera-row-cb" data-model="${cam.model.replace(/"/g, '&quot;')}" ${isChecked ? 'checked' : ''} aria-label="Chọn ${cam.model}">
+                </td>
+                <td><span class="num-cell">${start + index + 1}</span></td>
+                <td><span class="model-name">${cam.model}</span></td>
+                <td><span class="num-cell">${cam.resolution || '—'}</span></td>
+                <td><span class="sensor-badge">${cam.sensorSize || '—'}</span></td>
+                <td><span class="num-cell">${dimensions}</span></td>
+                <td><span class="num-cell">${pixelLabel}</span></td>
+                <td><span class="spec-muted">${fpsShutter}</span></td>
+                <td><span class="spec-muted">${iface}</span></td>
+                <td><span class="spec-muted">${mount}</span></td>
+                <td style="text-align: center;">
                     <div class="row-action-btns">
-                        <button type="button" class="row-action-btn row-btn-edit" title="Edit Camera"><i data-lucide="edit-2"></i></button>
-                        <button type="button" class="row-action-btn row-btn-delete" title="Delete Camera"><i data-lucide="trash-2"></i></button>
+                        <button type="button" class="row-action-btn row-btn-calc" title="${calcTooltip}" aria-label="${calcTooltip}"><i data-lucide="calculator"></i></button>
+                        <button type="button" class="row-action-btn row-btn-edit admin-only-btn" title="${editTooltip}" aria-label="${editTooltip}"><i data-lucide="edit-2"></i></button>
+                        <button type="button" class="row-action-btn row-btn-delete admin-only-btn" title="${delTooltip}" aria-label="${delTooltip}"><i data-lucide="trash-2"></i></button>
                     </div>
                 </td>
             `;
+            const cb = row.querySelector('.camera-row-cb');
+            if (cb) {
+                cb.addEventListener('click', (e) => e.stopPropagation());
+                cb.addEventListener('change', () => {
+                    if (cb.checked) selectedCameraModels.add(cam.model);
+                    else selectedCameraModels.delete(cam.model);
+                    row.classList.toggle('selected-row', cb.checked);
+                    updateBulkCameraActions();
+                });
+            }
             row.addEventListener('click', () => {
                 const parentTbody = row.parentElement;
-                parentTbody.querySelectorAll('tr').forEach(r => r.classList.remove('selected-row'));
+                parentTbody.querySelectorAll('tr').forEach(r => {
+                    const rcb = r.querySelector('.camera-row-cb');
+                    if (!rcb || !rcb.checked) r.classList.remove('selected-row');
+                });
                 row.classList.add('selected-row');
             });
+            const calcBtn = row.querySelector('.row-btn-calc');
             const editBtn = row.querySelector('.row-btn-edit');
             const delBtn = row.querySelector('.row-btn-delete');
+            if (calcBtn) calcBtn.addEventListener('click', (e) => { e.stopPropagation(); useCameraInCalculator(cam); });
             if (editBtn) editBtn.addEventListener('click', (e) => { e.stopPropagation(); openProductCrudModal('camera', 'edit', cam.model); });
             if (delBtn) delBtn.addEventListener('click', (e) => { e.stopPropagation(); deleteProductByModel('camera', cam.model); });
             tbody.appendChild(row);
@@ -654,6 +864,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         showingCount.textContent = data.length;
         totalCount.textContent = cameraData.length;
+        updateSidebarDataCounts();
+        updateBulkCameraActions();
         renderPagination(data.length);
         if (typeof lucide !== 'undefined') lucide.createIcons();
     }
@@ -774,14 +986,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const searchInput = document.getElementById('search-input');
         if (searchInput) {
+            const t = (typeof translations !== 'undefined' && translations[currentLang]) ? translations[currentLang] : null;
             if (targetTabId === 'lenses') {
-                searchInput.placeholder = 'Search lenses...';
+                searchInput.placeholder = t ? t.searchLenses : 'Tìm kiếm ống kính...';
             } else if (targetTabId === 'cameras') {
-                searchInput.placeholder = 'Search cameras...';
+                searchInput.placeholder = t ? t.searchPlaceholder : 'Tìm kiếm camera...';
             } else if (targetTabId === 'vision-lab') {
-                searchInput.placeholder = 'Search tools...';
+                searchInput.placeholder = t ? t.searchTools : 'Tìm kiếm công cụ...';
             } else {
-                searchInput.placeholder = 'Search...';
+                searchInput.placeholder = t ? t.searchGeneric : 'Tìm kiếm...';
             }
         }
 
@@ -791,40 +1004,100 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
     // ===== LANGUAGE / I18N SYSTEM =====
-    let currentLang = localStorage.getItem('vision_app_lang') || 'en';
-
     const translations = {
         en: {
-            navCameras: "Camera Products",
-            navLenses: "Lens Products",
-            navCalc: "Calculation Vision",
-            navExtCalc: "EXT Calculate",
+            navCameras: "Cameras",
+            navLenses: "Lenses",
+            navCalc: "Vision Calc",
+            navExtCalc: "EXT Rings",
             navVisionLab: "Vision Lab",
             themeMode: "Theme Mode",
             dataManagement: "Data Management",
             exportData: "Export Data",
             importData: "Import Data",
             searchPlaceholder: "Search cameras...",
+            searchLenses: "Search lenses...",
+            searchTools: "Search tools...",
+            searchGeneric: "Search...",
             loginRequired: "Login required to enable this section",
             notLoggedIn: "Not Logged In - Click to Log In",
             loggedInAdmin: "Logged In (Admin) - Click to Log Out",
-            logoutConfirm: "Are you sure you want to log out?"
+            logoutConfirm: "Are you sure you want to log out?",
+            camCatalogTitle: "Camera Catalog",
+            camCatalogSubtitle: "Comprehensive catalog of industrial vision cameras",
+            lensCatalogTitle: "Lens Catalog",
+            lensCatalogSubtitle: "Fixed Aperture (FA) and Telecentric Industrial Lens catalog",
+            calcTitle: "Vision Calculator",
+            calcSubtitle: "Calculate Field of View (FOV) and accuracy based on lens and camera specifications",
+            addCameraBtn: "Add Camera",
+            addLensBtn: "Add Lens",
+            editSelectedBtn: "Edit",
+            deleteSelectedBtn: "Delete selected",
+            faLensesTab: "FA Lenses",
+            teleLensesTab: "Telecentric Lenses",
+            colCamModel: "Camera Model",
+            colProductModel: "Lens Model",
+            colResolution: "Resolution",
+            colSensorSize: "Sensor Size",
+            colDimensions: "W × H (mm)",
+            colPixelSize: "Pixel (µm)",
+            colFpsShutter: "FPS / Shutter",
+            colInterface: "Interface",
+            colMount: "Mount",
+            colFocalLength: "Focal Length",
+            colMaxSensor: "Max Sensor Format",
+            colWorkingDistance: "Working Distance (WD)",
+            colActions: "Actions",
+            showingLabel: "Showing",
+            camerasUnit: "cameras",
+            lensesUnit: "lenses"
         },
         vi: {
-            navCameras: "Sản Phẩm Camera",
-            navLenses: "Sản Phẩm Lens",
+            navCameras: "Camera",
+            navLenses: "Lens",
             navCalc: "Tính Toán Vision",
-            navExtCalc: "Tính Vòng Nối (EXT)",
-            navVisionLab: "Phòng Thử Vision",
-            themeMode: "Giao Diện Ngày/Đêm",
+            navExtCalc: "Vòng Nối (EXT)",
+            navVisionLab: "Phòng Thử",
+            themeMode: "Giao Diện",
             dataManagement: "Quản Lý Dữ Liệu",
             exportData: "Xuất Dữ Liệu",
             importData: "Nhập Dữ Liệu",
             searchPlaceholder: "Tìm kiếm camera...",
+            searchLenses: "Tìm kiếm ống kính...",
+            searchTools: "Tìm kiếm công cụ...",
+            searchGeneric: "Tìm kiếm...",
             loginRequired: "Cần đăng nhập để sử dụng mục này",
             notLoggedIn: "Chưa đăng nhập - Bấm để đăng nhập",
             loggedInAdmin: "Đã đăng nhập (Admin) - Bấm để đăng xuất",
-            logoutConfirm: "Bạn có chắc chắn muốn đăng xuất không?"
+            logoutConfirm: "Bạn có chắc chắn muốn đăng xuất không?",
+            camCatalogTitle: "Danh Mục Camera",
+            camCatalogSubtitle: "Danh mục camera công nghiệp Machine Vision",
+            lensCatalogTitle: "Danh Mục Lens",
+            lensCatalogSubtitle: "Danh mục ống kính công nghiệp FA và Telecentric",
+            calcTitle: "Tính Toán Quang Học",
+            calcSubtitle: "Tính toán trường nhìn (FOV), khoảng cách làm việc (WD) và độ chính xác theo thông số Camera & Lens",
+            addCameraBtn: "Thêm Camera",
+            addLensBtn: "Thêm Lens",
+            editSelectedBtn: "Sửa",
+            deleteSelectedBtn: "Xóa đã chọn",
+            faLensesTab: "Ống kính FA",
+            teleLensesTab: "Ống kính Telecentric",
+            colCamModel: "Model Camera",
+            colProductModel: "Model Ống Kính",
+            colResolution: "Độ phân giải",
+            colSensorSize: "Cảm biến",
+            colDimensions: "W × H (mm)",
+            colPixelSize: "Pixel (µm)",
+            colFpsShutter: "FPS / Shutter",
+            colInterface: "Giao tiếp",
+            colMount: "Ngàm",
+            colFocalLength: "Tiêu cự",
+            colMaxSensor: "Cảm biến tối đa",
+            colWorkingDistance: "Khoảng cách làm việc (WD)",
+            colActions: "Thao tác",
+            showingLabel: "Hiển thị",
+            camerasUnit: "camera",
+            lensesUnit: "ống kính"
         }
     };
 
@@ -848,7 +1121,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function updateLanguageUI() {
         const langFlagIcon = document.getElementById('lang-flag-icon');
         if (langFlagIcon) {
-            langFlagIcon.innerHTML = LANG_FLAGS_SVG[currentLang] || LANG_FLAGS_SVG.en;
+            langFlagIcon.innerHTML = LANG_FLAGS_SVG[currentLang] || LANG_FLAGS_SVG.vi;
         }
         const langBtn = document.getElementById('lang-toggle-btn');
         if (langBtn) {
@@ -857,7 +1130,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 : 'English (Click to switch to Tiếng Việt)';
         }
 
-        const t = translations[currentLang] || translations.en;
+        const t = translations[currentLang] || translations.vi;
 
         // Nav items
         const navCam = document.querySelector('.nav-item[data-tab="cameras"] span');
@@ -872,16 +1145,22 @@ document.addEventListener('DOMContentLoaded', () => {
         if (navExt) navExt.textContent = t.navExtCalc;
         if (navLab) navLab.textContent = t.navVisionLab;
 
-        // Search input
+        // Declarative data-i18n elements
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+            const key = el.getAttribute('data-i18n');
+            if (key && t[key]) el.textContent = t[key];
+        });
+
+        // Search input placeholder based on active tab
         const searchInput = document.getElementById('search-input');
-        if (searchInput) searchInput.placeholder = t.searchPlaceholder;
-
-        // Sidebar labels
-        const themeLabel = document.querySelector('.theme-toggle .status-label');
-        if (themeLabel) themeLabel.textContent = t.themeMode;
-
-        const dataLabel = document.querySelector('.admin-data-controls .status-label');
-        if (dataLabel) dataLabel.textContent = t.dataManagement;
+        const activeTabEl = document.querySelector('.nav-item.active');
+        const activeTabId = activeTabEl ? activeTabEl.getAttribute('data-tab') : 'cameras';
+        if (searchInput) {
+            if (activeTabId === 'lenses') searchInput.placeholder = t.searchLenses;
+            else if (activeTabId === 'vision-lab') searchInput.placeholder = t.searchTools;
+            else if (activeTabId === 'cameras') searchInput.placeholder = t.searchPlaceholder;
+            else searchInput.placeholder = t.searchGeneric;
+        }
 
         const exportBtn = document.getElementById('export-data-btn');
         if (exportBtn) {
@@ -894,6 +1173,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         updateProtectedTabsUI();
+        updateBulkCameraActions();
+        if (currentFilteredData && currentFilteredData.length > 0) {
+            renderTable(currentFilteredData);
+        }
     }
 
     function toggleLanguage() {
@@ -1351,9 +1634,18 @@ document.addEventListener('DOMContentLoaded', () => {
     }, (lens) => isLensCompatibleWithCameraMP(lens, faSelectedCameraMP));
 
     initSearchableSelect('calc-camera-type', 'calc-camera-results', () => cameraData, (cam) => {
-        const dimensions = cam.dimensions || sensorDimensionsMap[cam.sensorSize] || 'N/A';
+        const dimensions = getCameraDimensions(cam);
         calcSensorSize.value = dimensions;
         calcCameraType.dataset.currentRes = cam.resolution || '';
+
+        const specBar = document.getElementById('calc-camera-spec-bar');
+        const specRes = document.getElementById('calc-spec-res');
+        const specPixel = document.getElementById('calc-spec-pixel');
+        if (specBar) {
+            specBar.classList.add('active');
+            if (specRes) specRes.textContent = cam.resolution || '—';
+            if (specPixel) specPixel.textContent = getCameraPixelSizeLabel(cam);
+        }
 
         // Update selected camera MP and clear lens selection if incompatible
         const resParts = cam.resolution.split('×').map(s => parseInt(s.trim()));
@@ -1871,6 +2163,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 renderTeleTable(teleLensData);
             }
         }
+        updateSidebarDataCounts();
     }
 
     function closeProductCrudModal() {
@@ -1920,6 +2213,14 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('crud-cam-res').value = item ? (item.resolution || '') : '';
             document.getElementById('crud-cam-sensor').value = item ? (item.sensorSize || '') : '';
             document.getElementById('crud-cam-dims').value = item ? (item.dimensions || '') : '';
+            const pxEl = document.getElementById('crud-cam-pixel');
+            const fpsEl = document.getElementById('crud-cam-fps');
+            const ifEl = document.getElementById('crud-cam-interface');
+            const mntEl = document.getElementById('crud-cam-mount');
+            if (pxEl) pxEl.value = item && item.pixelSize ? item.pixelSize : '';
+            if (fpsEl) fpsEl.value = item && item.fpsShutter ? item.fpsShutter : '';
+            if (ifEl) ifEl.value = item && item.interface ? item.interface : '';
+            if (mntEl) mntEl.value = item && item.mount ? item.mount : '';
         } else if (type === 'fa') {
             const item = mode === 'edit' ? lensData.find(l => l.model === targetModel) : null;
             document.getElementById('crud-fa-model').value = item ? item.model : '';
@@ -2014,6 +2315,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 const newItem = { model, resolution, sensorSize, brand };
                 if (dimensions) newItem.dimensions = dimensions;
+                const pixelSize = document.getElementById('crud-cam-pixel')?.value.trim();
+                const fpsShutter = document.getElementById('crud-cam-fps')?.value.trim();
+                const iface = document.getElementById('crud-cam-interface')?.value.trim();
+                const mount = document.getElementById('crud-cam-mount')?.value.trim();
+                if (pixelSize) newItem.pixelSize = pixelSize;
+                if (fpsShutter) newItem.fpsShutter = fpsShutter;
+                if (iface) newItem.interface = iface;
+                if (mount) newItem.mount = mount;
 
                 if (mode === 'edit') {
                     const idx = cameraData.findIndex(c => c.model === originalModel);
@@ -2145,9 +2454,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (editCameraBtn) {
         editCameraBtn.addEventListener('click', () => {
+            const checkedModels = Array.from(selectedCameraModels);
+            if (checkedModels.length === 1) {
+                openProductCrudModal('camera', 'edit', checkedModels[0]);
+                return;
+            }
             const selectedRow = document.querySelector('#camera-tbody tr.selected-row');
             if (!selectedRow) {
-                alert('Please select a camera row in the table (or click the Edit icon on a row).');
+                alert('Vui lòng tích chọn 1 camera để sửa.');
                 return;
             }
             const modelName = selectedRow.querySelector('.model-name')?.textContent;
@@ -2157,9 +2471,32 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (deleteCameraBtn) {
         deleteCameraBtn.addEventListener('click', () => {
+            const checkedModels = Array.from(selectedCameraModels);
+            if (checkedModels.length > 0) {
+                if (!isLoggedIn || currentUserRole !== 'Admin') {
+                    alert('Admin privilege required. Please sign in as Admin first.');
+                    return;
+                }
+                const msg = currentLang === 'vi'
+                    ? `Xác nhận xóa ${checkedModels.length} camera đã chọn?`
+                    : `Confirm deletion of ${checkedModels.length} selected camera(s)?`;
+                if (!confirm(msg)) return;
+                checkedModels.forEach(modelName => {
+                    const idx = cameraData.findIndex(c => c.model === modelName);
+                    if (idx !== -1) {
+                        cameraData.splice(idx, 1);
+                        markModelDeleted('camera', modelName);
+                    }
+                    selectedCameraModels.delete(modelName);
+                });
+                saveCameraData();
+                refreshCatalogView('camera');
+                updateBulkCameraActions();
+                return;
+            }
             const selectedRow = document.querySelector('#camera-tbody tr.selected-row');
             if (!selectedRow) {
-                alert('Please select a camera row in the table (or click the Delete icon on a row).');
+                alert('Vui lòng tích chọn camera cần xóa.');
                 return;
             }
             const modelName = selectedRow.querySelector('.model-name')?.textContent;
@@ -3041,10 +3378,10 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const sysDarkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-    let currentThemeChoice = 'dark';
+    let currentThemeChoice = 'light';
 
     function applyAppTheme(themeName) {
-        const choice = VALID_THEMES.includes(themeName) ? themeName : 'dark';
+        const choice = VALID_THEMES.includes(themeName) ? themeName : 'light';
         currentThemeChoice = choice;
 
         // Reset theme attributes & variant classes
@@ -3071,13 +3408,13 @@ document.addEventListener('DOMContentLoaded', () => {
             btn.classList.toggle('active', btn.dataset.themeChoice === choice);
         });
         if (themeIcon) {
-            themeIcon.setAttribute('data-lucide', THEME_ICON_MAP[choice] || 'moon');
+            themeIcon.setAttribute('data-lucide', THEME_ICON_MAP[choice] || 'sun');
             if (typeof lucide !== 'undefined') lucide.createIcons();
         }
-        localStorage.setItem('vision-theme', choice);
+        localStorage.setItem('vision-theme-v2', choice);
     }
 
-    const savedTheme = localStorage.getItem('vision-theme') || 'dark';
+    const savedTheme = localStorage.getItem('vision-theme-v2') || 'light';
     applyAppTheme(savedTheme);
 
     if (sysDarkQuery && sysDarkQuery.addEventListener) {
