@@ -807,9 +807,6 @@ document.addEventListener('DOMContentLoaded', () => {
         paginatedItems.forEach((cam, index) => {
             const dimensions = getCameraDimensions(cam);
             const pixelLabel = getCameraPixelSizeLabel(cam);
-            const fpsShutter = getCameraFpsShutter(cam);
-            const iface = getCameraInterface(cam);
-            const mount = getCameraMount(cam);
             const isChecked = selectedCameraModels.has(cam.model);
 
             const row = document.createElement('tr');
@@ -824,9 +821,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td><span class="sensor-badge font-mono">${cam.sensorSize || '—'}</span></td>
                 <td class="numeric"><span class="num-cell">${dimensions}</span></td>
                 <td class="numeric"><span class="num-cell">${pixelLabel}</span></td>
-                <td><span class="spec-muted">${fpsShutter}</span></td>
-                <td><span class="spec-muted">${iface}</span></td>
-                <td><span class="spec-muted">${mount}</span></td>
                 <td style="text-align: center;">
                     <div class="row-action-btns">
                         <button type="button" class="row-action-btn row-btn-calc" title="${calcTooltip}" aria-label="${calcTooltip}"><i data-lucide="calculator"></i></button>

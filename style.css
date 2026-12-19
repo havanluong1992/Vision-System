@@ -895,7 +895,7 @@ body:not([data-theme="light"]) .logo-subtitle,
 }
 
 #camera-table {
-    min-width: 980px;
+    min-width: 720px;
 }
 
 .data-table th,
