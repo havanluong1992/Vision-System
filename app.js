@@ -1,6 +1,55 @@
 document.addEventListener('DOMContentLoaded', () => {
     if (typeof lucide !== 'undefined') lucide.createIcons();
 
+    // ── Sonner-style Toast Notification System (replaces blocking alert() dialogs) ──
+    function showToast(message, type = 'info', duration = 3200) {
+        const toaster = document.getElementById('sonner-toaster');
+        if (!toaster) return;
+        const toast = document.createElement('div');
+        toast.className = `sonner-toast toast-${type}`;
+        toast.innerHTML = `<span class="sonner-toast-dot"></span><span></span>`;
+        toast.querySelector('span:last-child').textContent = String(message || '');
+        toaster.appendChild(toast);
+        setTimeout(() => {
+            toast.classList.add('closing');
+            setTimeout(() => toast.remove(), 200);
+        }, duration);
+    }
+    window.showToast = showToast;
+
+    // Shadow alert() inside this app scope so all legacy alerts render as sleek Sonner toasts
+    const alert = (msg) => {
+        const s = String(msg || '');
+        const t = /thành công|success|saved|đã lưu|đã gửi/i.test(s)
+            ? 'success'
+            : (/lỗi|error|invalid|quyền|admin|required|vui lòng|please|không/i.test(s) ? 'warning' : 'info');
+        showToast(s, t);
+    };
+
+    // ── Collapsible Sidebar (shadcn-admin 72px icon rail) ──
+    const sidebarCollapseBtn = document.getElementById('sidebar-collapse-btn');
+    function applySidebarCollapsedState(collapsed) {
+        document.body.classList.toggle('sidebar-collapsed', !!collapsed);
+        document.querySelectorAll('.sidebar .nav-item').forEach(item => {
+            const label = item.querySelector('span')?.textContent?.trim();
+            if (collapsed && label) {
+                item.setAttribute('data-collapsed-title', label);
+                if (!item.getAttribute('title')) item.setAttribute('title', label);
+            } else if (item.getAttribute('data-collapsed-title') === item.getAttribute('title')) {
+                item.removeAttribute('title');
+            }
+        });
+        try { localStorage.setItem('vision_sidebar_collapsed', collapsed ? '1' : '0'); } catch (e) { }
+    }
+    if (localStorage.getItem('vision_sidebar_collapsed') === '1') {
+        applySidebarCollapsedState(true);
+    }
+    if (sidebarCollapseBtn) {
+        sidebarCollapseBtn.addEventListener('click', () => {
+            applySidebarCollapsedState(!document.body.classList.contains('sidebar-collapsed'));
+        });
+    }
+
     // ── Sticky catalog header: measure page-header + inner-tabs height and sync thead top ──
     function updateStickyTabsTop() {
         // Tab Cameras
@@ -802,15 +851,92 @@ document.addEventListener('DOMContentLoaded', () => {
         if (tabArea) tabArea.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
+    let cameraSortKey = null;
+    let cameraSortDir = null; // 'asc' | 'desc' | null
+    let cameraSensorFilterVal = 'all';
+
+    function populateCameraSensorFilter() {
+        const sel = document.getElementById('camera-sensor-filter');
+        if (!sel) return;
+        const prev = sel.value || 'all';
+        const uniqueSensors = Array.from(new Set(cameraData.map(c => c.sensorSize).filter(Boolean)));
+        sel.innerHTML = `<option value="all">Tất cả cảm biến (${cameraData.length})</option>` +
+            uniqueSensors.map(s => `<option value="${s.replace(/"/g, '&quot;')}">${s}</option>`).join('');
+        sel.value = uniqueSensors.includes(prev) ? prev : 'all';
+        cameraSensorFilterVal = sel.value;
+    }
+
+    const cameraSensorFilterEl = document.getElementById('camera-sensor-filter');
+    if (cameraSensorFilterEl) {
+        cameraSensorFilterEl.addEventListener('change', () => {
+            cameraSensorFilterVal = cameraSensorFilterEl.value || 'all';
+            currentPage = 1;
+            renderTable(currentFilteredData);
+        });
+    }
+
+    document.querySelectorAll('#camera-table th.sortable-th').forEach(th => {
+        th.addEventListener('click', () => {
+            const key = th.dataset.sortKey;
+            if (cameraSortKey === key) {
+                cameraSortDir = cameraSortDir === 'asc' ? 'desc' : (cameraSortDir === 'desc' ? null : 'asc');
+                if (!cameraSortDir) cameraSortKey = null;
+            } else {
+                cameraSortKey = key;
+                cameraSortDir = 'asc';
+            }
+            document.querySelectorAll('#camera-table th.sortable-th').forEach(h => {
+                h.classList.remove('sort-asc', 'sort-desc');
+                const ind = h.querySelector('.sort-indicator');
+                if (ind) ind.textContent = '↕';
+            });
+            if (cameraSortKey && cameraSortDir) {
+                th.classList.add(cameraSortDir === 'asc' ? 'sort-asc' : 'sort-desc');
+                const ind = th.querySelector('.sort-indicator');
+                if (ind) ind.textContent = cameraSortDir === 'asc' ? '↑' : '↓';
+            }
+            renderTable(currentFilteredData);
+        });
+    });
+
+    function getCameraResolutionPixels(cam) {
+        if (!cam || !cam.resolution) return 0;
+        const p = cam.resolution.split(/[×xX]/).map(s => parseInt(s.trim(), 10));
+        return (p[0] > 0 && p[1] > 0) ? p[0] * p[1] : 0;
+    }
+
+    function getCameraSensorDiagForSort(cam) {
+        const dims = getCameraDimensions(cam);
+        if (!dims || dims === 'N/A') return 0;
+        const p = dims.split(/[×xX]/).map(s => parseFloat(s.trim()));
+        return (p[0] > 0 && p[1] > 0) ? Math.sqrt(p[0] * p[0] + p[1] * p[1]) : 0;
+    }
+
     function renderTable(data) {
         tbody.innerHTML = '';
 
-        const totalPages = Math.ceil(data.length / itemsPerPage);
+        // Apply Sensor Size filter + Column Sort without mutating source array
+        let viewData = Array.isArray(data) ? [...data] : [];
+        if (cameraSensorFilterVal && cameraSensorFilterVal !== 'all') {
+            viewData = viewData.filter(c => c.sensorSize === cameraSensorFilterVal);
+        }
+        if (cameraSortKey && cameraSortDir) {
+            const mult = cameraSortDir === 'asc' ? 1 : -1;
+            viewData.sort((a, b) => {
+                if (cameraSortKey === 'model') return (a.model || '').localeCompare(b.model || '') * mult;
+                if (cameraSortKey === 'resolution') return (getCameraResolutionPixels(a) - getCameraResolutionPixels(b)) * mult;
+                if (cameraSortKey === 'sensorSize') return (getCameraSensorDiagForSort(a) - getCameraSensorDiagForSort(b)) * mult;
+                if (cameraSortKey === 'pixelSize') return ((getCameraPixelSizeNumber(a) || 0) - (getCameraPixelSizeNumber(b) || 0)) * mult;
+                return 0;
+            });
+        }
+
+        const totalPages = Math.ceil(viewData.length / itemsPerPage);
         if (currentPage > totalPages) currentPage = totalPages || 1;
 
         const start = (currentPage - 1) * itemsPerPage;
         const end = start + itemsPerPage;
-        const paginatedItems = data.slice(start, end);
+        const paginatedItems = viewData.slice(start, end);
         const isVi = (typeof currentLang !== 'undefined' ? currentLang : 'vi') === 'vi';
         const calcTooltip = isVi
             ? 'Dùng camera này để tính toán quang học'
@@ -870,11 +996,11 @@ document.addEventListener('DOMContentLoaded', () => {
             tbody.appendChild(row);
         });
 
-        showingCount.textContent = data.length;
+        showingCount.textContent = viewData.length;
         totalCount.textContent = cameraData.length;
         updateSidebarDataCounts();
         updateBulkCameraActions();
-        renderPagination(data.length);
+        renderPagination(viewData.length);
         if (typeof lucide !== 'undefined') lucide.createIcons();
     }
 
@@ -928,6 +1054,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Initial render: Filter for HIK by default to match the active tab
+    populateCameraSensorFilter();
     currentFilteredData = cameraData.filter(cam => cam.model.startsWith('MV-'));
     renderTable(currentFilteredData);
 
@@ -7363,6 +7490,31 @@ document.addEventListener('DOMContentLoaded', () => {
             return grp.position.y - halfH * (grp.scale ? grp.scale.y : 1);
         };
 
+        // Align initial 3D positions so:
+        //  - Lens bottom face = product top surface + exact calculated WD
+        //  - Light bottom face = product top surface + 50 mm (default LWD = 50)
+        const initProdTopY = workGroup.position.y + (workGroup.userData.productTopLocalY || 0);
+        if (camLensAssemblyGroup && window._activeLensGroup3D) {
+            camLensAssemblyGroup.updateMatrixWorld(true);
+            window._activeLensGroup3D.updateMatrixWorld(true);
+            const curLensMinY = new THREE.Box3().setFromObject(window._activeLensGroup3D).min.y;
+            if (isFinite(curLensMinY)) {
+                camLensAssemblyGroup.position.y += (initProdTopY + wd) - curLensMinY;
+                baseCamAssemblyPosYVal = camLensAssemblyGroup.position.y;
+            }
+        }
+        if (lightGroup && (cfg.lightType || 'ring') !== 'backlight') {
+            const curLightMinY = window._getLightHousingBottomY(lightGroup, cfg.lightType || 'ring');
+            const defaultLwd = 50;
+            const deltaL = (initProdTopY + defaultLwd) - curLightMinY;
+            lightGroup.position.y += deltaL;
+            baseLightPosY = lightGroup.position.y;
+            if (activeLightGroup2_3D && (cfg.light2Type || 'bar') !== 'backlight') {
+                activeLightGroup2_3D.position.y += deltaL;
+                baseLight2PosY = activeLightGroup2_3D.position.y;
+            }
+        }
+
         window._syncDimensionAnnotationsFrom3DObjects = () => {
             if (!activeWorkGroup3D) return;
             const prodY = activeWorkGroup3D.position.y + (activeWorkGroup3D.userData.productTopLocalY || 0);
@@ -8118,6 +8270,162 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
     }
+
+    // ===== COMMAND PALETTE (CTRL+K / CMD+K) =====
+    const cmdkOverlay = document.getElementById('cmdk-overlay');
+    const cmdkInput = document.getElementById('cmdk-input');
+    const cmdkList = document.getElementById('cmdk-list');
+    const cmdkTriggerBtn = document.getElementById('cmdk-trigger-btn');
+    let cmdkActiveIdx = 0;
+    let cmdkFlatItems = [];
+
+    function openCmdk() {
+        if (!cmdkOverlay) return;
+        cmdkOverlay.classList.add('open');
+        if (cmdkInput) {
+            cmdkInput.value = '';
+            cmdkInput.focus();
+        }
+        renderCmdkResults('');
+    }
+
+    function closeCmdk() {
+        if (cmdkOverlay) cmdkOverlay.classList.remove('open');
+    }
+
+    function renderCmdkResults(rawQuery) {
+        if (!cmdkList) return;
+        const q = (rawQuery || '').trim().toLowerCase();
+        cmdkList.innerHTML = '';
+        cmdkFlatItems = [];
+        cmdkActiveIdx = 0;
+
+        const pages = [
+            { label: 'Camera', meta: 'Danh mục', icon: 'camera', action: () => switchTab('cameras') },
+            { label: 'Lens', meta: 'Danh mục', icon: 'aperture', action: () => switchTab('lenses') },
+            { label: 'Tính Toán Vision', meta: 'Quang học', icon: 'calculator', action: () => switchTab('analytics') },
+            { label: 'Vòng Nối (EXT)', meta: 'Extension Tube', icon: 'layers', action: () => switchTab('ext-calc') },
+            { label: 'Phòng Thử', meta: 'Vision Lab', icon: 'wrench', action: () => switchTab('vision-lab') }
+        ];
+        if (canAccessModule(currentUser, 'users')) {
+            pages.push({ label: 'Quản lý tài khoản & Lịch sử', meta: 'Admin', icon: 'users', action: () => switchTab('users') });
+        }
+
+        const matchedPages = pages.filter(p => !q || p.label.toLowerCase().includes(q) || p.meta.toLowerCase().includes(q));
+        const matchedCams = cameraData
+            .filter(c => !q || c.model.toLowerCase().includes(q) || (c.sensorSize || '').toLowerCase().includes(q))
+            .slice(0, q ? 8 : 4);
+        const matchedLenses = [...lensData, ...teleLensData]
+            .filter(l => !q || l.model.toLowerCase().includes(q) || (l.focalLength || '').toLowerCase().includes(q))
+            .slice(0, q ? 6 : 3);
+
+        const appendGroup = (title, items) => {
+            if (items.length === 0) return;
+            const grp = document.createElement('div');
+            grp.className = 'cmdk-group-label';
+            grp.textContent = title;
+            cmdkList.appendChild(grp);
+            items.forEach(item => {
+                const idx = cmdkFlatItems.length;
+                cmdkFlatItems.push(item);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `cmdk-item ${idx === 0 ? 'active' : ''}`;
+                btn.dataset.idx = idx;
+                btn.innerHTML = `
+                    <span class="cmdk-item-left">
+                        <i data-lucide="${item.icon}"></i>
+                        <span class="${item.mono ? 'font-mono' : ''}">${item.label}</span>
+                    </span>
+                    <span class="cmdk-item-meta">${item.meta}</span>
+                `;
+                btn.addEventListener('mouseenter', () => setCmdkActive(idx));
+                btn.addEventListener('click', () => {
+                    closeCmdk();
+                    item.action();
+                });
+                cmdkList.appendChild(btn);
+            });
+        };
+
+        appendGroup('Điều hướng', matchedPages);
+        appendGroup('Camera (Bấm để tính toán / xem)', matchedCams.map(cam => ({
+            label: cam.model,
+            meta: `${cam.sensorSize || ''} · ${cam.resolution || ''}`,
+            icon: 'camera',
+            mono: true,
+            action: () => {
+                if (canAccessModule(currentUser, 'analytics')) {
+                    useCameraInCalculator(cam);
+                    showToast(`Đã nạp ${cam.model} vào Tính Toán Vision`, 'success');
+                } else {
+                    switchTab('cameras');
+                    if (searchInput) {
+                        searchInput.value = cam.model;
+                        searchInput.dispatchEvent(new Event('input'));
+                    }
+                }
+            }
+        })));
+        appendGroup('Ống kính (Lens)', matchedLenses.map(lens => ({
+            label: lens.model,
+            meta: lens.focalLength || lens.workingDistance || '',
+            icon: 'aperture',
+            mono: true,
+            action: () => {
+                switchTab('lenses');
+                if (searchInput) {
+                    searchInput.value = lens.model;
+                    searchInput.dispatchEvent(new Event('input'));
+                }
+            }
+        })));
+
+        if (cmdkFlatItems.length === 0) {
+            cmdkList.innerHTML = '<div style="padding:1.25rem;text-align:center;color:var(--text-secondary);font-size:0.84rem;">Không tìm thấy kết quả phù hợp.</div>';
+        }
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function setCmdkActive(idx) {
+        if (cmdkFlatItems.length === 0) return;
+        cmdkActiveIdx = (idx + cmdkFlatItems.length) % cmdkFlatItems.length;
+        cmdkList.querySelectorAll('.cmdk-item').forEach(el => {
+            const active = Number(el.dataset.idx) === cmdkActiveIdx;
+            el.classList.toggle('active', active);
+            if (active) el.scrollIntoView({ block: 'nearest' });
+        });
+    }
+
+    if (cmdkTriggerBtn) cmdkTriggerBtn.addEventListener('click', openCmdk);
+    if (cmdkOverlay) {
+        cmdkOverlay.addEventListener('click', (e) => {
+            if (e.target === cmdkOverlay) closeCmdk();
+        });
+    }
+    if (cmdkInput) {
+        cmdkInput.addEventListener('input', () => renderCmdkResults(cmdkInput.value));
+        cmdkInput.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowDown') { e.preventDefault(); setCmdkActive(cmdkActiveIdx + 1); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); setCmdkActive(cmdkActiveIdx - 1); }
+            else if (e.key === 'Enter') {
+                e.preventDefault();
+                const chosen = cmdkFlatItems[cmdkActiveIdx];
+                if (chosen) { closeCmdk(); chosen.action(); }
+            } else if (e.key === 'Escape') {
+                closeCmdk();
+            }
+        });
+    }
+    document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            if (cmdkOverlay && cmdkOverlay.classList.contains('open')) closeCmdk();
+            else openCmdk();
+        } else if (e.key === 'Escape' && cmdkOverlay && cmdkOverlay.classList.contains('open')) {
+            closeCmdk();
+        }
+    });
 
     // Call init
     initExtCalculator();

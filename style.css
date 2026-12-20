@@ -4277,3 +4277,342 @@ body:not([data-theme="light"]) .role-pill.role-free {
     color: #a16207;
     border: 1px solid #fde68a;
 }
+
+/* ==========================================================================
+   SHADCN/ADMIN UX UPGRADES: COLLAPSIBLE SIDEBAR, CTRL+K, SONNER TOAST, SORT
+   ========================================================================== */
+
+/* 1. Collapsible Sidebar (Desktop Icon-Only Rail 68px) */
+.sidebar {
+    transition: width 0.2s cubic-bezier(0.4, 0, 0.2, 1), padding 0.2s ease;
+}
+
+.sidebar-collapse-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    border: 1px solid var(--glass-border);
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+}
+
+.sidebar-collapse-btn:hover {
+    border-color: #2563eb;
+    color: #2563eb;
+    background: rgba(37, 99, 235, 0.06);
+}
+
+.sidebar-collapse-btn i,
+.sidebar-collapse-btn svg {
+    width: 17px;
+    height: 17px;
+}
+
+body.sidebar-collapsed .sidebar {
+    width: 72px;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+}
+
+body.sidebar-collapsed .sidebar .logo-brand-block,
+body.sidebar-collapsed .sidebar .nav-item span,
+body.sidebar-collapsed .sidebar .nav-lock-badge,
+body.sidebar-collapsed .sidebar .nav-pending-badge,
+body.sidebar-collapsed .sidebar .sidebar-meta-summary {
+    display: none !important;
+}
+
+body.sidebar-collapsed .sidebar .logo-container {
+    justify-content: center;
+    gap: 0;
+}
+
+body.sidebar-collapsed .sidebar .nav-item {
+    justify-content: center;
+    padding: 0.72rem;
+    position: relative;
+}
+
+body.sidebar-collapsed .sidebar .sidebar-bottom-actions {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.45rem;
+}
+
+/* 2. Command Palette (Ctrl+K) Trigger & Modal */
+.cmdk-trigger-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 36px;
+    padding: 0 0.65rem;
+    border-radius: 9px;
+    border: 1px solid var(--glass-border);
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+}
+
+.cmdk-trigger-btn:hover {
+    border-color: #2563eb;
+    color: var(--text-primary);
+}
+
+.cmdk-kbd {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 5px;
+    border: 1px solid var(--glass-border);
+    background: rgba(148, 163, 184, 0.12);
+    color: var(--text-secondary);
+}
+
+.cmdk-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2500;
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: min(14vh, 110px);
+}
+
+.cmdk-overlay.open {
+    display: flex;
+}
+
+.cmdk-dialog {
+    width: min(560px, 92vw);
+    border-radius: 14px;
+    background: var(--bg-card);
+    border: 1px solid var(--glass-border);
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.cmdk-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--glass-border);
+}
+
+.cmdk-input-wrap i,
+.cmdk-input-wrap svg {
+    width: 18px;
+    height: 18px;
+    color: var(--text-secondary);
+    flex-shrink: 0;
+}
+
+.cmdk-input {
+    flex: 1;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 0.92rem;
+}
+
+.cmdk-list {
+    max-height: 360px;
+    overflow-y: auto;
+    padding: 0.45rem;
+}
+
+.cmdk-group-label {
+    padding: 0.4rem 0.65rem 0.25rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-secondary);
+}
+
+.cmdk-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.55rem 0.7rem;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 0.85rem;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.12s ease;
+}
+
+.cmdk-item:hover,
+.cmdk-item.active {
+    background: rgba(37, 99, 235, 0.1);
+    color: #2563eb;
+}
+
+.cmdk-item-left {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 0;
+}
+
+.cmdk-item-left i,
+.cmdk-item-left svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    opacity: 0.8;
+}
+
+.cmdk-item-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.74rem;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.cmdk-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 0.9rem;
+    border-top: 1px solid var(--glass-border);
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+    background: rgba(148, 163, 184, 0.06);
+}
+
+/* 3. Sonner-Style Toast Notifications */
+.sonner-toaster {
+    position: fixed;
+    right: 1.25rem;
+    bottom: 1.25rem;
+    z-index: 3000;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    pointer-events: none;
+    max-width: min(380px, 92vw);
+}
+
+.sonner-toast {
+    pointer-events: auto;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    padding: 0.75rem 0.95rem;
+    border-radius: 10px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    border: 1px solid var(--glass-border);
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
+    font-size: 0.84rem;
+    line-height: 1.4;
+    animation: sonnerSlideIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sonner-toast.closing {
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.sonner-toast-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-top: 6px;
+    flex-shrink: 0;
+    background: #2563eb;
+}
+
+.sonner-toast.toast-success .sonner-toast-dot { background: #10b981; }
+.sonner-toast.toast-error .sonner-toast-dot   { background: #ef4444; }
+.sonner-toast.toast-warning .sonner-toast-dot { background: #f59e0b; }
+
+@keyframes sonnerSlideIn {
+    from { opacity: 0; transform: translateY(12px) scale(0.98); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* 4. Data Table Toolbar (Sensor Filter + Sortable Headers) */
+.catalog-toolbar-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+}
+
+.catalog-toolbar-row .inner-tabs {
+    margin-bottom: 0;
+}
+
+.catalog-filter-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.sensor-filter-select {
+    height: 36px;
+    padding: 0 0.7rem;
+    border-radius: 8px;
+    border: 1px solid var(--glass-border);
+    background: var(--bg-card);
+    color: var(--text-primary);
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.data-table th.sortable-th {
+    cursor: pointer;
+    user-select: none;
+    transition: color 0.15s ease;
+}
+
+.data-table th.sortable-th:hover {
+    color: var(--accent);
+}
+
+.sort-indicator {
+    display: inline-block;
+    margin-left: 4px;
+    font-size: 0.7rem;
+    opacity: 0.45;
+}
+
+.data-table th.sortable-th.sort-asc .sort-indicator,
+.data-table th.sortable-th.sort-desc .sort-indicator {
+    opacity: 1;
+    color: var(--accent);
+}
+
+@media (max-width: 768px) {
+    .sidebar-collapse-btn,
+    .cmdk-trigger-btn .cmdk-label {
+        display: none;
+    }
+}

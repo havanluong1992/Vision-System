@@ -332,12 +332,22 @@
         <!-- Main Content -->
         <main class="main-content">
             <header class="top-bar">
-                <div class="mobile-toggle" id="mobile-sidebar-toggle">
-                    <i data-lucide="menu"></i>
-                </div>
-                <div class="search-container">
-                    <i data-lucide="search"></i>
-                    <input type="text" id="search-input" placeholder="Search cameras...">
+                <div style="display: flex; align-items: center; gap: 0.65rem; flex: 1; min-width: 0;">
+                    <div class="mobile-toggle" id="mobile-sidebar-toggle">
+                        <i data-lucide="menu"></i>
+                    </div>
+                    <button type="button" id="sidebar-collapse-btn" class="sidebar-collapse-btn" title="Thu gọn / Mở rộng menu bên trái" aria-label="Toggle Sidebar">
+                        <i data-lucide="panel-left"></i>
+                    </button>
+                    <div class="search-container">
+                        <i data-lucide="search"></i>
+                        <input type="text" id="search-input" placeholder="Tìm kiếm camera...">
+                    </div>
+                    <button type="button" id="cmdk-trigger-btn" class="cmdk-trigger-btn" title="Tìm kiếm nhanh (Ctrl+K)">
+                        <i data-lucide="command" style="width:14px;height:14px;"></i>
+                        <span class="cmdk-label">Tìm nhanh</span>
+                        <kbd class="cmdk-kbd">Ctrl K</kbd>
+                    </button>
                 </div>
                 <div class="user-profile" style="display: flex; align-items: center; gap: 0.5rem;">
                     <!-- Language Toggle Button (EN / VI Flag Icon) -->
@@ -462,11 +472,18 @@
                         </div>
                     </div>
 
-                    <!-- Tab Control for Camera Categories -->
-                    <div class="inner-tabs">
-                        <button class="inner-tab-btn active" data-category="hik">HIKROBOT</button>
-                        <button class="inner-tab-btn" data-category="basler">Basler</button>
-                        <button class="inner-tab-btn" data-category="cognex">Cognex</button>
+                    <!-- Tab Control + Sensor Size Filter for Camera Categories -->
+                    <div class="catalog-toolbar-row">
+                        <div class="inner-tabs">
+                            <button class="inner-tab-btn active" data-category="hik">HIKROBOT</button>
+                            <button class="inner-tab-btn" data-category="basler">Basler</button>
+                            <button class="inner-tab-btn" data-category="cognex">Cognex</button>
+                        </div>
+                        <div class="catalog-filter-controls">
+                            <select id="camera-sensor-filter" class="sensor-filter-select" aria-label="Lọc theo kích thước cảm biến">
+                                <option value="all">Tất cả cảm biến</option>
+                            </select>
+                        </div>
                     </div>
 
                     <!-- Camera Table -->
@@ -478,11 +495,11 @@
                                         <input type="checkbox" id="camera-select-all" class="row-checkbox" aria-label="Chọn tất cả">
                                     </th>
                                     <th style="width: 48px;">STT</th>
-                                    <th data-i18n="colCamModel">Model Camera</th>
-                                    <th data-i18n="colResolution">Độ phân giải</th>
-                                    <th data-i18n="colSensorSize">Cảm biến</th>
+                                    <th class="sortable-th" data-sort-key="model"><span data-i18n="colCamModel">Model Camera</span><span class="sort-indicator">↕</span></th>
+                                    <th class="sortable-th" data-sort-key="resolution"><span data-i18n="colResolution">Độ phân giải</span><span class="sort-indicator">↕</span></th>
+                                    <th class="sortable-th" data-sort-key="sensorSize"><span data-i18n="colSensorSize">Cảm biến</span><span class="sort-indicator">↕</span></th>
                                     <th data-i18n="colDimensions">W × H (mm)</th>
-                                    <th data-i18n="colPixelSize">Pixel (µm)</th>
+                                    <th class="sortable-th" data-sort-key="pixelSize"><span data-i18n="colPixelSize">Pixel (µm)</span><span class="sort-indicator">↕</span></th>
                                     <th style="width: 108px; text-align: center;" data-i18n="colActions">Thao tác</th>
                                 </tr>
                             </thead>
@@ -1670,6 +1687,25 @@
             </form>
         </div>
     </div>
+
+    <!-- Command Palette (Ctrl+K) -->
+    <div id="cmdk-overlay" class="cmdk-overlay" role="dialog" aria-modal="true" aria-label="Tìm kiếm nhanh">
+        <div class="cmdk-dialog">
+            <div class="cmdk-input-wrap">
+                <i data-lucide="search"></i>
+                <input type="text" id="cmdk-input" class="cmdk-input" placeholder="Gõ tên Camera, Lens hoặc tên trang để nhảy nhanh..." autocomplete="off">
+                <kbd class="cmdk-kbd">ESC</kbd>
+            </div>
+            <div id="cmdk-list" class="cmdk-list"></div>
+            <div class="cmdk-footer">
+                <span>↑↓ Di chuyển · Enter Mở</span>
+                <span>VISION SYSTEM Quick Jump</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sonner Toast Container -->
+    <div id="sonner-toaster" class="sonner-toaster" aria-live="polite"></div>
 
     <script src="app.js"></script>
 </body>
