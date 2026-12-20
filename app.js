@@ -1678,7 +1678,7 @@ document.addEventListener('DOMContentLoaded', () => {
             noteNearFieldFmt: 'WD is only {0}\u00d7 the focal length. The approximation FOV = sensor \u00d7 WD / f is off by about {1}% at this distance \u2014 the thin-lens value is FOV \u2248 {2} mm.',
             noteWdBelowFocalFmt: 'WD ({0} mm) is not greater than the focal length ({1} mm) \u2014 this setup cannot focus.',
             okPassChanged: 'Password changed.',
-            phAdminOrEmail: 'e.g. admin or email@company.com',
+            phAdminOrEmail: 'Enter email or username',
             phAutoCalculated: 'Auto calculated',
             phAutoFromCamera: 'Auto-filled from camera',
             phAutoFromLens: 'Auto-filled from lens',
@@ -2179,7 +2179,7 @@ document.addEventListener('DOMContentLoaded', () => {
             noteNearFieldFmt: 'WD ch\u1ec9 {0}\u00d7 ti\u00eau c\u1ef1. C\u00f4ng th\u1ee9c g\u1ea7n \u0111\u00fang FOV = c\u1ea3m bi\u1ebfn \u00d7 WD / f l\u1ec7ch kho\u1ea3ng {1}% \u1edf kho\u1ea3ng c\u00e1ch n\u00e0y \u2014 theo th\u1ea5u k\u00ednh m\u1ecfng FOV \u2248 {2} mm.',
             noteWdBelowFocalFmt: 'WD ({0} mm) kh\u00f4ng l\u1edbn h\u01a1n ti\u00eau c\u1ef1 ({1} mm) \u2014 c\u1ea5u h\u00ecnh n\u00e0y kh\u00f4ng l\u1ea5y n\u00e9t \u0111\u01b0\u1ee3c.',
             okPassChanged: '\u0110\u00e3 \u0111\u1ed5i m\u1eadt kh\u1ea9u th\u00e0nh c\u00f4ng!',
-            phAdminOrEmail: 'VD: admin ho\u1eb7c email@company.com',
+            phAdminOrEmail: 'Nh\u1eadp email ho\u1eb7c t\u00ean \u0111\u0103ng nh\u1eadp',
             phAutoCalculated: 'T\u1ef1 \u0111\u1ed9ng t\u00ednh',
             phAutoFromCamera: 'T\u1ef1 \u0111i\u1ec1n t\u1eeb camera',
             phAutoFromLens: 'T\u1ef1 \u0111i\u1ec1n t\u1eeb \u1ed1ng k\u00ednh',
@@ -3601,7 +3601,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const confirmGrp = document.getElementById('register-confirm-group');
         const heading = document.getElementById('auth-modal-heading');
         const submitLabel = document.getElementById('auth-submit-label');
-        const hintBox = document.getElementById('auth-hint-box');
 
         if (tabLogin) tabLogin.classList.toggle('active', !isReg);
         if (tabReg) tabReg.classList.toggle('active', isReg);
@@ -3609,7 +3608,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (confirmGrp) confirmGrp.style.display = isReg ? 'block' : 'none';
         if (heading) heading.textContent = isReg ? tr('authHeadingRegister') : tr('authTitle');
         if (submitLabel) submitLabel.textContent = isReg ? tr('authSubmitRegister') : tr('authSubmit');
-        if (hintBox) hintBox.style.display = isReg ? 'none' : 'block';
 
         if (loginError) { loginError.textContent = ''; loginError.style.display = 'none'; }
         if (authSuccess) { authSuccess.textContent = ''; authSuccess.style.display = 'none'; }
