@@ -25,51 +25,51 @@
         <div class="login-card glass-panel">
             <div class="login-header">
                 <i data-lucide="shield-check"></i>
-                <h2 id="auth-modal-heading">Đăng nhập hệ thống</h2>
-                <p id="auth-modal-sub">VISION SYSTEM · Phân quyền theo tài khoản</p>
+                <h2 id="auth-modal-heading" data-i18n="authTitle">Đăng nhập hệ thống</h2>
+                <p id="auth-modal-sub" data-i18n="authSubtitle">VISION SYSTEM · Phân quyền theo tài khoản</p>
             </div>
             <div class="auth-mode-tabs">
-                <button type="button" class="auth-mode-tab active" id="auth-tab-login" data-auth-mode="login">Đăng nhập</button>
-                <button type="button" class="auth-mode-tab" id="auth-tab-register" data-auth-mode="register">Đăng ký (Free)</button>
+                <button type="button" class="auth-mode-tab active" id="auth-tab-login" data-auth-mode="login" data-i18n="authTabLogin">Đăng nhập</button>
+                <button type="button" class="auth-mode-tab" id="auth-tab-register" data-auth-mode="register" data-i18n="authTabRegister">Đăng ký (Free)</button>
             </div>
             <form id="login-form">
                 <div class="form-group" id="register-name-group" style="display: none;">
-                    <label for="register-name">Họ và tên</label>
+                    <label for="register-name" data-i18n="authFullName">Họ và tên</label>
                     <div class="input-with-icon">
                         <i data-lucide="badge-check"></i>
-                        <input type="text" id="register-name" placeholder="Nhập họ tên kỹ sư">
+                        <input type="text" id="register-name" placeholder="Nhập họ tên kỹ sư" data-i18n-placeholder="phNameEngineer">
                     </div>
                 </div>
                 <div class="form-group">
-                    <label for="login-id">Email hoặc Tên đăng nhập</label>
+                    <label for="login-id" data-i18n="authEmailOrUser">Email hoặc Tên đăng nhập</label>
                     <div class="input-with-icon">
                         <i data-lucide="user"></i>
-                        <input type="text" id="login-id" placeholder="VD: admin hoặc email@company.com" required autocomplete="username">
+                        <input type="text" id="login-id" placeholder="VD: admin hoặc email@company.com" data-i18n-placeholder="phAdminOrEmail" required autocomplete="username">
                     </div>
                 </div>
                 <div class="form-group">
-                    <label for="login-pass">Mật khẩu</label>
+                    <label for="login-pass" data-i18n="authPassword">Mật khẩu</label>
                     <div class="input-with-icon">
                         <i data-lucide="key"></i>
-                        <input type="password" id="login-pass" placeholder="Nhập mật khẩu" required autocomplete="current-password">
+                        <input type="password" id="login-pass" placeholder="Nhập mật khẩu" data-i18n-placeholder="phEnterPassword" required autocomplete="current-password">
                     </div>
                 </div>
                 <div class="form-group" id="register-confirm-group" style="display: none;">
-                    <label for="register-confirm-pass">Xác nhận mật khẩu</label>
+                    <label for="register-confirm-pass" data-i18n="authConfirmPassword">Xác nhận mật khẩu</label>
                     <div class="input-with-icon">
                         <i data-lucide="key-round"></i>
-                        <input type="password" id="register-confirm-pass" placeholder="Nhập lại mật khẩu" autocomplete="new-password">
+                        <input type="password" id="register-confirm-pass" placeholder="Nhập lại mật khẩu" data-i18n-placeholder="phRepeatPassword" autocomplete="new-password">
                     </div>
                 </div>
                 <div id="login-error" class="login-error-msg"></div>
                 <div id="auth-success" class="auth-success-msg"></div>
                 <button type="submit" class="login-submit-btn" id="auth-submit-btn">
-                    <span id="auth-submit-label">Đăng nhập</span>
+                    <span id="auth-submit-label" data-i18n="authSubmit">Đăng nhập</span>
                     <i data-lucide="log-in"></i>
                 </button>
             </form>
             <div class="auth-hint-box" id="auth-hint-box">
-                Tài khoản kiểm thử:<br>
+                <span data-i18n="authDemoAccounts">Tài khoản kiểm thử:</span><br>
                 • Admin: <code>admin</code> / <code>Admin@123</code><br>
                 • Free: <code>demo@vision.local</code> / <code>123456</code>
             </div>
@@ -84,35 +84,35 @@
         <div class="login-card glass-panel">
             <div class="login-header">
                 <i data-lucide="key-round"></i>
-                <h2>Đổi mật khẩu</h2>
-                <p id="change-pass-user-label">Cập nhật mật khẩu tài khoản hiện tại</p>
+                <h2 data-i18n="pwdChangeTitle">Đổi mật khẩu</h2>
+                <p id="change-pass-user-label" data-i18n="pwdChangeSubtitle">Cập nhật mật khẩu tài khoản hiện tại</p>
             </div>
             <form id="change-password-form">
                 <div class="form-group">
-                    <label for="cp-current">Mật khẩu hiện tại</label>
+                    <label for="cp-current" data-i18n="pwdCurrent">Mật khẩu hiện tại</label>
                     <div class="input-with-icon">
                         <i data-lucide="lock"></i>
-                        <input type="password" id="cp-current" placeholder="Nhập mật khẩu hiện tại" required>
+                        <input type="password" id="cp-current" placeholder="Nhập mật khẩu hiện tại" data-i18n-placeholder="phCurrentPassword" required>
                     </div>
                 </div>
                 <div class="form-group">
-                    <label for="cp-new">Mật khẩu mới (tối thiểu 6 ký tự)</label>
+                    <label for="cp-new" data-i18n="pwdNew">Mật khẩu mới (tối thiểu 6 ký tự)</label>
                     <div class="input-with-icon">
                         <i data-lucide="key"></i>
-                        <input type="password" id="cp-new" placeholder="Nhập mật khẩu mới" required minlength="6">
+                        <input type="password" id="cp-new" placeholder="Nhập mật khẩu mới" data-i18n-placeholder="phNewPassword" required minlength="6">
                     </div>
                 </div>
                 <div class="form-group">
-                    <label for="cp-confirm">Xác nhận mật khẩu mới</label>
+                    <label for="cp-confirm" data-i18n="pwdConfirmNew">Xác nhận mật khẩu mới</label>
                     <div class="input-with-icon">
                         <i data-lucide="check-circle"></i>
-                        <input type="password" id="cp-confirm" placeholder="Nhập lại mật khẩu mới" required minlength="6">
+                        <input type="password" id="cp-confirm" placeholder="Nhập lại mật khẩu mới" data-i18n-placeholder="phRepeatNewPassword" required minlength="6">
                     </div>
                 </div>
                 <div id="cp-error" class="login-error-msg"></div>
                 <div id="cp-success" class="auth-success-msg"></div>
                 <button type="submit" class="login-submit-btn">
-                    <span>Lưu mật khẩu mới</span>
+                    <span data-i18n="pwdSave">Lưu mật khẩu mới</span>
                     <i data-lucide="save"></i>
                 </button>
             </form>
@@ -127,42 +127,42 @@
         <div class="login-card glass-panel">
             <div class="login-header">
                 <i data-lucide="user-cog"></i>
-                <h2>Chỉnh sửa tài khoản</h2>
-                <p id="eu-subtitle">Cập nhật tên hiển thị, tên đăng nhập hoặc email</p>
+                <h2 data-i18n="userEditTitle">Chỉnh sửa tài khoản</h2>
+                <p id="eu-subtitle" data-i18n="userEditSubtitle">Cập nhật tên hiển thị, tên đăng nhập hoặc email</p>
             </div>
             <form id="edit-user-form">
                 <input type="hidden" id="eu-id">
                 <div class="form-group">
-                    <label for="eu-name">Họ và tên</label>
+                    <label for="eu-name" data-i18n="authFullName">Họ và tên</label>
                     <div class="input-with-icon">
                         <i data-lucide="badge-check"></i>
-                        <input type="text" id="eu-name" placeholder="Nhập họ và tên" required>
+                        <input type="text" id="eu-name" placeholder="Nhập họ và tên" data-i18n-placeholder="phFullName" required>
                     </div>
                 </div>
                 <div class="form-group">
-                    <label for="eu-username">Tên đăng nhập</label>
+                    <label for="eu-username" data-i18n="userEditUsername">Tên đăng nhập</label>
                     <div class="input-with-icon">
                         <i data-lucide="user"></i>
-                        <input type="text" id="eu-username" placeholder="VD: admin" required>
+                        <input type="text" id="eu-username" placeholder="VD: admin" data-i18n-placeholder="phUsernameEg" required>
                     </div>
                 </div>
                 <div class="form-group">
-                    <label for="eu-email">Email</label>
+                    <label for="eu-email" data-i18n="userEditEmail">Email</label>
                     <div class="input-with-icon">
                         <i data-lucide="mail"></i>
-                        <input type="email" id="eu-email" placeholder="VD: luong@company.com" required>
+                        <input type="email" id="eu-email" placeholder="VD: luong@company.com" data-i18n-placeholder="phEmailEg" required>
                     </div>
                 </div>
                 <div class="form-group">
-                    <label for="eu-new-pass">Đặt lại mật khẩu mới <span style="opacity:0.7;font-weight:400;">(để trống nếu giữ nguyên)</span></label>
+                    <label for="eu-new-pass" data-i18n="userEditResetPwd">Đặt lại mật khẩu mới <span style="opacity:0.7;font-weight:400;" data-i18n="userEditResetHint">(để trống nếu giữ nguyên)</span></label>
                     <div class="input-with-icon">
                         <i data-lucide="key"></i>
-                        <input type="password" id="eu-new-pass" placeholder="Tối thiểu 6 ký tự" minlength="6">
+                        <input type="password" id="eu-new-pass" placeholder="Tối thiểu 6 ký tự" data-i18n-placeholder="phMin6" minlength="6">
                     </div>
                 </div>
                 <div id="eu-error" class="login-error-msg"></div>
                 <button type="submit" class="login-submit-btn">
-                    <span>Lưu thay đổi</span>
+                    <span data-i18n="userEditSave">Lưu thay đổi</span>
                     <i data-lucide="save"></i>
                 </button>
             </form>
@@ -178,19 +178,19 @@
             <div class="locked-modal-icon">
                 <i data-lucide="lock"></i>
             </div>
-            <h3 id="locked-modal-title">Tính năng đang bị khóa</h3>
-            <p id="locked-modal-desc">Tính năng này cần được Admin phê duyệt. Vui lòng liên hệ Admin để mở quyền truy cập.</p>
+            <h3 id="locked-modal-title" data-i18n="lockedTitle">Tính năng đang bị khóa</h3>
+            <p id="locked-modal-desc" data-i18n="lockedDesc">Tính năng này cần được Admin phê duyệt. Vui lòng liên hệ Admin để mở quyền truy cập.</p>
             <div id="locked-request-status" class="auth-success-msg" style="text-align: center;"></div>
             <div class="locked-modal-actions">
                 <button type="button" class="btn-primary-add" id="locked-request-access-btn">
                     <i data-lucide="send"></i>
-                    <span>Gửi yêu cầu mở quyền</span>
+                    <span data-i18n="lockedRequestBtn">Gửi yêu cầu mở quyền</span>
                 </button>
                 <button type="button" class="btn-primary-add" id="locked-open-login-btn" style="display: none;">
                     <i data-lucide="log-in"></i>
-                    <span>Đăng nhập / Đăng ký</span>
+                    <span data-i18n="lockedLoginBtn">Đăng nhập / Đăng ký</span>
                 </button>
-                <button type="button" class="header-auth-btn" id="close-locked-modal-btn">Đóng</button>
+                <button type="button" class="header-auth-btn" id="close-locked-modal-btn" data-i18n="commonClose">Đóng</button>
             </div>
             <button class="modal-close" id="close-locked-modal-x" type="button" aria-label="Đóng">
                 <i data-lucide="x"></i>
@@ -260,9 +260,9 @@
                 <div class="sidebar-meta-summary">
                     <div class="sidebar-meta-row">
                         <div class="sidebar-meta-counts">
-                            <span><strong id="sidebar-cam-count">0</strong> Camera</span>
+                            <span data-i18n="statCameras"><strong id="sidebar-cam-count">0</strong> Camera</span>
                             <span>·</span>
-                            <span><strong id="sidebar-lens-count">0</strong> Lens</span>
+                            <span data-i18n="statLenses"><strong id="sidebar-lens-count">0</strong> Lens</span>
                         </div>
                         <span class="sidebar-version-badge">v1.0</span>
                     </div>
@@ -270,46 +270,46 @@
 
                 <div class="sidebar-bottom-actions">
                     <div class="theme-toggle theme-picker-wrap">
-                        <button type="button" id="theme-toggle-btn" class="action-btn theme-trigger-btn" title="Giao diện / Theme" aria-label="Choose Theme">
+                        <button type="button" id="theme-toggle-btn" class="action-btn theme-trigger-btn" title="Giao diện / Theme" data-i18n-title="ttTheme" aria-label="Choose Theme">
                             <i data-lucide="moon" id="theme-icon"></i>
                         </button>
                         <div id="theme-swatch-popover" class="theme-menu-popover" role="menu" aria-label="Display Modes">
                             <button type="button" class="theme-menu-item" data-theme-choice="light" role="menuitem">
                                 <span class="theme-dot" style="background: linear-gradient(135deg, #ffffff 50%, #e2e8f0 50%);"></span>
-                                <span class="theme-menu-label">Sáng · Light</span>
+                                <span class="theme-menu-label" data-i18n="themeLight">Sáng · Light</span>
                                 <span class="theme-menu-check">✓</span>
                             </button>
                             <button type="button" class="theme-menu-item" data-theme-choice="dark" role="menuitem">
                                 <span class="theme-dot" style="background: linear-gradient(135deg, #0b1120 50%, #334155 50%);"></span>
-                                <span class="theme-menu-label">Tối · Dark</span>
+                                <span class="theme-menu-label" data-i18n="themeDark">Tối · Dark</span>
                                 <span class="theme-menu-check">✓</span>
                             </button>
                             <button type="button" class="theme-menu-item" data-theme-choice="warm" role="menuitem">
                                 <span class="theme-dot" style="background: linear-gradient(135deg, #f7f1e3 50%, #cbb89d 50%);"></span>
-                                <span class="theme-menu-label">Dịu mắt · Warm</span>
+                                <span class="theme-menu-label" data-i18n="themeWarm">Dịu mắt · Warm</span>
                                 <span class="theme-menu-check">✓</span>
                             </button>
                             <button type="button" class="theme-menu-item" data-theme-choice="ocean" role="menuitem">
                                 <span class="theme-dot" style="background: linear-gradient(135deg, #0f223d 50%, #eef4fa 50%);"></span>
-                                <span class="theme-menu-label">Xanh kỹ thuật · Ocean</span>
+                                <span class="theme-menu-label" data-i18n="themeOcean">Xanh kỹ thuật · Ocean</span>
                                 <span class="theme-menu-check">✓</span>
                             </button>
                             <button type="button" class="theme-menu-item" data-theme-choice="midnight" role="menuitem">
                                 <span class="theme-dot" style="background: linear-gradient(135deg, #03050a 50%, #2563eb 50%);"></span>
-                                <span class="theme-menu-label">Tối sâu · Midnight</span>
+                                <span class="theme-menu-label" data-i18n="themeMidnight">Tối sâu · Midnight</span>
                                 <span class="theme-menu-check">✓</span>
                             </button>
                             <div class="theme-menu-divider"></div>
                             <button type="button" class="theme-menu-item" data-theme-choice="system" role="menuitem">
                                 <span class="theme-dot" style="background: linear-gradient(135deg, #ffffff 50%, #0f172a 50%);"></span>
-                                <span class="theme-menu-label">Theo máy · System</span>
+                                <span class="theme-menu-label" data-i18n="themeSystem">Theo máy · System</span>
                                 <span class="theme-menu-check">✓</span>
                             </button>
                         </div>
                     </div>
 
                     <div class="admin-data-controls settings-picker-wrap" style="display: none;">
-                        <button type="button" id="settings-toggle-btn" class="action-btn theme-trigger-btn" title="Cài đặt / Settings (Admin)" aria-label="Settings">
+                        <button type="button" id="settings-toggle-btn" class="action-btn theme-trigger-btn" title="Cài đặt / Settings (Admin)" data-i18n-title="ttSettings" aria-label="Settings">
                             <i data-lucide="settings"></i>
                         </button>
                         <div id="settings-menu-popover" class="theme-menu-popover settings-menu-popover" role="menu" aria-label="Settings">
@@ -336,16 +336,16 @@
                     <div class="mobile-toggle" id="mobile-sidebar-toggle">
                         <i data-lucide="menu"></i>
                     </div>
-                    <button type="button" id="sidebar-collapse-btn" class="sidebar-collapse-btn" title="Thu gọn / Mở rộng menu bên trái" aria-label="Toggle Sidebar">
+                    <button type="button" id="sidebar-collapse-btn" class="sidebar-collapse-btn" title="Thu gọn / Mở rộng menu bên trái" data-i18n-title="ttToggleSidebar" aria-label="Toggle Sidebar">
                         <i data-lucide="panel-left"></i>
                     </button>
                     <div class="search-container">
                         <i data-lucide="search"></i>
                         <input type="text" id="search-input" placeholder="Tìm kiếm camera...">
                     </div>
-                    <button type="button" id="cmdk-trigger-btn" class="cmdk-trigger-btn" title="Tìm kiếm nhanh (Ctrl+K)">
+                    <button type="button" id="cmdk-trigger-btn" class="cmdk-trigger-btn" title="Tìm kiếm nhanh (Ctrl+K)" data-i18n-title="ttQuickSearch">
                         <i data-lucide="command" style="width:14px;height:14px;"></i>
-                        <span class="cmdk-label">Tìm nhanh</span>
+                        <span class="cmdk-label" data-i18n="quickSearch">Tìm nhanh</span>
                         <kbd class="cmdk-kbd">Ctrl K</kbd>
                     </button>
                 </div>
@@ -364,14 +364,13 @@
                     </div>
 
                     <!-- Change Password Button (Visible when logged in) -->
-                    <button id="change-pass-trigger" type="button" class="header-auth-btn" style="display: none; padding: 0 0.55rem;" title="Đổi mật khẩu" aria-label="Đổi mật khẩu">
+                    <button id="change-pass-trigger" type="button" class="header-auth-btn" style="display: none; padding: 0 0.55rem;" title="Đổi mật khẩu" data-i18n-title="pwdChangeTitle" aria-label="Đổi mật khẩu">
                         <i data-lucide="key-round"></i>
                     </button>
 
-                    <!-- Login / Logout Button -->
-                    <button id="user-login-trigger" type="button" class="header-auth-btn primary" title="Đăng nhập / Đăng ký">
+                    <!-- Login / Logout Icon Button -->
+                    <button id="user-login-trigger" type="button" class="header-auth-btn primary" style="width: 36px; height: 36px; padding: 0; justify-content: center;" title="Đăng nhập / Đăng ký" data-i18n-title="lockedLoginBtn" aria-label="Đăng nhập / Đăng xuất">
                         <i id="lock-auth-icon" data-lucide="log-in"></i>
-                        <span id="header-auth-label">Đăng nhập</span>
                     </button>
                 </div>
             </header>
@@ -381,23 +380,36 @@
 
                 <!-- Lens Products Tab -->
                 <section id="tab-lenses" class="tab-panel">
-                    <div class="page-header"
-                        style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem;">
-                        <div>
-                            <h1><i data-lucide="aperture"></i> <span data-i18n="lensCatalogTitle">Danh Mục Lens</span></h1>
-                            <p data-i18n="lensCatalogSubtitle">Danh mục ống kính công nghiệp FA và Telecentric</p>
+                    <div class="catalog-sticky-header">
+                        <div class="page-header"
+                            style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem;">
+                            <div>
+                                <h1><i data-lucide="aperture"></i> <span data-i18n="lensCatalogTitle">Danh Mục Lens</span></h1>
+                                <p data-i18n="lensCatalogSubtitle">Danh mục ống kính công nghiệp FA và Telecentric</p>
+                            </div>
+                            <div class="admin-controls">
+                                <button class="btn-primary-add btn-icon-add" id="add-lens-btn" type="button" title="Thêm Lens" data-i18n-title="addLensBtn" aria-label="Thêm Lens">
+                                    <i data-lucide="plus"></i>
+                                </button>
+                            </div>
                         </div>
-                        <div class="admin-controls">
-                            <button class="btn-primary-add btn-icon-add" id="add-lens-btn" type="button" title="Thêm Lens" aria-label="Thêm Lens">
-                                <i data-lucide="plus"></i>
-                            </button>
-                        </div>
-                    </div>
 
-                    <!-- Inner Tabs for Lens Categories -->
-                    <div class="inner-tabs">
-                        <button class="inner-tab-btn active" data-lens-category="fa" data-i18n="faLensesTab">Ống kính FA</button>
-                        <button class="inner-tab-btn" data-lens-category="tele" data-i18n="teleLensesTab">Ống kính Telecentric</button>
+                        <!-- Lens categories, with the page buttons on the same row: a row of
+                             their own was almost all empty space. -->
+                        <div class="catalog-toolbar-row">
+                            <div class="inner-tabs">
+                                <button class="inner-tab-btn active" data-lens-category="fa" data-i18n="faLensesTab">Ống kính FA</button>
+                                <button class="inner-tab-btn" data-lens-category="tele" data-i18n="teleLensesTab">Ống kính Telecentric</button>
+                            </div>
+                            <div class="catalog-pagination-slot">
+                                <div class="pagination" id="lens-pagination-container">
+                                    <!-- Pagination buttons will be injected by JS -->
+                                </div>
+                                <div class="pagination" id="tele-pagination-container" style="display: none;">
+                                    <!-- Pagination buttons will be injected by JS -->
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Lens FA Content -->
@@ -406,9 +418,12 @@
                             <table class="data-table" id="lens-table">
                                 <thead>
                                     <tr>
-                                        <th style="width: 50px;">STT</th>
+                                        <th style="width: 50px;" data-i18n="colIndex">STT</th>
+                                        <th style="width: 72px;" data-i18n="colImage">Hình ảnh</th>
                                         <th data-i18n="colProductModel">Model Ống Kính</th>
+                                        <th style="width: 110px;" data-i18n="colBrand">Hãng</th>
                                         <th data-i18n="colFocalLength">Tiêu cự</th>
+                                        <th style="width: 90px;" data-i18n="colResolutionClass">Độ phân giải</th>
                                         <th data-i18n="colMaxSensor">Cảm biến tối đa</th>
                                         <th class="admin-only-col" style="width: 96px; text-align: center;" data-i18n="colActions">Thao tác</th>
                                     </tr>
@@ -430,9 +445,12 @@
                             <table class="data-table" id="tele-table">
                                 <thead>
                                     <tr>
-                                        <th style="width: 50px;">STT</th>
+                                        <th style="width: 50px;" data-i18n="colIndex">STT</th>
+                                        <th style="width: 72px;" data-i18n="colImage">Hình ảnh</th>
                                         <th data-i18n="colProductModel">Model Ống Kính</th>
+                                        <th style="width: 110px;" data-i18n="colBrand">Hãng</th>
                                         <th data-i18n="colSensorSize">Cảm biến</th>
+                                        <th style="width: 90px;" data-i18n="colMagnification">Phóng đại (β)</th>
                                         <th data-i18n="colWorkingDistance">Khoảng cách làm việc (WD)</th>
                                         <th class="admin-only-col" style="width: 96px; text-align: center;" data-i18n="colActions">Thao tác</th>
                                     </tr>
@@ -451,38 +469,43 @@
 
                 <!-- Camera List Tab -->
                 <section id="tab-cameras" class="tab-panel active">
-                    <div class="page-header"
-                        style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem;">
-                        <div>
-                            <h1><i data-lucide="camera"></i> <span data-i18n="camCatalogTitle">Danh Mục Camera</span></h1>
-                            <p data-i18n="camCatalogSubtitle">Danh mục camera công nghiệp Machine Vision</p>
+                    <div class="catalog-sticky-header">
+                        <div class="page-header"
+                            style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem;">
+                            <div>
+                                <h1><i data-lucide="camera"></i> <span data-i18n="camCatalogTitle">Danh Mục Camera</span></h1>
+                                <p data-i18n="camCatalogSubtitle">Danh mục camera công nghiệp Machine Vision</p>
+                            </div>
+                            <div class="admin-controls">
+                                <button class="bulk-action-btn bulk-edit-btn" id="edit-camera-btn" type="button">
+                                    <i data-lucide="edit-2"></i>
+                                    <span id="bulk-edit-label" data-i18n="editSelectedBtn">Sửa</span>
+                                </button>
+                                <button class="bulk-action-btn bulk-delete-btn" id="delete-camera-btn" type="button">
+                                    <i data-lucide="trash-2"></i>
+                                    <span id="bulk-delete-label" data-i18n="deleteSelectedBtn">Xóa đã chọn</span>
+                                </button>
+                                <button class="btn-primary-add btn-icon-add" id="add-camera-btn" type="button" title="Thêm Camera" data-i18n-title="addCameraBtn" aria-label="Thêm Camera">
+                                    <i data-lucide="plus"></i>
+                                </button>
+                            </div>
                         </div>
-                        <div class="admin-controls">
-                            <button class="bulk-action-btn bulk-edit-btn" id="edit-camera-btn" type="button">
-                                <i data-lucide="edit-2"></i>
-                                <span id="bulk-edit-label" data-i18n="editSelectedBtn">Sửa</span>
-                            </button>
-                            <button class="bulk-action-btn bulk-delete-btn" id="delete-camera-btn" type="button">
-                                <i data-lucide="trash-2"></i>
-                                <span id="bulk-delete-label" data-i18n="deleteSelectedBtn">Xóa đã chọn</span>
-                            </button>
-                            <button class="btn-primary-add btn-icon-add" id="add-camera-btn" type="button" title="Thêm Camera" aria-label="Thêm Camera">
-                                <i data-lucide="plus"></i>
-                            </button>
-                        </div>
-                    </div>
 
-                    <!-- Tab Control + Sensor Size Filter for Camera Categories -->
-                    <div class="catalog-toolbar-row">
-                        <div class="inner-tabs">
-                            <button class="inner-tab-btn active" data-category="hik">HIKROBOT</button>
-                            <button class="inner-tab-btn" data-category="basler">Basler</button>
-                            <button class="inner-tab-btn" data-category="cognex">Cognex</button>
-                        </div>
-                        <div class="catalog-filter-controls">
-                            <select id="camera-sensor-filter" class="sensor-filter-select" aria-label="Lọc theo kích thước cảm biến">
-                                <option value="all">Tất cả cảm biến</option>
-                            </select>
+                        <!-- Tab Control + Sensor Size Filter for Camera Categories -->
+                        <div class="catalog-toolbar-row">
+                            <div class="inner-tabs">
+                                <button class="inner-tab-btn active" data-category="hik">HIKROBOT</button>
+                                <button class="inner-tab-btn" data-category="basler">Basler</button>
+                                <button class="inner-tab-btn" data-category="cognex">Cognex</button>
+                            </div>
+                            <div class="catalog-filter-controls">
+                                <select id="camera-sensor-filter" class="sensor-filter-select" aria-label="Lọc theo kích thước cảm biến">
+                                    <option value="all" data-i18n="filterAllSensors">Tất cả cảm biến</option>
+                                </select>
+                                <div class="pagination" id="pagination-container">
+                                    <!-- Pagination buttons will be injected by JS -->
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -494,12 +517,14 @@
                                     <th class="admin-only-col" style="width: 40px; text-align: center;">
                                         <input type="checkbox" id="camera-select-all" class="row-checkbox" aria-label="Chọn tất cả">
                                     </th>
-                                    <th style="width: 48px;">STT</th>
+                                    <th style="width: 48px;" data-i18n="colIndex">STT</th>
+                                    <th style="width: 64px;" data-i18n="colImage">Hình ảnh</th>
                                     <th class="sortable-th" data-sort-key="model"><span data-i18n="colCamModel">Model Camera</span><span class="sort-indicator">↕</span></th>
                                     <th class="sortable-th" data-sort-key="resolution"><span data-i18n="colResolution">Độ phân giải</span><span class="sort-indicator">↕</span></th>
                                     <th class="sortable-th" data-sort-key="sensorSize"><span data-i18n="colSensorSize">Cảm biến</span><span class="sort-indicator">↕</span></th>
                                     <th data-i18n="colDimensions">W × H (mm)</th>
                                     <th class="sortable-th" data-sort-key="pixelSize"><span data-i18n="colPixelSize">Pixel (µm)</span><span class="sort-indicator">↕</span></th>
+                                    <th class="sortable-th" style="width: 96px;" data-sort-key="shutter"><span data-i18n="colShutter">Màn trập</span><span class="sort-indicator">↕</span></th>
                                     <th style="width: 108px; text-align: center;" data-i18n="colActions">Thao tác</th>
                                 </tr>
                             </thead>
@@ -512,9 +537,6 @@
                     <div class="table-footer">
                         <span class="table-info"><span data-i18n="showingLabel">Hiển thị</span> <strong id="showing-count">12</strong> / <strong
                                 id="total-count">12</strong> <span data-i18n="camerasUnit">camera</span></span>
-                        <div class="pagination" id="pagination-container">
-                            <!-- Pagination buttons will be injected by JS -->
-                        </div>
                     </div>
                 </section>
 
@@ -527,63 +549,78 @@
                         <p data-i18n="calcSubtitle">Tính toán trường nhìn (FOV), khoảng cách làm việc (WD) và độ chính xác theo thông số Camera &amp; Lens</p>
                     </div>
 
-                    <!-- FA Lens Calculator -->
-                    <div class="calculator-container glass-panel" style="margin-bottom: 2.5rem;">
-                        <h2
-                            style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem; font-size: 1.25rem; color: var(--accent);">
-                            <i data-lucide="aperture"></i> FA Lens Calculator
-                        </h2>
+                    <!-- FA and Telecentric calculators share one panel; the tabs beside
+                         the heading pick which one is on screen. -->
+                    <div class="calculator-container glass-panel">
+                        <!-- The segmented control is the heading: it names the lens family
+                             on screen, so no separate title repeats it. -->
+                        <div class="calc-lens-header" id="calc-lens-header">
+                            <div class="calc-lens-switch" role="tablist" aria-label="Lens type">
+                                <button class="inner-tab-btn calc-lens-tab active" data-calc-lens="fa"
+                                    role="tab" aria-selected="true" aria-controls="calc-fa-content">
+                                    <i data-lucide="aperture"></i>
+                                    <span data-i18n="calcTabFa">FA Lens</span>
+                                </button>
+                                <button class="inner-tab-btn calc-lens-tab" data-calc-lens="tele"
+                                    role="tab" aria-selected="false" aria-controls="calc-tele-content">
+                                    <i data-lucide="focus"></i>
+                                    <span data-i18n="calcTabTele">Telecentric Lens</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="calc-fa-content" class="calc-lens-pane">
                         <div class="calc-grid">
                             <!-- Camera Selection -->
                             <div class="calc-section">
-                                <h3><i data-lucide="camera"></i> Camera Specifications</h3>
+                                <h3 data-i18n="calcCameraSpecs"><i data-lucide="camera"></i> Camera Specifications</h3>
                                 <div class="calc-row">
-                                    <label for="calc-camera-type">Camera Model</label>
+                                    <label for="calc-camera-type" data-i18n="calcCameraModel">Camera Model</label>
                                     <div class="search-select-container">
                                         <input type="text" id="calc-camera-type" class="calc-input search-select-input"
-                                            placeholder="-- Search Camera --" autocomplete="off">
+                                            placeholder="-- Search Camera --" data-i18n-placeholder="phSearchCamera" autocomplete="off">
                                         <div class="search-select-results" id="calc-camera-results"></div>
                                     </div>
                                 </div>
                                 <div class="calc-row">
-                                    <label for="calc-sensor-size">Sensor Dimensions (W × H)</label>
+                                    <label for="calc-sensor-size" data-i18n="calcSensorDims">Sensor Dimensions (W × H)</label>
                                     <input type="text" id="calc-sensor-size" class="calc-input" readonly
-                                        placeholder="Auto-filled from camera">
+                                        placeholder="Auto-filled from camera" data-i18n-placeholder="phAutoFromCamera">
                                 </div>
                                 <div class="calc-camera-spec-bar" id="calc-camera-spec-bar">
-                                    <span>Resolution: <strong id="calc-spec-res">—</strong></span>
-                                    <span>Pixel Size: <strong id="calc-spec-pixel">—</strong></span>
+                                    <span data-i18n="calcResolutionLbl">Resolution: <strong id="calc-spec-res">—</strong></span>
+                                    <span data-i18n="calcPixelSizeLbl">Pixel Size: <strong id="calc-spec-pixel">—</strong></span>
                                 </div>
                             </div>
 
                             <!-- Lens Selection -->
                             <div class="calc-section">
-                                <h3><i data-lucide="aperture"></i> Lens Specifications</h3>
+                                <h3 data-i18n="calcLensSpecs"><i data-lucide="aperture"></i> Lens Specifications</h3>
                                 <div class="calc-row">
-                                    <label for="calc-lens-type">Lens Model</label>
+                                    <label for="calc-lens-type" data-i18n="calcLensModel">Lens Model</label>
                                     <div class="search-select-container">
                                         <input type="text" id="calc-lens-type" class="calc-input search-select-input"
-                                            placeholder="-- Search Lens --" autocomplete="off">
+                                            placeholder="-- Search Lens --" data-i18n-placeholder="phSearchLens" autocomplete="off">
                                         <div class="search-select-results" id="calc-lens-results"></div>
                                     </div>
                                 </div>
                                 <div class="calc-row">
-                                    <label for="calc-focal-length">Focal Length</label>
+                                    <label for="calc-focal-length" data-i18n="calcFocalLength">Focal Length</label>
                                     <input type="text" id="calc-focal-length" class="calc-input" readonly
-                                        placeholder="Auto-filled from lens">
+                                        placeholder="Auto-filled from lens" data-i18n-placeholder="phAutoFromLens">
                                 </div>
                                 <div class="calc-row">
-                                    <label for="calc-image-size">Max Image Circle</label>
+                                    <label for="calc-image-size" data-i18n="calcMaxImageCircle">Max Image Circle</label>
                                     <input type="text" id="calc-image-size" class="calc-input" readonly
-                                        placeholder="Auto-filled from lens">
+                                        placeholder="Auto-filled from lens" data-i18n-placeholder="phAutoFromLens">
                                 </div>
                                 <div class="calc-row-flex">
                                     <div class="checkbox-group">
                                         <input type="checkbox" id="use-adapter-ring">
-                                        <label for="use-adapter-ring">Adapter Ring</label>
+                                        <label for="use-adapter-ring" data-i18n="calcAdapterRing">Adapter Ring</label>
                                     </div>
                                     <div class="input-group-sub" id="ring-length-container" style="display: none;">
-                                        <label for="calc-ring-length">Length (mm)</label>
+                                        <label for="calc-ring-length" data-i18n="calcRingLength">Length (mm)</label>
                                         <input type="number" id="calc-ring-length" class="calc-input-small" value="5"
                                             step="0.5" min="0">
                                     </div>
@@ -592,32 +629,37 @@
 
                             <!-- FOV Calculation -->
                             <div class="calc-section calc-results">
-                                <h3><i data-lucide="scan"></i> FOV Calculation</h3>
+                                <h3 data-i18n="calcFovCalc"><i data-lucide="scan"></i> FOV Calculation</h3>
                                 <div class="calc-row">
-                                    <label for="calc-fov-width">FOV Width (mm)</label>
+                                    <label for="calc-fov-width" data-i18n="calcFovWidth">FOV Width (mm)</label>
                                     <input type="number" id="calc-fov-width" class="calc-input"
-                                        placeholder="Enter or Result">
+                                        placeholder="Enter or Result" data-i18n-placeholder="phEnterOrResult">
                                 </div>
                                 <div class="calc-row">
-                                    <label for="calc-fov-height">FOV Height (mm)</label>
+                                    <label for="calc-fov-height" data-i18n="calcFovHeight">FOV Height (mm)</label>
                                     <input type="text" id="calc-fov-height" class="calc-input result" readonly
-                                        placeholder="Auto calculated">
+                                        placeholder="Auto calculated" data-i18n-placeholder="phAutoCalculated">
                                 </div>
                                 <div class="calc-row">
-                                    <label for="calc-working-distance">Working Distance (mm)</label>
+                                    <label for="calc-working-distance" data-i18n="calcWorkingDistance">Working Distance (mm)</label>
                                     <input type="number" id="calc-working-distance" class="calc-input"
-                                        placeholder="Enter or Result">
+                                        placeholder="Enter or Result" data-i18n-placeholder="phEnterOrResult">
                                 </div>
                                 <div class="calc-row">
-                                    <label for="calc-pixel-size">Pixel Size (mm/px)</label>
+                                    <label for="calc-pixel-size" data-i18n="calcPixelSizeMm">Pixel Size (mm/px)</label>
                                     <input type="number" id="calc-pixel-size" class="calc-input"
-                                        placeholder="Enter or Result">
+                                        placeholder="Enter or Result" data-i18n-placeholder="phEnterOrResult">
                                 </div>
                                 <div class="calc-row">
-                                    <label for="calc-vision-error">Vision Accuracy (mm)</label>
+                                    <label for="calc-vision-error" title="Quy ước của app: độ chính xác đo được = 3 × kích thước 1 pixel (cần tối thiểu 3 px để phát hiện ổn định một cạnh/đặc trưng)." data-i18n-title="ttAccuracyRule" data-i18n="calcVisionAccuracy">Vision Accuracy (mm) = 3 × Pixel Size</label>
                                     <input type="number" id="calc-vision-error" class="calc-input"
-                                        placeholder="Enter desired accuracy">
+                                        placeholder="Enter desired accuracy" data-i18n-placeholder="phEnterDesiredAcc">
                                 </div>
+                                <div class="calc-dof-row" id="calc-dof-row" style="display:none;">
+                                    <span class="calc-dof-label" data-i18n="calcDof">Độ sâu trường ảnh (DOF)</span>
+                                    <span class="calc-dof-value" id="calc-dof-value">—</span>
+                                </div>
+                                <p class="calc-note" id="calc-nearfield-note" style="display:none;"></p>
                                 <div class="calc-btn-group">
                                     <button id="calc-fov-btn" class="calc-btn">
                                         <i data-lucide="arrow-right"></i> WD → FOV
@@ -627,7 +669,7 @@
                                     </button>
                                 </div>
                                 <button id="show-fa-3d-btn" class="calc-btn calc-btn-3d"
-                                    style="width: 100%; margin-top: 0.75rem; background: linear-gradient(135deg, #00f2ff, #7000ff); color: white; display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
+                                    style="width: 100%; margin-top: 0.75rem; background: linear-gradient(135deg, #00f2ff, #7000ff); color: white; display: flex; align-items: center; justify-content: center; gap: 0.5rem;" data-i18n="calcView3D">
                                     <i data-lucide="box"></i> View & Export 3D Concept Simulation
                                 </button>
                             </div>
@@ -636,111 +678,106 @@
                         <!-- Hardware Recommendation Panel (Item 4) -->
                         <div class="calc-recommendation-panel" id="hardware-recommendation">
                             <h3
-                                style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem; font-size: 1.1rem; color: var(--green);">
+                                style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem; font-size: 1.1rem; color: var(--green);" data-i18n="recTitle">
                                 <i data-lucide="award"></i> Recommended Hardware Options
                             </h3>
                             <div class="recommendation-grid" id="rec-grid">
                                 <div class="recommendation-card placeholder">
-                                    <p>Enter WD, FOV and Accuracy to see recommendations</p>
+                                    <p data-i18n="recPrompt">Enter WD, FOV and Accuracy to see recommendations</p>
                                 </div>
                                 <div class="recommendation-card placeholder">
-                                    <p>Suggestions will appear here based on your requirements</p>
+                                    <p data-i18n="recHint">Suggestions will appear here based on your requirements</p>
                                 </div>
                             </div>
-                            <button id="calculate-recommendation-btn" class="calc-btn recommendation-trigger-btn">
+                            <button id="calculate-recommendation-btn" class="calc-btn recommendation-trigger-btn" data-i18n="recFindBtn">
                                 <i data-lucide="zap"></i> Find 2 Hardware Options
                             </button>
                         </div>
-                    </div>
+                        </div><!-- /#calc-fa-content -->
 
-                    <!-- Telecentric Lens Calculator -->
-                    <div class="calculator-container glass-panel">
-                        <h2
-                            style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem; font-size: 1.25rem; color: var(--purple);">
-                            <i data-lucide="focus"></i> Telecentric Lens Calculator
-                        </h2>
+                        <div id="calc-tele-content" class="calc-lens-pane" style="display: none;">
                         <div class="calc-grid">
                             <!-- Camera Selection -->
                             <div class="calc-section">
-                                <h3><i data-lucide="camera"></i> Camera Specifications</h3>
+                                <h3 data-i18n="calcCameraSpecs"><i data-lucide="camera"></i> Camera Specifications</h3>
                                 <div class="calc-row">
-                                    <label for="tele-calc-camera-type">Camera Type</label>
+                                    <label for="tele-calc-camera-type" data-i18n="teleCameraType">Camera Type</label>
                                     <div class="search-select-container">
                                         <input type="text" id="tele-calc-camera-type"
-                                            class="calc-input search-select-input" placeholder="-- Search Camera --"
+                                            class="calc-input search-select-input" placeholder="-- Search Camera --" data-i18n-placeholder="phSearchCamera"
                                             autocomplete="off">
                                         <div class="search-select-results" id="tele-calc-camera-results"></div>
                                     </div>
                                 </div>
                                 <div class="calc-row">
-                                    <label for="tele-calc-sensor-size">Sensor Size (W×H)</label>
+                                    <label for="tele-calc-sensor-size" data-i18n="teleSensorSize">Sensor Size (W×H)</label>
                                     <input type="text" id="tele-calc-sensor-size" class="calc-input" readonly
-                                        placeholder="Auto-filled from camera">
+                                        placeholder="Auto-filled from camera" data-i18n-placeholder="phAutoFromCamera">
                                 </div>
                             </div>
 
                             <!-- Lens Selection -->
                             <div class="calc-section">
-                                <h3><i data-lucide="focus"></i> Tele Lens Parameters</h3>
+                                <h3 data-i18n="teleLensParams"><i data-lucide="focus"></i> Tele Lens Parameters</h3>
                                 <div class="calc-row">
-                                    <label for="tele-calc-lens-type">Lens Type</label>
+                                    <label for="tele-calc-lens-type" data-i18n="teleLensType">Lens Type</label>
                                     <div class="search-select-container">
                                         <input type="text" id="tele-calc-lens-type"
-                                            class="calc-input search-select-input" placeholder="-- Search Tele Lens --"
+                                            class="calc-input search-select-input" placeholder="-- Search Tele Lens --" data-i18n-placeholder="phSearchTeleLens"
                                             autocomplete="off">
                                         <div class="search-select-results" id="tele-calc-lens-results"></div>
                                     </div>
                                 </div>
                                 <div class="calc-row">
-                                    <label for="tele-calc-magnification">Magnification (β)</label>
+                                    <label for="tele-calc-magnification" data-i18n="teleMagnification">Magnification (β)</label>
                                     <input type="text" id="tele-calc-magnification" class="calc-input"
-                                        placeholder="e.g. 1.0">
+                                        placeholder="e.g. 1.0" data-i18n-placeholder="phEg10">
                                 </div>
                                 <div class="calc-row">
-                                    <label for="tele-calc-wd-range">Working Distance</label>
+                                    <label for="tele-calc-wd-range" data-i18n="teleWorkingDistance">Working Distance</label>
                                     <input type="text" id="tele-calc-wd-range" class="calc-input" readonly
-                                        placeholder="Auto-filled from lens">
+                                        placeholder="Auto-filled from lens" data-i18n-placeholder="phAutoFromLens">
                                 </div>
                             </div>
 
                             <!-- FOV Calculation -->
                             <div class="calc-section calc-results"
                                 style="background: rgba(139, 92, 246, 0.05); border-color: rgba(139, 92, 246, 0.2);">
-                                <h3><i data-lucide="scan"></i> FOV Calculation</h3>
+                                <h3 data-i18n="calcFovCalc"><i data-lucide="scan"></i> FOV Calculation</h3>
                                 <div class="calc-row">
-                                    <label>Calculation Mode</label>
+                                    <label data-i18n="teleCalcMode">Calculation Mode</label>
                                     <div
-                                        style="font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.5rem;">
+                                        style="font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.5rem;" data-i18n="teleFormula">
                                         FOV = Sensor Size / Magnification
                                     </div>
                                 </div>
                                 <div class="calc-row">
-                                    <label for="tele-calc-fov-width">FOV Width (mm)</label>
+                                    <label for="tele-calc-fov-width" data-i18n="calcFovWidth">FOV Width (mm)</label>
                                     <input type="number" id="tele-calc-fov-width" class="calc-input"
-                                        placeholder="Enter desired FOV">
+                                        placeholder="Enter desired FOV" data-i18n-placeholder="phEnterDesiredFov">
                                 </div>
                                 <div class="calc-row">
-                                    <label for="tele-calc-fov-height">FOV Height (mm)</label>
+                                    <label for="tele-calc-fov-height" data-i18n="calcFovHeight">FOV Height (mm)</label>
                                     <input type="text" id="tele-calc-fov-height" class="calc-input result" readonly
-                                        placeholder="Result"
+                                        placeholder="Result" data-i18n-placeholder="phResult"
                                         style="color: var(--purple); border-color: var(--purple); background: rgba(139, 92, 246, 0.1);">
                                 </div>
                                 <div class="calc-row">
-                                    <label for="tele-calc-pixel-size">Pixel Size (mm/px)</label>
+                                    <label for="tele-calc-pixel-size" data-i18n="calcPixelSizeMm">Pixel Size (mm/px)</label>
                                     <input type="number" id="tele-calc-pixel-size" class="calc-input"
-                                        placeholder="Enter or Result">
+                                        placeholder="Enter or Result" data-i18n-placeholder="phEnterOrResult">
                                 </div>
                                 <div class="calc-row">
-                                    <label for="tele-calc-vision-error">Vision Accuracy (mm)</label>
+                                    <label for="tele-calc-vision-error" title="Quy ước của app: độ chính xác đo được = 3 × kích thước 1 pixel (cần tối thiểu 3 px để phát hiện ổn định một cạnh/đặc trưng)." data-i18n-title="ttAccuracyRule" data-i18n="calcVisionAccuracy">Vision Accuracy (mm) = 3 × Pixel Size</label>
                                     <input type="number" id="tele-calc-vision-error" class="calc-input"
-                                        placeholder="Enter desired Accuracy">
+                                        placeholder="Enter desired Accuracy" data-i18n-placeholder="phEnterDesiredAcc">
                                 </div>
                                 <button id="tele-calc-fov-btn" class="calc-btn"
-                                    style="background: linear-gradient(135deg, var(--purple), var(--blue));">
+                                    style="background: linear-gradient(135deg, var(--purple), var(--blue));" data-i18n="teleCalcBtn">
                                     <i data-lucide="calculator"></i> Calculate
                                 </button>
                                 <button id="show-tele-3d-btn" class="calc-btn calc-btn-3d"
-                                    style="width: 100%; margin-top: 0.75rem; background: linear-gradient(135deg, #8b5cf6, #ec4899); color: white; display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
+                                    style="width: 100%; margin-top: 0.75rem; background: linear-gradient(135deg, #8b5cf6, #ec4899); color: white; display: flex; align-items: center; justify-content: center; gap: 0.5rem;" data-i18n="calcView3D">
                                     <i data-lucide="box"></i> View & Export 3D Concept Simulation
                                 </button>
                             </div>
@@ -749,124 +786,157 @@
                         <!-- Hardware Recommendation Panel (Item 4) -->
                         <div class="calc-recommendation-panel" id="tele-hardware-recommendation">
                             <h3
-                                style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem; font-size: 1.1rem; color: var(--purple);">
+                                style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem; font-size: 1.1rem; color: var(--purple);" data-i18n="teleRecTitle">
                                 <i data-lucide="award"></i> Recommended Tele Hardware Options
                             </h3>
                             <div class="recommendation-grid" id="tele-rec-grid">
                                 <div class="recommendation-card placeholder">
-                                    <p>Enter FOV and Accuracy to see Telecentric recommendations</p>
+                                    <p data-i18n="teleRecPrompt">Enter FOV and Accuracy to see Telecentric recommendations</p>
                                 </div>
                                 <div class="recommendation-card placeholder">
-                                    <p>Suggestions will appear here based on your requirements</p>
+                                    <p data-i18n="recHint">Suggestions will appear here based on your requirements</p>
                                 </div>
                             </div>
                             <button id="tele-calculate-recommendation-btn" class="calc-btn recommendation-trigger-btn"
-                                style="background: linear-gradient(135deg, var(--purple), var(--blue));">
+                                style="background: linear-gradient(135deg, var(--purple), var(--blue));" data-i18n="teleRecFindBtn">
                                 <i data-lucide="zap"></i> Find 2 Tele Hardware Options
                             </button>
                         </div>
+                        </div><!-- /#calc-tele-content -->
                     </div>
                 </section>
 
                 <!-- Vision Lab Tab (Consolidated) -->
                 <section id="tab-vision-lab" class="tab-panel">
                     <div class="page-header">
-                        <h1><i data-lucide="wrench"></i> Vision Lab</h1>
-                        <p>Image simulation and processing tools</p>
+                        <h1 data-i18n="labTitle"><i data-lucide="wrench"></i> Vision Lab</h1>
+                        <p data-i18n="labSubtitle">Image simulation and processing tools</p>
                     </div>
 
                     <!-- Inner Tabs for Vision Lab -->
                     <div class="inner-tabs" style="margin-bottom: 2rem;">
-                        <button class="inner-tab-btn active" data-vision-tool="lighting">Lighting Simulation</button>
-                        <button class="inner-tab-btn" data-vision-tool="converter">Image Converter</button>
+                        <button class="inner-tab-btn active" data-vision-tool="lighting" data-i18n="labTabLighting">Lighting Simulation</button>
+                        <button class="inner-tab-btn" data-vision-tool="converter" data-i18n="labTabConverter">Image Converter</button>
                     </div>
 
-                    <!-- Lighting Sim Content -->
+                    <!-- Lighting Sim Content - 3D PBR optical rig -->
                     <div id="vision-lighting-content" class="vision-tool-content">
                         <div class="light-sim-container">
                             <!-- Controls Sidebar -->
                             <div class="light-controls glass-panel">
                                 <div class="control-group">
-                                    <h3><i data-lucide="upload"></i> Input Image</h3>
-                                    <div class="upload-options">
-                                        <div class="upload-area" id="light-upload-area">
-                                            <i data-lucide="image-plus"></i>
-                                            <span>Upload File</span>
-                                            <input type="file" id="light-file-input" accept="image/*"
-                                                style="display: none;">
-                                        </div>
-                                        <button class="camera-btn" id="light-camera-btn">
-                                            <i data-lucide="camera"></i>
-                                            <span>Take Photo</span>
-                                        </button>
+                                    <h3 data-i18n="labSampleObject"><i data-lucide="box"></i> Sample Object</h3>
+                                    <div class="sample-obj-grid">
+                                        <button class="sample-obj-btn active" data-sample="metal"
+                                            title="Tấm kim loại bóng, có vết xước và mã khắc laser" data-i18n-title="ttSampleMetal">
+                                            <i data-lucide="square"></i><span data-i18n="labSampleMetal">Metal Surface</span></button>
+                                        <button class="sample-obj-btn" data-sample="pcb"
+                                            title="Bo mạch: nền xanh nhám, chip IC, mối hàn thiếc bóng" data-i18n-title="ttSamplePcb">
+                                            <i data-lucide="cpu"></i><span data-i18n="labSamplePcb">PCB Board</span></button>
+                                        <button class="sample-obj-btn" data-sample="mech"
+                                            title="Linh kiện cơ khí đục lỗ, biên dạng răng cưa" data-i18n-title="ttSampleMech">
+                                            <i data-lucide="cog"></i><span data-i18n="labSampleMech">Mechanical Part</span></button>
+                                        <button class="sample-obj-btn" data-sample="glossy"
+                                            title="Linh kiện nhựa bóng, bề mặt cong dễ chói" data-i18n-title="ttSampleGlossy">
+                                            <i data-lucide="circle"></i><span data-i18n="labSampleGlossy">Glossy Curved</span></button>
                                     </div>
-                                    <!-- Camera Preview Container (Hidden by default) -->
-                                    <div id="camera-preview-container" style="display: none; margin-top: 1rem;">
-                                        <video id="camera-video" autoplay playsinline
-                                            style="width: 100%; border-radius: 8px; border: 1px solid var(--accent);"></video>
-                                        <button id="camera-capture-btn" class="calc-btn" style="margin-top: 0.5rem;">
-                                            <i data-lucide="aperture"></i> Capture
-                                        </button>
+                                    <div class="upload-area upload-area-compact" id="light-upload-area">
+                                        <i data-lucide="image-plus"></i>
+                                        <span data-i18n="labUploadTexture">Upload 2D Texture</span>
+                                        <input type="file" id="light-file-input" accept="image/*"
+                                            style="display: none;">
                                     </div>
+                                    <button type="button" class="lab-mini-btn" id="light-clear-texture"
+                                        style="display: none;" data-i18n="labClearTexture">
+                                        <i data-lucide="x"></i> Bỏ texture đã tải
+                                    </button>
                                 </div>
 
                                 <div class="control-group">
-                                    <h3><i data-lucide="layers"></i> Light Source</h3>
+                                    <h3 data-i18n="labLightSource"><i data-lucide="layers"></i> Light Source</h3>
                                     <div class="light-modes-grid">
                                         <button class="light-mode-btn active" data-light="none"
-                                            title="Normal lighting">Normal</button>
+                                            title="Ánh sáng phòng thông thường — chỉ dùng làm mốc so sánh" data-i18n-title="ttLightNone">Normal</button>
                                         <button class="light-mode-btn" data-light="coaxial"
-                                            title="Specular surfaces, engravings">Coaxial</button>
-                                        <button class="light-mode-btn" data-light="ring-flat"
-                                            title="General inspection, high contrast">Ring Flat</button>
-                                        <button class="light-mode-btn" data-light="darkfield"
-                                            title="Scratches, cracks, edges">Dark Field</button>
-                                        <button class="light-mode-btn" data-light="backlight"
-                                            title="Sizing, outer dimensions">Backlight</button>
+                                            title="Đèn đồng trục qua kính bán mạ — bề mặt gương, khắc laser, mã vạch bóng" data-i18n-title="ttLightCoaxial">Coaxial</button>
                                         <button class="light-mode-btn" data-light="dome"
-                                            title="Highly reflective, curved parts">Diffuse Dome</button>
-                                        <button class="light-mode-btn" data-light="bar"
-                                            title="Side lighting, texture">Bar Light</button>
-                                        <button class="light-mode-btn" data-light="diffuse"
-                                            title="Uniform broad lighting">Diffuse Area</button>
+                                            title="Đèn vòm khuếch tán — bề mặt cong, bóng, phản xạ mạnh" data-i18n-title="ttLightDome">Dome Light</button>
+                                        <button class="light-mode-btn" data-light="ring-flat"
+                                            title="Vòng LED chiếu thẳng xuống (0° so với trục quang) — kiểm tra tổng quát" data-i18n-title="ttLightRingFlat">Ring Flat</button>
+                                        <button class="light-mode-btn" data-light="ring-45"
+                                            title="Vòng LED nghiêng 45° — vừa sáng đều vừa làm nổi biên dạng" data-i18n-title="ttLightRing45">Ring Low Angle 45°</button>
+                                        <button class="light-mode-btn" data-light="ring-low"
+                                            title="Vòng LED góc thấp 90° (chiếu sượt mặt vật) — vết xước, gờ nổi, chữ dập" data-i18n-title="ttLightRingLow">Ring Low Angle 90°</button>
+                                        <button class="light-mode-btn" data-light="bar-1"
+                                            title="Một thanh LED chiếu xiên từ một phía — bóng đổ mạnh, nổi vân và chiều cao" data-i18n-title="ttLightBar1">1 Bar Light</button>
+                                        <button class="light-mode-btn" data-light="bar-2"
+                                            title="Hai thanh LED đối xứng hai bên — vẫn xiên nhưng hết vùng tối một phía" data-i18n-title="ttLightBar2">2 Bar Light</button>
+                                        <button class="light-mode-btn" data-light="bar-square"
+                                            title="Bốn thanh LED ghép vuông quanh vật — chiếu xiên đều từ bốn phía" data-i18n-title="ttLightBarSquare">Square Bar Light</button>
+                                        <button class="light-mode-btn" data-light="backlight"
+                                            title="Đèn nền — đo kích thước, soi lỗ, biên dạng ngoài" data-i18n-title="ttLightBacklight">Backlight</button>
                                     </div>
                                     <div id="light-usage-tip" class="usage-tip-panel">
-                                        <span class="tip-label">Application Tip:</span>
-                                        <span id="light-tip-text">Choose a light source to see best usage
-                                            scenarios.</span>
+                                        <span class="tip-label" data-i18n="labAppTip">Application Tip:</span>
+                                        <span id="light-tip-text" data-i18n="labTipPlaceholder">Chọn một nguồn sáng để xem ứng dụng phù
+                                            hợp.</span>
+                                        <ul class="tip-list" id="light-tip-list"></ul>
                                     </div>
                                 </div>
 
                                 <div class="control-group">
-                                    <h3><i data-lucide="sliders"></i> Adjustments</h3>
+                                    <h3 data-i18n="labAdjustments"><i data-lucide="sliders"></i> Adjustments</h3>
                                     <div class="slider-row">
-                                        <label>Intensity</label>
+                                        <label data-i18n="labIntensity">Intensity <span class="slider-val"
+                                                id="light-intensity-val">100%</span></label>
                                         <input type="range" id="light-intensity" min="0" max="200" value="100">
                                     </div>
+                                    <div class="slider-row" id="light-angle-row" style="display: none;">
+                                        <label><span id="light-angle-label">Light Angle</span> <span
+                                                class="slider-val" id="light-angle-val">60°</span></label>
+                                        <input type="range" id="light-angle" min="5" max="85" value="60">
+                                    </div>
                                     <div class="slider-row">
-                                        <label>Contrast & Sharpness</label>
-                                        <input type="range" id="light-contrast" min="0" max="200" value="100">
+                                        <label data-i18n="labWavelength">Light Color / Wavelength</label>
+                                        <div class="wavelength-grid">
+                                            <button class="wl-btn active" data-wl="white"
+                                                title="LED trắng 6500K" data-i18n-title="ttWlWhite" data-i18n="labWlWhite">White</button>
+                                            <button class="wl-btn" data-wl="red" title="LED đỏ 630 nm" data-i18n-title="ttWlRed" data-i18n="labWlRed">Red
+                                                630nm</button>
+                                            <button class="wl-btn" data-wl="green" title="LED lục 525 nm" data-i18n-title="ttWlGreen" data-i18n="labWlGreen">Green
+                                                525nm</button>
+                                            <button class="wl-btn" data-wl="blue" title="LED lam 470 nm" data-i18n-title="ttWlBlue" data-i18n="labWlBlue">Blue
+                                                470nm</button>
+                                        </div>
                                     </div>
-                                    <div class="slider-row" id="threshold-container" style="display: none;">
-                                        <label>Threshold (Backlight)</label>
-                                        <input type="range" id="light-threshold" min="0" max="255" value="128">
-                                    </div>
-                                    <div class="slider-row" id="edge-container" style="display: none;">
-                                        <label>Edge Sensitivity (Dark Field)</label>
-                                        <input type="range" id="light-edge" min="0" max="100" value="30">
-                                    </div>
+                                    <label class="lab-check" for="light-mono-mode">
+                                        <input type="checkbox" id="light-mono-mode">
+                                        <span data-i18n="labMonoMode">Mono / IR Mode — cảm biến đen trắng</span>
+                                    </label>
                                 </div>
                             </div>
 
                             <!-- Preview Area -->
-                            <div class="light-preview-pane glass-panel">
-                                <div class="preview-wrapper" id="light-preview-wrapper">
-                                    <div class="no-image-placeholder">
-                                        <i data-lucide="image"></i>
-                                        <p>Please upload an image to start simulation</p>
+                            <div class="light-preview-pane light-preview-pane-3d glass-panel">
+                                <div class="lab-view-toolbar">
+                                    <button class="lab-view-btn active" data-view="camera" data-i18n="labViewCamera">
+                                        <i data-lucide="video"></i> Camera View (2D Top-Down)
+                                    </button>
+                                    <button class="lab-view-btn" data-view="setup" data-i18n="labViewSetup">
+                                        <i data-lucide="rotate-3d"></i> 3D Setup View (Orbit)
+                                    </button>
+                                    <span class="lab-view-hint" id="lab-view-hint" data-i18n="labViewHintCamera">Ảnh đúng như camera vision
+                                        nhìn từ trên xuống.</span>
+                                </div>
+                                <div class="lab-stage" id="lab-stage">
+                                    <canvas id="light-3d-canvas"></canvas>
+                                    <div class="lab-stage-badge" id="lab-stage-badge">Normal · White</div>
+                                    <div class="lab-stage-fallback" id="lab-stage-fallback"
+                                        style="display: none;">
+                                        <i data-lucide="alert-triangle"></i>
+                                        <p data-i18n="labWebglFallback">Trình duyệt không khởi tạo được WebGL nên không chạy được mô phỏng
+                                            3D.</p>
                                     </div>
-                                    <img id="light-sim-image" src="" alt="Simulated Image" style="display: none;">
-                                    <div id="light-overlay-layer"></div>
                                 </div>
                             </div>
                         </div>
@@ -878,29 +948,29 @@
                             <!-- Controls -->
                             <div class="converter-controls glass-panel">
                                 <div class="control-group">
-                                    <h3><i data-lucide="upload"></i> Input Image</h3>
+                                    <h3 data-i18n="convInputImage"><i data-lucide="upload"></i> Input Image</h3>
                                     <div class="upload-area" id="conv-upload-area">
                                         <i data-lucide="image-plus"></i>
-                                        <span>Select Color Image</span>
+                                        <span data-i18n="convSelectImage">Select Color Image</span>
                                         <input type="file" id="conv-file-input" accept="image/*" style="display: none;">
                                     </div>
                                 </div>
 
                                 <div class="control-group">
-                                    <h3><i data-lucide="settings"></i> Conversion Mode</h3>
+                                    <h3 data-i18n="convMode"><i data-lucide="settings"></i> Conversion Mode</h3>
                                     <select id="conv-mode-select" class="calc-input">
-                                        <option value="intensity">Intensity</option>
-                                        <option value="red">Red Channel</option>
-                                        <option value="green">Green Channel</option>
-                                        <option value="blue">Blue Channel</option>
-                                        <option value="hsi-i">HSI Intensity</option>
-                                        <option value="hsi-s">HSI Saturation</option>
-                                        <option value="hsi-h">HSI Hue</option>
+                                        <option value="intensity" data-i18n="convIntensity">Intensity</option>
+                                        <option value="red" data-i18n="convRed">Red Channel</option>
+                                        <option value="green" data-i18n="convGreen">Green Channel</option>
+                                        <option value="blue" data-i18n="convBlue">Blue Channel</option>
+                                        <option value="hsi-i" data-i18n="convHsiI">HSI Intensity</option>
+                                        <option value="hsi-s" data-i18n="convHsiS">HSI Saturation</option>
+                                        <option value="hsi-h" data-i18n="convHsiH">HSI Hue</option>
                                     </select>
                                 </div>
 
                                 <div class="control-group" style="margin-top: auto;">
-                                    <button id="conv-download-btn" class="calc-btn" disabled>
+                                    <button id="conv-download-btn" class="calc-btn" disabled data-i18n="convDownload">
                                         <i data-lucide="download"></i> Download Image
                                     </button>
                                 </div>
@@ -909,22 +979,22 @@
                             <!-- Preview Panes -->
                             <div class="converter-previews">
                                 <div class="preview-card glass-panel">
-                                    <div class="preview-header">ORIGINAL</div>
+                                    <div class="preview-header" data-i18n="convOriginal">ORIGINAL</div>
                                     <div class="preview-canvas-container">
                                         <canvas id="conv-source-canvas"></canvas>
                                         <div class="canvas-placeholder" id="conv-source-placeholder">
                                             <i data-lucide="image"></i>
-                                            <p>No Image</p>
+                                            <p data-i18n="convNoImage">No Image</p>
                                         </div>
                                     </div>
                                 </div>
                                 <div class="preview-card glass-panel highlight-border">
-                                    <div class="preview-header">CONVERTED (MONO)</div>
+                                    <div class="preview-header" data-i18n="convConverted">CONVERTED (MONO)</div>
                                     <div class="preview-canvas-container">
                                         <canvas id="conv-result-canvas"></canvas>
                                         <div class="canvas-placeholder" id="conv-result-placeholder">
                                             <i data-lucide="cpu"></i>
-                                            <p>Waiting for conversion...</p>
+                                            <p data-i18n="convWaiting">Waiting for conversion...</p>
                                         </div>
                                     </div>
                                 </div>
@@ -936,36 +1006,36 @@
                 <!-- EXT Calculate Tab -->
                 <section id="tab-ext-calc" class="tab-panel">
                     <div class="page-header">
-                        <h1><i data-lucide="layers"></i> EXT Calculate</h1>
-                        <p>Calculate extension tube thickness based on WD and Lens brand/series</p>
+                        <h1 data-i18n="extTitle"><i data-lucide="layers"></i> EXT Calculate</h1>
+                        <p data-i18n="extSubtitle">Calculate extension tube thickness based on WD and Lens brand/series</p>
                     </div>
 
                     <div class="calculator-container glass-panel">
                         <h2
-                            style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem; font-size: 1.25rem; color: var(--accent);">
+                            style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem; font-size: 1.25rem; color: var(--accent);" data-i18n="extSelectorTitle">
                             <i data-lucide="layers"></i> EXT Calculate Selector
                         </h2>
 
                         <div class="calc-grid">
                             <!-- Parameters Selection -->
                             <div class="calc-section">
-                                <h3><i data-lucide="sliders"></i> Parameters</h3>
+                                <h3 data-i18n="extParams"><i data-lucide="sliders"></i> Parameters</h3>
                                 <div class="calc-row">
-                                    <label for="ext-brand-select">Lens Brand / Manufacturer</label>
+                                    <label for="ext-brand-select" data-i18n="extBrand">Lens Brand / Manufacturer</label>
                                     <select id="ext-brand-select" class="calc-input">
-                                        <option value="computar">Computar Lens Chart</option>
-                                        <option value="hik-5mp">HIK Lens Chart (5MP)</option>
-                                        <option value="hik-6mp">HIK Lens Chart (6MP)</option>
+                                        <option value="computar" data-i18n="extChartComputar">Computar Lens Chart</option>
+                                        <option value="hik-5mp" data-i18n="extChartHik5">HIK Lens Chart (5MP)</option>
+                                        <option value="hik-6mp" data-i18n="extChartHik6">HIK Lens Chart (6MP)</option>
                                     </select>
                                 </div>
                                 <div class="calc-row">
-                                    <label for="ext-lens-select">Lens Model</label>
+                                    <label for="ext-lens-select" data-i18n="calcLensModel">Lens Model</label>
                                     <select id="ext-lens-select" class="calc-input">
                                         <!-- Dynamic options -->
                                     </select>
                                 </div>
                                 <div class="calc-row">
-                                    <label for="ext-wd-select">Working Distance (WD - mm)</label>
+                                    <label for="ext-wd-select" data-i18n="extWd">Working Distance (WD - mm)</label>
                                     <select id="ext-wd-select" class="calc-input">
                                         <!-- Dynamic options -->
                                     </select>
@@ -975,24 +1045,24 @@
                             <!-- Result Display -->
                             <div class="calc-section calc-results"
                                 style="display: flex; flex-direction: column; justify-content: center; border-left: 1px solid var(--glass-border); padding-left: 2rem;">
-                                <h3><i data-lucide="info"></i> Calculation Result</h3>
+                                <h3 data-i18n="extResult"><i data-lucide="info"></i> Calculation Result</h3>
                                 <div class="ext-result-wrapper"
                                     style="width: 100%; text-align: center; padding: 2rem 1rem; border-radius: 12px; background: rgba(0, 242, 255, 0.05); border: 1px solid rgba(0, 242, 255, 0.15); box-shadow: 0 0 20px rgba(0, 242, 255, 0.05); margin-top: 1rem;">
                                     <span
-                                        style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-secondary); display: block; margin-bottom: 0.5rem;">Extension
+                                        style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-secondary); display: block; margin-bottom: 0.5rem;" data-i18n="extTubeSize">Extension
                                         Tube Size</span>
                                     <span id="ext-result-display"
                                         style="font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; font-size: 2.75rem; font-weight: 700; color: var(--accent); text-shadow: 0 0 15px var(--accent-glow); display: block; margin: 0.5rem 0;">--</span>
                                     <span id="ext-result-note"
-                                        style="font-size: 0.85rem; color: var(--text-secondary); display: block; min-height: 3em; line-height: 1.4;">Select
+                                        style="font-size: 0.85rem; color: var(--text-secondary); display: block; min-height: 3em; line-height: 1.4;" data-i18n="extSelectPrompt">Select
                                         parameters to calculate</span>
                                 </div>
                                 <button id="show-ext-3d-btn" class="calc-btn calc-btn-3d"
-                                    style="margin-top: 1rem; width: 100%; background: linear-gradient(135deg, #00f2ff, #3b82f6); color: white; display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
+                                    style="margin-top: 1rem; width: 100%; background: linear-gradient(135deg, #00f2ff, #3b82f6); color: white; display: flex; align-items: center; justify-content: center; gap: 0.5rem;" data-i18n="extView3D">
                                     <i data-lucide="box"></i> View & Export 3D Extension Simulation
                                 </button>
                                 <button id="ext-edit-btn" class="calc-btn"
-                                    style="display: none; margin-top: 1rem; width: 100%; background: var(--green); color: white; border-color: var(--green);">
+                                    style="display: none; margin-top: 1rem; width: 100%; background: var(--green); color: white; border-color: var(--green);" data-i18n="extEditValue">
                                     <i data-lucide="edit-2"></i> Edit Value (Admin)
                                 </button>
                             </div>
@@ -1000,17 +1070,17 @@
                             <!-- Reference/Quick Instructions -->
                             <div class="calc-section"
                                 style="border-left: 1px solid var(--glass-border); padding-left: 2rem;">
-                                <h3><i data-lucide="help-circle"></i> Understanding Charts</h3>
+                                <h3 data-i18n="extHelpTitle"><i data-lucide="help-circle"></i> Understanding Charts</h3>
                                 <div
                                     style="display: flex; flex-direction: column; gap: 0.75rem; font-size: 0.85rem; line-height: 1.5; color: var(--text-secondary); margin-top: 1rem;">
-                                    <div><strong style="color: var(--text-primary);">Extension tube sizes:</strong>
+                                    <div data-i18n="extHelpSizes"><strong style="color: var(--text-primary);" data-i18n="extHelpSizesLbl">Extension tube sizes:</strong>
                                         Numbers like 0.5, 5, 10, 15 represent tube thickness in mm.</div>
-                                    <div><strong style="color: var(--text-primary);">Combined rings (HIK):</strong>
+                                    <div data-i18n="extHelpCombo"><strong style="color: var(--text-primary);" data-i18n="extHelpComboLbl">Combined rings (HIK):</strong>
                                         Combinations like 1;2 or 5;6;7 specify multiple rings combined.</div>
-                                    <div><strong style="color: var(--text-primary);">Exceptions:</strong> "not have ext"
+                                    <div data-i18n="extHelpExc"><strong style="color: var(--text-primary);" data-i18n="extHelpExcLbl">Exceptions:</strong> "not have ext"
                                         indicates no extension tube options exist, and "EXT problem" indicates
                                         compatibility issues.</div>
-                                    <div><strong style="color: var(--text-primary);">Grey Cells:</strong> Indicates
+                                    <div data-i18n="extHelpGrey"><strong style="color: var(--text-primary);" data-i18n="extHelpGreyLbl">Grey Cells:</strong> Indicates
                                         unsupported working distance (WD) for that specific lens.</div>
                                 </div>
                             </div>
@@ -1020,13 +1090,13 @@
                         <div class="ext-chart-section"
                             style="margin-top: 2.5rem; border-top: 1px solid var(--glass-border); padding-top: 2rem;">
                             <h3
-                                style="margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; font-size: 1.1rem; color: var(--accent);">
+                                style="margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; font-size: 1.1rem; color: var(--accent);" data-i18n="extChartPreview">
                                 <i data-lucide="grid"></i> Interactive Chart Preview
                             </h3>
                             <div
                                 style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
                                 <i data-lucide="info" style="width: 14px; height: 14px; color: var(--accent);"></i>
-                                <span>Tip: Click directly on any cell inside the chart below to auto-select and
+                                <span data-i18n="extChartTip">Tip: Click directly on any cell inside the chart below to auto-select and
                                     calculate!</span>
                             </div>
 
@@ -1057,8 +1127,8 @@
 
                     <!-- Primary Switch: Accounts vs Access History -->
                     <div class="inner-tabs" id="users-section-tabs" style="margin-bottom: 1.25rem;">
-                        <button type="button" class="inner-tab-btn active" data-users-view="accounts">Danh sách tài khoản</button>
-                        <button type="button" class="inner-tab-btn" data-users-view="logs">
+                        <button type="button" class="inner-tab-btn active" data-users-view="accounts" data-i18n="usersTabList">Danh sách tài khoản</button>
+                        <button type="button" class="inner-tab-btn" data-users-view="logs" data-i18n="usersTabLog">
                             Lịch sử truy cập <span id="logs-count-badge" class="logs-count-pill">0</span>
                         </button>
                     </div>
@@ -1067,11 +1137,11 @@
                     <div id="users-accounts-view">
                         <div class="users-filter-bar">
                             <div class="inner-tabs" id="users-filter-tabs" style="margin-bottom: 0;">
-                                <button type="button" class="inner-tab-btn active" data-user-filter="all">Tất cả</button>
-                                <button type="button" class="inner-tab-btn" data-user-filter="pending">Chờ duyệt</button>
-                                <button type="button" class="inner-tab-btn" data-user-filter="member">Đã mở khóa</button>
+                                <button type="button" class="inner-tab-btn active" data-user-filter="all" data-i18n="usersFilterAll">Tất cả</button>
+                                <button type="button" class="inner-tab-btn" data-user-filter="pending" data-i18n="usersFilterPending">Chờ duyệt</button>
+                                <button type="button" class="inner-tab-btn" data-user-filter="member" data-i18n="usersFilterUnlocked">Đã mở khóa</button>
                                 <button type="button" class="inner-tab-btn" data-user-filter="free">Free</button>
-                                <button type="button" class="inner-tab-btn" data-user-filter="locked">Bị khóa</button>
+                                <button type="button" class="inner-tab-btn" data-user-filter="locked" data-i18n="usersFilterLocked">Bị khóa</button>
                             </div>
                         </div>
 
@@ -1079,15 +1149,15 @@
                             <table class="data-table" id="users-table">
                                 <thead>
                                     <tr>
-                                        <th>Tài khoản / Email</th>
-                                        <th>Vai trò</th>
-                                        <th>Trạng thái</th>
+                                        <th data-i18n="usersColAccount">Tài khoản / Email</th>
+                                        <th data-i18n="usersColRole">Vai trò</th>
+                                        <th data-i18n="usersColStatus">Trạng thái</th>
                                         <th style="text-align: center;">Camera &amp; Lens</th>
-                                        <th style="text-align: center;">Tính Toán</th>
-                                        <th style="text-align: center;">Vòng Nối (EXT)</th>
-                                        <th style="text-align: center;">Phòng Thử</th>
-                                        <th style="text-align: center;">Thêm/Sửa/Xóa</th>
-                                        <th style="text-align: center;">Thao tác</th>
+                                        <th style="text-align: center;" data-i18n="usersColCalc">Tính Toán</th>
+                                        <th style="text-align: center;" data-i18n="usersColExt">Vòng Nối (EXT)</th>
+                                        <th style="text-align: center;" data-i18n="usersColLab">Phòng Thử</th>
+                                        <th style="text-align: center;" data-i18n="usersColCrud">Thêm/Sửa/Xóa</th>
+                                        <th style="text-align: center;" data-i18n="colActions">Thao tác</th>
                                     </tr>
                                 </thead>
                                 <tbody id="users-tbody">
@@ -1101,19 +1171,19 @@
                     <div id="users-logs-view" style="display: none;">
                         <div class="users-filter-bar">
                             <div class="inner-tabs" id="logs-filter-tabs" style="margin-bottom: 0;">
-                                <button type="button" class="inner-tab-btn active" data-log-filter="all">Tất cả</button>
-                                <button type="button" class="inner-tab-btn" data-log-filter="login">Đăng nhập</button>
-                                <button type="button" class="inner-tab-btn" data-log-filter="view">Xem phân hệ</button>
-                                <button type="button" class="inner-tab-btn" data-log-filter="calc">Tính toán</button>
-                                <button type="button" class="inner-tab-btn" data-log-filter="denied">Bị khóa / Yêu cầu</button>
+                                <button type="button" class="inner-tab-btn active" data-log-filter="all" data-i18n="usersFilterAll">Tất cả</button>
+                                <button type="button" class="inner-tab-btn" data-log-filter="login" data-i18n="logFilterLogin">Đăng nhập</button>
+                                <button type="button" class="inner-tab-btn" data-log-filter="view" data-i18n="logFilterView">Xem phân hệ</button>
+                                <button type="button" class="inner-tab-btn" data-log-filter="calc" data-i18n="logFilterCalc">Tính toán</button>
+                                <button type="button" class="inner-tab-btn" data-log-filter="denied" data-i18n="logFilterLocked">Bị khóa / Yêu cầu</button>
                             </div>
                             <div class="logs-toolbar-right">
-                                <input type="text" id="logs-search-input" class="calc-input logs-search-input" placeholder="Lọc theo tên, email, chi tiết...">
-                                <button type="button" id="export-logs-btn" class="header-auth-btn" title="Xuất lịch sử CSV">
+                                <input type="text" id="logs-search-input" class="calc-input logs-search-input" placeholder="Lọc theo tên, email, chi tiết..." data-i18n-placeholder="phLogFilter">
+                                <button type="button" id="export-logs-btn" class="header-auth-btn" title="Xuất lịch sử CSV" data-i18n-title="ttExportLogCsv">
                                     <i data-lucide="download"></i>
-                                    <span>Xuất CSV</span>
+                                    <span data-i18n="logExportCsv">Xuất CSV</span>
                                 </button>
-                                <button type="button" id="clear-logs-btn" class="btn-status-toggle" style="height: 36px; padding: 0 0.75rem;" title="Xóa toàn bộ lịch sử">
+                                <button type="button" id="clear-logs-btn" class="btn-status-toggle" style="height: 36px; padding: 0 0.75rem;" title="Xóa toàn bộ lịch sử" data-i18n-title="ttClearLog" data-i18n="logClear">
                                     Xóa lịch sử
                                 </button>
                             </div>
@@ -1123,11 +1193,11 @@
                             <table class="data-table" id="access-logs-table">
                                 <thead>
                                     <tr>
-                                        <th style="width: 165px;">Thời gian</th>
-                                        <th>Tài khoản</th>
-                                        <th style="width: 130px;">Hành động</th>
-                                        <th style="width: 155px;">Phân hệ</th>
-                                        <th>Chi tiết hoạt động</th>
+                                        <th style="width: 165px;" data-i18n="logColTime">Thời gian</th>
+                                        <th data-i18n="logColAccount">Tài khoản</th>
+                                        <th style="width: 130px;" data-i18n="logColAction">Hành động</th>
+                                        <th style="width: 155px;" data-i18n="logColModule">Phân hệ</th>
+                                        <th data-i18n="logColDetail">Chi tiết hoạt động</th>
                                     </tr>
                                 </thead>
                                 <tbody id="access-logs-tbody">
@@ -1163,16 +1233,16 @@
                         <i data-lucide="box"></i>
                     </div>
                     <div>
-                        <h2>3D CONCEPT SIMULATION</h2>
-                        <p id="modal-3d-subtitle">Interactive 3D Rig: Camera + Lens + Extension Ring + Light + FOV Cone</p>
+                        <h2 data-i18n="sim3dTitle">3D CONCEPT SIMULATION</h2>
+                        <p id="modal-3d-subtitle" data-i18n="sim3dSubtitle">Interactive 3D Rig: Camera + Lens + Extension Ring + Light + FOV Cone</p>
                     </div>
                 </div>
                 <div class="modal-3d-header-actions">
                     <button id="export-3d-btn-top" class="calc-btn"
                         style="background: linear-gradient(135deg, #00f2ff, #7000ff); color: white; display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1rem;">
-                        <i data-lucide="download"></i> <span>Export 3D Image (PNG)</span>
+                        <i data-lucide="download"></i> <span data-i18n="sim3dExport">Export 3D Image (PNG)</span>
                     </button>
-                    <button class="modal-close" id="close-3d-modal-btn" title="Close">
+                    <button class="modal-close" id="close-3d-modal-btn" title="Close" data-i18n-title="commonClose">
                         <i data-lucide="x"></i>
                     </button>
                 </div>
@@ -1185,11 +1255,11 @@
 
                     <!-- View Preset Buttons -->
                     <div class="viewport-3d-toolbar">
-                        <button class="preset-btn active" data-view="isometric"><i data-lucide="box"></i> <span>3D Isometric</span></button>
-                        <button class="preset-btn" data-view="front"><i data-lucide="eye"></i> <span>Front View</span></button>
-                        <button class="preset-btn" data-view="side"><i data-lucide="move-horizontal"></i> <span>Side View</span></button>
-                        <button class="preset-btn" data-view="top"><i data-lucide="arrow-down-circle"></i> <span>Top View</span></button>
-                        <button class="preset-btn" id="reset-3d-cam-btn" title="Reset Camera View"><i
+                        <button class="preset-btn active" data-view="isometric"><i data-lucide="box"></i> <span data-i18n="sim3dViewIso">3D Isometric</span></button>
+                        <button class="preset-btn" data-view="front"><i data-lucide="eye"></i> <span data-i18n="sim3dViewFront">Front View</span></button>
+                        <button class="preset-btn" data-view="side"><i data-lucide="move-horizontal"></i> <span data-i18n="sim3dViewSide">Side View</span></button>
+                        <button class="preset-btn" data-view="top"><i data-lucide="arrow-down-circle"></i> <span data-i18n="sim3dViewTop">Top View</span></button>
+                        <button class="preset-btn" id="reset-3d-cam-btn" title="Reset Camera View" data-i18n-title="ttResetCamView" data-i18n="sim3dReset"><i
                                 data-lucide="refresh-cw"></i> Reset</button>
                     </div>
 
@@ -1203,7 +1273,7 @@
                                 mm</strong></div>
                         <div class="hud-item"
                             style="border-top: 1px dashed rgba(2, 132, 199, 0.3); padding-top: 4px; margin-top: 2px;">
-                            <span class="hud-label">Selected:</span> <strong id="hud-selected-target" style="font-size: 0.725rem; color: #0284c7;">Lighting Assembly</strong>
+                            <span class="hud-label" data-i18n="sim3dSelectedLbl">Selected:</span> <strong id="hud-selected-target" style="font-size: 0.725rem; color: #0284c7;" data-i18n="sim3dTargetLight1">Lighting Assembly</strong>
                         </div>
                     </div>
 
@@ -1224,132 +1294,132 @@
                 <div class="sidebar-3d-panel">
                     <!-- Setup Specs Summary -->
                     <div class="card-3d-section">
-                        <h3><i data-lucide="cpu"></i> <span>Configuration Specifications</span></h3>
+                        <h3><i data-lucide="cpu"></i> <span data-i18n="sim3dSpecTitle">Configuration Specifications</span></h3>
                         <div class="specs-grid-3d">
                             <div class="spec-item"><span>Camera:</span> <strong
                                     id="spec-3d-cam">HIKMV-CA050-10GM</strong></div>
-                            <div class="spec-item"><span>Sensor:</span> <strong id="spec-3d-sensor">2/3" (8.8 × 6.6
+                            <div class="spec-item"><span data-i18n="sim3dSpecSensor">Sensor:</span> <strong id="spec-3d-sensor">2/3" (8.8 × 6.6
                                     mm)</strong></div>
-                            <div class="spec-item"><span>Lens:</span> <strong id="spec-3d-lens">FA 12mm
+                            <div class="spec-item"><span data-i18n="sim3dSpecLens">Lens:</span> <strong id="spec-3d-lens">FA 12mm
                                     F1.4</strong></div>
-                            <div class="spec-item"><span>Ext Ring:</span> <strong id="spec-3d-ext">5.0 mm</strong>
+                            <div class="spec-item"><span data-i18n="sim3dSpecExt">Ext Ring:</span> <strong id="spec-3d-ext">5.0 mm</strong>
                             </div>
-                            <div class="spec-item"><span>Working Dist:</span> <strong id="spec-3d-wd">150
+                            <div class="spec-item"><span data-i18n="sim3dSpecWd">Working Dist:</span> <strong id="spec-3d-wd">150
                                     mm</strong></div>
-                            <div class="spec-item"><span>Field of View:</span> <strong id="spec-3d-fov">80 × 60
+                            <div class="spec-item"><span data-i18n="sim3dSpecFov">Field of View:</span> <strong id="spec-3d-fov">80 × 60
                                     mm</strong></div>
-                            <div class="spec-item"><span>Accuracy:</span> <strong id="spec-3d-acc">0.025
+                            <div class="spec-item"><span data-i18n="sim3dSpecAcc">Accuracy:</span> <strong id="spec-3d-acc">0.025
                                     mm/px</strong></div>
                         </div>
                     </div>
 
                     <!-- 3D Controls -->
                     <div class="card-3d-section">
-                        <h3><i data-lucide="sliders"></i> <span>Lighting & Workpiece Controls</span></h3>
+                        <h3><i data-lucide="sliders"></i> <span data-i18n="sim3dControls">Lighting & Workpiece Controls</span></h3>
 
                         <div class="control-row-3d">
-                            <label><i data-lucide="focus"></i> <span>Lens Series</span></label>
+                            <label><i data-lucide="focus"></i> <span data-i18n="sim3dLensSeries">Lens Series</span></label>
                             <select id="select-3d-lens-type" class="calc-input">
-                                <option value="fa">Standard FA Lens</option>
-                                <option value="telecentric">Telecentric Lens</option>
+                                <option value="fa" data-i18n="sim3dLensFa">Standard FA Lens</option>
+                                <option value="telecentric" data-i18n="sim3dLensTele">Telecentric Lens</option>
                             </select>
                         </div>
 
                         <div class="control-row-3d">
-                            <label><i data-lucide="lightbulb"></i> <span>Number of Lights</span></label>
+                            <label><i data-lucide="lightbulb"></i> <span data-i18n="sim3dNumLights">Number of Lights</span></label>
                             <select id="select-3d-light-count" class="calc-input">
-                                <option value="1">1 Light</option>
-                                <option value="2">2 Lights (Upper / Lower)</option>
+                                <option value="1" data-i18n="sim3dOneLight">1 Light</option>
+                                <option value="2" data-i18n="sim3dTwoLights">2 Lights (Upper / Lower)</option>
                             </select>
                         </div>
 
                         <div class="control-row-3d">
-                            <label><i data-lucide="sun"></i> <span id="lbl-light1-type">Light Source Type</span></label>
+                            <label><i data-lucide="sun"></i> <span id="lbl-light1-type" data-i18n="sim3dLightType">Light Source Type</span></label>
                             <select id="select-3d-light-type" class="calc-input">
-                                <option value="ring">Ring Light (Angle Ring)</option>
-                                <option value="ring-flat">Ring Flat Light</option>
-                                <option value="coaxial">Coaxial Light</option>
-                                <option value="dome">Dome Light (Diffuse Dome)</option>
-                                <option value="backlight">Backlight</option>
-                                <option value="bar">Bar Light (Dual Side)</option>
-                                <option value="square-bar">Square Bar Light (BA4)</option>
+                                <option value="ring" data-i18n="sim3dLightRing">Ring Light (Angle Ring)</option>
+                                <option value="ring-flat" data-i18n="sim3dLightRingFlat">Ring Flat Light</option>
+                                <option value="coaxial" data-i18n="sim3dLightCoaxial">Coaxial Light</option>
+                                <option value="dome" data-i18n="sim3dLightDome">Dome Light (Diffuse Dome)</option>
+                                <option value="backlight" data-i18n="sim3dLightBacklight">Backlight</option>
+                                <option value="bar" data-i18n="sim3dLightBar">Bar Light (Dual Side)</option>
+                                <option value="square-bar" data-i18n="sim3dLightSquare">Square Bar Light (BA4)</option>
                             </select>
                         </div>
 
                         <div class="control-row-3d">
-                            <label><i data-lucide="palette"></i> <span>Wavelength & Color</span></label>
+                            <label><i data-lucide="palette"></i> <span data-i18n="sim3dWavelength">Wavelength & Color</span></label>
                             <select id="select-3d-light-color" class="calc-input">
-                                <option value="white">White LED (6500K)</option>
-                                <option value="yellow">Yellow LED (590nm)</option>
-                                <option value="red">Red LED (630nm)</option>
-                                <option value="blue">Blue LED (470nm)</option>
-                                <option value="green">Green LED (525nm)</option>
+                                <option value="white" data-i18n="sim3dLedWhite">White LED (6500K)</option>
+                                <option value="yellow" data-i18n="sim3dLedYellow">Yellow LED (590nm)</option>
+                                <option value="red" data-i18n="sim3dLedRed">Red LED (630nm)</option>
+                                <option value="blue" data-i18n="sim3dLedBlue">Blue LED (470nm)</option>
+                                <option value="green" data-i18n="sim3dLedGreen">Green LED (525nm)</option>
                             </select>
                         </div>
 
                         <!-- Dual light options (visible only when 2 lights selected) -->
                         <div id="dual-light-options" style="display: none; border-left: 3px solid #0284c7; padding-left: 0.6rem; margin-bottom: 0.75rem;">
                             <div class="control-row-3d">
-                                <label><i data-lucide="sun"></i> <span>Light 2 Type (Lower)</span></label>
+                                <label><i data-lucide="sun"></i> <span data-i18n="sim3dLight2Type">Light 2 Type (Lower)</span></label>
                                 <select id="select-3d-light2-type" class="calc-input">
-                                <option value="ring">Ring Light (Angle Ring)</option>
-                                <option value="ring-flat">Ring Flat Light</option>
-                                <option value="coaxial">Coaxial Light</option>
-                                <option value="dome">Dome Light (Diffuse Dome)</option>
-                                <option value="backlight">Backlight</option>
-                                <option value="bar">Bar Light (Dual Side)</option>
-                                <option value="square-bar">Square Bar Light (BA4)</option>
+                                <option value="ring" data-i18n="sim3dLightRing">Ring Light (Angle Ring)</option>
+                                <option value="ring-flat" data-i18n="sim3dLightRingFlat">Ring Flat Light</option>
+                                <option value="coaxial" data-i18n="sim3dLightCoaxial">Coaxial Light</option>
+                                <option value="dome" data-i18n="sim3dLightDome">Dome Light (Diffuse Dome)</option>
+                                <option value="backlight" data-i18n="sim3dLightBacklight">Backlight</option>
+                                <option value="bar" data-i18n="sim3dLightBar">Bar Light (Dual Side)</option>
+                                <option value="square-bar" data-i18n="sim3dLightSquare">Square Bar Light (BA4)</option>
                                 </select>
                             </div>
                             <div class="control-row-3d">
-                                <label><i data-lucide="palette"></i> <span>Light 2 Color (Lower)</span></label>
+                                <label><i data-lucide="palette"></i> <span data-i18n="sim3dLight2Color">Light 2 Color (Lower)</span></label>
                                 <select id="select-3d-light2-color" class="calc-input">
-                                    <option value="white">White LED (6500K)</option>
-                                    <option value="yellow">Yellow LED (590nm)</option>
-                                    <option value="red">Red LED (630nm)</option>
-                                    <option value="blue">Blue LED (470nm)</option>
-                                    <option value="green">Green LED (525nm)</option>
+                                    <option value="white" data-i18n="sim3dLedWhite">White LED (6500K)</option>
+                                    <option value="yellow" data-i18n="sim3dLedYellow">Yellow LED (590nm)</option>
+                                    <option value="red" data-i18n="sim3dLedRed">Red LED (630nm)</option>
+                                    <option value="blue" data-i18n="sim3dLedBlue">Blue LED (470nm)</option>
+                                    <option value="green" data-i18n="sim3dLedGreen">Green LED (525nm)</option>
                                 </select>
                             </div>
                             <div class="control-row-3d">
                                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
-                                    <label style="margin-bottom: 0;"><i data-lucide="move-vertical"></i> <span>Gap Upper ↔ Lower</span></label>
+                                    <label style="margin-bottom: 0;"><i data-lucide="move-vertical"></i> <span data-i18n="sim3dGap">Gap Upper ↔ Lower</span></label>
                                     <strong id="lbl-3d-light-gap" style="color: #0284c7; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; font-size: 0.8rem;">45 mm</strong>
                                 </div>
                                 <input type="range" id="slider-3d-light-gap" min="15" max="120" value="45" step="1"
                                     style="width: 100%; accent-color: #0284c7; cursor: pointer;">
                             </div>
                             <button id="btn-3d-swap-lights" class="preset-btn" style="width: 100%; justify-content: center; margin-top: 0.4rem;">
-                                <i data-lucide="arrow-up-down"></i> <span>Swap Upper / Lower</span>
+                                <i data-lucide="arrow-up-down"></i> <span data-i18n="sim3dSwap">Swap Upper / Lower</span>
                             </button>
                             <div style="font-size: 0.68rem; color: var(--text-secondary); margin-top: 0.4rem;">
-                                Tip: pick "Light 1 – Upper" or "Light 2 – Lower" in <b>Transform Target</b> (or click a light in 3D) to move each light independently.
+                                <span data-i18n="sim3dMoveTipA">Tip: pick "Light 1 – Upper" or "Light 2 – Lower" in</span> <b data-i18n="sim3dTransformTarget">Transform Target</b> <span data-i18n="sim3dMoveTipB">(or click a light in 3D) to move each light independently.</span>
                             </div>
                         </div>
 
                         <div class="control-row-3d">
-                            <label><i data-lucide="box"></i> <span>Workpiece Specimen</span></label>
+                            <label><i data-lucide="box"></i> <span data-i18n="sim3dWorkpiece">Workpiece Specimen</span></label>
                             <select id="select-3d-workpiece" class="calc-input">
-                                <option value="pcb">PCB Board</option>
-                                <option value="cnc">CNC Metal Block</option>
-                                <option value="bottle">Bottle Container</option>
-                                <option value="grid">Calibration Grid</option>
+                                <option value="pcb" data-i18n="sim3dWpPcb">PCB Board</option>
+                                <option value="cnc" data-i18n="sim3dWpCnc">CNC Metal Block</option>
+                                <option value="bottle" data-i18n="sim3dWpBottle">Bottle Container</option>
+                                <option value="grid" data-i18n="sim3dWpGrid">Calibration Grid</option>
                             </select>
                         </div>
 
                         <div class="control-row-3d">
-                            <label><i data-lucide="image"></i> <span>3D Environment Theme</span></label>
+                            <label><i data-lucide="image"></i> <span data-i18n="sim3dTheme">3D Environment Theme</span></label>
                             <select id="select-3d-bg-theme" class="calc-input">
-                                <option value="studio-bright">Neutral Studio</option>
-                                <option value="clean-white">Clean White</option>
-                                <option value="dark-cyber">Dark Cyber</option>
+                                <option value="studio-bright" data-i18n="sim3dThemeNeutral">Neutral Studio</option>
+                                <option value="clean-white" data-i18n="sim3dThemeWhite">Clean White</option>
+                                <option value="dark-cyber" data-i18n="sim3dThemeCyber">Dark Cyber</option>
                             </select>
                         </div>
 
                         <div class="control-row-3d">
                             <div
                                 style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
-                                <label style="margin-bottom: 0;"><i data-lucide="sun-medium"></i> <span>Studio Illumination</span></label>
+                                <label style="margin-bottom: 0;"><i data-lucide="sun-medium"></i> <span data-i18n="sim3dStudioIllum">Studio Illumination</span></label>
                                 <strong id="lbl-3d-brightness-val"
                                     style="color: #0284c7; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; font-size: 0.8rem;">65%</strong>
                             </div>
@@ -1360,15 +1430,15 @@
                         <div class="control-row-3d-checkboxes">
                             <label class="checkbox-label-3d">
                                 <input type="checkbox" id="chk-3d-show-fov" checked>
-                                <span>Optical Ray Cone & FOV Plane</span>
+                                <span data-i18n="sim3dShowCone">Optical Ray Cone & FOV Plane</span>
                             </label>
                             <label class="checkbox-label-3d">
                                 <input type="checkbox" id="chk-3d-show-dims" checked>
-                                <span>Bounding Rulers (WD, FOV, Ext)</span>
+                                <span data-i18n="sim3dShowRulers">Bounding Rulers (WD, FOV, Ext)</span>
                             </label>
                             <label class="checkbox-label-3d">
                                 <input type="checkbox" id="chk-3d-show-gizmo" checked>
-                                <span>3D Navigation Gizmo (RGB)</span>
+                                <span data-i18n="sim3dShowGizmo">3D Navigation Gizmo (RGB)</span>
                             </label>
                         </div>
                     </div>
@@ -1377,21 +1447,21 @@
                     <div class="card-3d-section" id="dim-annotation-card">
                         <div
                             style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-                            <h3 style="margin: 0;"><i data-lucide="ruler"></i> <span>WD & LWD Measurement Annotations</span></h3>
+                            <h3 style="margin: 0;"><i data-lucide="ruler"></i> <span data-i18n="sim3dAnnTitle">WD & LWD Measurement Annotations</span></h3>
                             <label class="checkbox-label-3d" style="margin: 0; flex-shrink: 0;">
                                 <input type="checkbox" id="chk-3d-show-wd-lwd" checked>
-                                <span style="font-size: 0.72rem;">Show</span>
+                                <span style="font-size: 0.72rem;" data-i18n="sim3dShow">Show</span>
                             </label>
                         </div>
                         <div id="dim-annotation-body">
                             <div
                                 style="font-size: 0.72rem; color: var(--text-secondary); margin-bottom: 0.65rem; line-height: 1.5;">
-                                <span style="color: #f97316; font-weight: 600;">B – Working Distance (WD):</span> <span>Lens face to workpiece</span><br>
-                                <span style="color: #22d3ee; font-weight: 600;">A – Light Working Distance (LWD):</span> <span>Light face to workpiece</span>
+                                <span style="color: #f97316; font-weight: 600;" data-i18n="sim3dWdLbl">B – Working Distance (WD):</span> <span data-i18n="sim3dWdDesc">Lens face to workpiece</span><br>
+                                <span style="color: #22d3ee; font-weight: 600;" data-i18n="sim3dLwdLbl">A – Light Working Distance (LWD):</span> <span data-i18n="sim3dLwdDesc">Light face to workpiece</span>
                             </div>
                             <div class="calc-row" style="margin-bottom: 0.55rem;">
                                 <label
-                                    style="font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.2rem; display: block;">B – Working Distance (WD - mm)</label>
+                                    style="font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.2rem; display: block;" data-i18n="sim3dWdInput">B – Working Distance (WD - mm)</label>
                                 <div style="display: flex; gap: 0.4rem; align-items: center;">
                                     <input type="number" id="inp-dim-wd" class="calc-input"
                                         style="flex: 1; padding: 0.3rem 0.5rem; font-size: 0.8rem; border-color: #f97316; color: #f97316;"
@@ -1401,7 +1471,7 @@
                             </div>
                             <div class="calc-row" style="margin-bottom: 0.55rem;">
                                 <label
-                                    style="font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.2rem; display: block;">A – Light WD (LWD - mm)</label>
+                                    style="font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.2rem; display: block;" data-i18n="sim3dLwdInput">A – Light WD (LWD - mm)</label>
                                 <div style="display: flex; gap: 0.4rem; align-items: center;">
                                     <input type="number" id="inp-dim-lwd" class="calc-input"
                                         style="flex: 1; padding: 0.3rem 0.5rem; font-size: 0.8rem; border-color: #22d3ee; color: #22d3ee;"
@@ -1411,23 +1481,23 @@
                             </div>
                             <button id="btn-apply-dim-annotation" class="calc-btn"
                                 style="width: 100%; background: linear-gradient(135deg, #f97316, #22d3ee); font-size: 0.78rem; padding: 0.4rem;">
-                                <i data-lucide="ruler"></i> <span>Update Measurement Labels</span>
+                                <i data-lucide="ruler"></i> <span data-i18n="sim3dUpdateLabels">Update Measurement Labels</span>
                             </button>
                         </div>
                     </div>
 
                     <!-- Interactive 3D Transform Controls -->
                     <div class="card-3d-section">
-                        <h3><i data-lucide="move"></i> <span>3D Target Transform & Gizmo</span></h3>
+                        <h3><i data-lucide="move"></i> <span data-i18n="sim3dTransformTitle">3D Target Transform & Gizmo</span></h3>
 
                         <!-- Transform Target Selector -->
                         <div class="control-row-3d" style="margin-bottom: 0.75rem;">
-                            <label><i data-lucide="target"></i> <span>Transform Target</span></label>
+                            <label><i data-lucide="target"></i> <span data-i18n="sim3dTransformTarget">Transform Target</span></label>
                             <select id="select-3d-target-obj" class="calc-input">
-                                <option value="workpiece">Workpiece / Product Specimen</option>
-                                <option value="light">Lighting Assembly</option>
-                                <option value="light2" hidden disabled>Light 2 – Lower</option>
-                                <option value="camera">Camera & Lens Assembly</option>
+                                <option value="workpiece" data-i18n="sim3dTargetWorkpiece">Workpiece / Product Specimen</option>
+                                <option value="light" data-i18n="sim3dTargetLight1">Lighting Assembly</option>
+                                <option value="light2" hidden disabled data-i18n="sim3dTargetLight2">Light 2 – Lower</option>
+                                <option value="camera" data-i18n="sim3dTargetCamera">Camera & Lens Assembly</option>
                             </select>
                         </div>
 
@@ -1435,22 +1505,22 @@
                         <div class="transform-mode-buttons" style="display: flex; gap: 0.35rem; margin-bottom: 1rem;">
                             <button id="btn-transform-translate" class="preset-btn active"
                                 style="flex: 1; padding: 8px 0; font-size: 0.9rem; justify-content: center;"
-                                title="Translate (Di chuyển)"><i data-lucide="move"></i></button>
+                                title="Translate (Di chuyển)" data-i18n-title="ttGizmoTranslate"><i data-lucide="move"></i></button>
                             <button id="btn-transform-rotate" class="preset-btn"
                                 style="flex: 1; padding: 8px 0; font-size: 0.9rem; justify-content: center;"
-                                title="Rotate (Xoay)"><i data-lucide="rotate-cw"></i></button>
+                                title="Rotate (Xoay)" data-i18n-title="ttGizmoRotate"><i data-lucide="rotate-cw"></i></button>
                             <button id="btn-transform-scale" class="preset-btn"
                                 style="flex: 1; padding: 8px 0; font-size: 0.9rem; justify-content: center;"
-                                title="Scale / Size (Tỉ lệ)"><i data-lucide="maximize-2"></i></button>
+                                title="Scale / Size (Tỉ lệ)" data-i18n-title="ttGizmoScale"><i data-lucide="maximize-2"></i></button>
                             <button id="btn-toggle-gizmo" class="preset-btn"
                                 style="flex: 1; padding: 8px 0; font-size: 0.9rem; justify-content: center; background: #0284c7; color: white;"
-                                title="Toggle RGB Navigation Gizmo"><i data-lucide="eye-off"></i></button>
+                                title="Toggle RGB Navigation Gizmo" data-i18n-title="ttGizmoToggle"><i data-lucide="eye-off"></i></button>
                         </div>
 
                         <div class="slider-row-3d" style="margin-bottom: 0.65rem;">
                             <div
                                 style="display: flex; justify-content: space-between; font-size: 0.775rem; color: var(--text-secondary); margin-bottom: 0.25rem;">
-                                <span>Target Scale (Size):</span>
+                                <span data-i18n="sim3dScale">Target Scale (Size):</span>
                                 <strong id="lbl-light-scale"
                                     style="color: var(--accent); font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums;">100%</strong>
                             </div>
@@ -1461,7 +1531,7 @@
                         <div class="slider-row-3d" style="margin-bottom: 0.65rem;">
                             <div
                                 style="display: flex; justify-content: space-between; font-size: 0.775rem; color: var(--text-secondary); margin-bottom: 0.25rem;">
-                                <span>Vertical Offset (Y):</span>
+                                <span data-i18n="sim3dOffsetY">Vertical Offset (Y):</span>
                                 <strong id="lbl-light-y"
                                     style="color: var(--accent); font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums;">0 mm</strong>
                             </div>
@@ -1472,7 +1542,7 @@
                         <div class="slider-row-3d" style="margin-bottom: 0.65rem;">
                             <div
                                 style="display: flex; justify-content: space-between; font-size: 0.775rem; color: var(--text-secondary); margin-bottom: 0.25rem;">
-                                <span>Horizontal Offset (X):</span>
+                                <span data-i18n="sim3dOffsetX">Horizontal Offset (X):</span>
                                 <strong id="lbl-light-x"
                                     style="color: var(--accent); font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums;">0 mm</strong>
                             </div>
@@ -1483,7 +1553,7 @@
                         <div class="slider-row-3d" style="margin-bottom: 0.65rem;">
                             <div
                                 style="display: flex; justify-content: space-between; font-size: 0.775rem; color: var(--text-secondary); margin-bottom: 0.25rem;">
-                                <span>Depth Offset (Z):</span>
+                                <span data-i18n="sim3dOffsetZ">Depth Offset (Z):</span>
                                 <strong id="lbl-light-z"
                                     style="color: var(--accent); font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums;">0 mm</strong>
                             </div>
@@ -1494,7 +1564,7 @@
                         <div class="slider-row-3d">
                             <div
                                 style="display: flex; justify-content: space-between; font-size: 0.775rem; color: var(--text-secondary); margin-bottom: 0.25rem;">
-                                <span>Y-Axis Rotation:</span>
+                                <span data-i18n="sim3dRotY">Y-Axis Rotation:</span>
                                 <strong id="lbl-light-rot"
                                     style="color: var(--accent); font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums;">0°</strong>
                             </div>
@@ -1520,11 +1590,11 @@
                         <i data-lucide="image"></i>
                     </div>
                     <div>
-                        <h2 style="color: #ffffff; font-size: 1.15rem;">DOWNLOADED CONCEPT IMAGE PREVIEW</h2>
-                        <p style="color: #94a3b8; font-size: 0.8rem; margin: 0;">Displays exported 3D concept image with full WD & LWD annotations</p>
+                        <h2 style="color: #ffffff; font-size: 1.15rem;" data-i18n="previewTitle">DOWNLOADED CONCEPT IMAGE PREVIEW</h2>
+                        <p style="color: #94a3b8; font-size: 0.8rem; margin: 0;" data-i18n="previewSubtitle">Displays exported 3D concept image with full WD & LWD annotations</p>
                     </div>
                 </div>
-                <button class="modal-close" id="close-downloaded-image-btn" title="Close" style="color: #94a3b8;">
+                <button class="modal-close" id="close-downloaded-image-btn" title="Close" data-i18n-title="commonClose" style="color: #94a3b8;">
                     <i data-lucide="x"></i>
                 </button>
             </div>
@@ -1543,25 +1613,25 @@
                     style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.75rem; width: 100%;">
                     <div
                         style="background: rgba(249, 115, 22, 0.12); border: 1px solid #f97316; border-radius: 8px; padding: 0.6rem 0.8rem; text-align: center;">
-                        <span style="font-size: 0.72rem; color: #fdba74; display: block; margin-bottom: 2px;">B – Working Distance (WD)</span>
+                        <span style="font-size: 0.72rem; color: #fdba74; display: block; margin-bottom: 2px;" data-i18n="previewWd">B – Working Distance (WD)</span>
                         <strong id="downloaded-img-wd"
                             style="font-size: 1rem; color: #f97316; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums;">150 mm</strong>
                     </div>
                     <div
                         style="background: rgba(34, 211, 238, 0.12); border: 1px solid #22d3ee; border-radius: 8px; padding: 0.6rem 0.8rem; text-align: center;">
-                        <span style="font-size: 0.72rem; color: #a5f3fc; display: block; margin-bottom: 2px;">A – Light Working Distance (LWD)</span>
+                        <span style="font-size: 0.72rem; color: #a5f3fc; display: block; margin-bottom: 2px;" data-i18n="previewLwd">A – Light Working Distance (LWD)</span>
                         <strong id="downloaded-img-lwd"
                             style="font-size: 1rem; color: #22d3ee; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums;">30 mm</strong>
                     </div>
                     <div
                         style="background: rgba(14, 165, 233, 0.12); border: 1px solid #0ea5e9; border-radius: 8px; padding: 0.6rem 0.8rem; text-align: center;">
-                        <span style="font-size: 0.72rem; color: #7dd3fc; display: block; margin-bottom: 2px;">Field of View (FOV)</span>
+                        <span style="font-size: 0.72rem; color: #7dd3fc; display: block; margin-bottom: 2px;" data-i18n="previewFov">Field of View (FOV)</span>
                         <strong id="downloaded-img-fov"
                             style="font-size: 0.95rem; color: #38bdf8; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums;">80 × 60 mm</strong>
                     </div>
                     <div
                         style="background: rgba(168, 85, 247, 0.12); border: 1px solid #a855f7; border-radius: 8px; padding: 0.6rem 0.8rem; text-align: center;">
-                        <span style="font-size: 0.72rem; color: #e9d5ff; display: block; margin-bottom: 2px;">Accuracy</span>
+                        <span style="font-size: 0.72rem; color: #e9d5ff; display: block; margin-bottom: 2px;" data-i18n="previewAcc">Accuracy</span>
                         <strong id="downloaded-img-acc"
                             style="font-size: 0.95rem; color: #c084fc; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums;">0.0250 mm/px</strong>
                     </div>
@@ -1571,14 +1641,14 @@
                 <div style="display: flex; justify-content: flex-end; gap: 0.75rem; width: 100%; margin-top: 0.25rem;">
                     <a id="downloaded-img-re-download" href="#" download class="calc-btn"
                         style="background: linear-gradient(135deg, #f97316, #22d3ee); color: white; display: flex; align-items: center; gap: 0.5rem; text-decoration: none; padding: 0.5rem 1.25rem; font-size: 0.85rem;">
-                        <i data-lucide="download"></i> <span>Re-download (PNG)</span>
+                        <i data-lucide="download"></i> <span data-i18n="previewRedownload">Re-download (PNG)</span>
                     </a>
                     <button id="downloaded-img-open-tab" class="calc-btn calc-btn-alt"
                         style="display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1.25rem; font-size: 0.85rem;">
-                        <i data-lucide="external-link"></i> <span>Open in New Tab</span>
+                        <i data-lucide="external-link"></i> <span data-i18n="previewOpenTab">Open in New Tab</span>
                     </button>
                     <button id="close-downloaded-image-btn-footer" class="preset-btn"
-                        style="padding: 0.5rem 1.25rem; font-size: 0.85rem; background: #334155; color: white;">Close</button>
+                        style="padding: 0.5rem 1.25rem; font-size: 0.85rem; background: #334155; color: white;" data-i18n="commonClose">Close</button>
                 </div>
             </div>
         </div>
@@ -1589,7 +1659,7 @@
         <div class="crud-modal-card glass-panel">
             <div class="crud-modal-header">
                 <h2 id="crud-modal-title"><i data-lucide="plus-circle"></i> <span>Add Product</span></h2>
-                <button type="button" class="modal-close" id="close-crud-modal-btn" title="Close">
+                <button type="button" class="modal-close" id="close-crud-modal-btn" title="Close" data-i18n-title="commonClose">
                     <i data-lucide="x"></i>
                 </button>
             </div>
@@ -1597,7 +1667,7 @@
                 <!-- Camera Fields -->
                 <div id="crud-fields-camera" class="crud-field-group" style="display: none;">
                     <div class="crud-form-row">
-                        <label for="crud-cam-brand">Brand / Category</label>
+                        <label for="crud-cam-brand" data-i18n="crudBrand">Brand / Category</label>
                         <select id="crud-cam-brand" class="calc-input">
                             <option value="hik">HIKROBOT</option>
                             <option value="basler">Basler</option>
@@ -1605,36 +1675,36 @@
                         </select>
                     </div>
                     <div class="crud-form-row">
-                        <label for="crud-cam-model">Camera Model *</label>
+                        <label for="crud-cam-model" data-i18n="crudCamModel">Camera Model *</label>
                         <input type="text" id="crud-cam-model" class="calc-input" placeholder="e.g., MV-CS050-10GM">
                     </div>
                     <div class="crud-form-row">
-                        <label for="crud-cam-res">Resolution (W × H) *</label>
-                        <input type="text" id="crud-cam-res" class="calc-input" placeholder="e.g., 2448 × 2048">
+                        <label for="crud-cam-res" data-i18n="crudResolution">Resolution (W × H) *</label>
+                        <input type="text" id="crud-cam-res" class="calc-input" placeholder="e.g., 2448 × 2048" data-i18n-placeholder="phEgResolution">
                     </div>
                     <div class="crud-form-row">
-                        <label for="crud-cam-sensor">Sensor Size *</label>
+                        <label for="crud-cam-sensor" data-i18n="crudSensorSize">Sensor Size *</label>
                         <input type="text" id="crud-cam-sensor" class="calc-input" placeholder='e.g., 2/3", 1/1.8", 1.1"'>
                     </div>
                     <div class="crud-form-row">
-                        <label for="crud-cam-dims">Dimensions W × H (mm) <span style="opacity:0.7;font-weight:400;">(optional)</span></label>
-                        <input type="text" id="crud-cam-dims" class="calc-input" placeholder="e.g., 8.80 × 6.60 (auto if blank)">
+                        <label for="crud-cam-dims" data-i18n="crudDims">Dimensions W × H (mm) <span style="opacity:0.7;font-weight:400;" data-i18n="crudOptional">(optional)</span></label>
+                        <input type="text" id="crud-cam-dims" class="calc-input" placeholder="e.g., 8.80 × 6.60 (auto if blank)" data-i18n-placeholder="phEgDims">
                     </div>
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem;">
                         <div class="crud-form-row">
-                            <label for="crud-cam-pixel">Pixel Size (µm) <span style="opacity:0.7;font-weight:400;">(opt)</span></label>
-                            <input type="text" id="crud-cam-pixel" class="calc-input" placeholder="e.g., 3.45">
+                            <label for="crud-cam-pixel" data-i18n="crudPixelSize">Pixel Size (µm) <span style="opacity:0.7;font-weight:400;" data-i18n="crudOpt">(opt)</span></label>
+                            <input type="text" id="crud-cam-pixel" class="calc-input" placeholder="e.g., 3.45" data-i18n-placeholder="phEg345">
                         </div>
                         <div class="crud-form-row">
-                            <label for="crud-cam-fps">FPS / Shutter <span style="opacity:0.7;font-weight:400;">(opt)</span></label>
-                            <input type="text" id="crud-cam-fps" class="calc-input" placeholder="e.g., 24 fps · Global">
+                            <label for="crud-cam-fps" data-i18n="crudFpsShutter">FPS / Shutter <span style="opacity:0.7;font-weight:400;" data-i18n="crudOpt">(opt)</span></label>
+                            <input type="text" id="crud-cam-fps" class="calc-input" placeholder="e.g., 24 fps · Global" data-i18n-placeholder="phEgFps">
                         </div>
                         <div class="crud-form-row">
-                            <label for="crud-cam-interface">Interface <span style="opacity:0.7;font-weight:400;">(opt)</span></label>
+                            <label for="crud-cam-interface" data-i18n="crudInterface">Interface <span style="opacity:0.7;font-weight:400;" data-i18n="crudOpt">(opt)</span></label>
                             <input type="text" id="crud-cam-interface" class="calc-input" placeholder="GigE / 10GigE / USB3">
                         </div>
                         <div class="crud-form-row">
-                            <label for="crud-cam-mount">Mount <span style="opacity:0.7;font-weight:400;">(opt)</span></label>
+                            <label for="crud-cam-mount" data-i18n="crudMount">Mount <span style="opacity:0.7;font-weight:400;" data-i18n="crudOpt">(opt)</span></label>
                             <input type="text" id="crud-cam-mount" class="calc-input" placeholder="C-Mount / F-Mount">
                         </div>
                     </div>
@@ -1643,15 +1713,15 @@
                 <!-- FA Lens Fields -->
                 <div id="crud-fields-fa" class="crud-field-group" style="display: none;">
                     <div class="crud-form-row">
-                        <label for="crud-fa-model">FA Lens Model *</label>
+                        <label for="crud-fa-model" data-i18n="crudFaLensModel">FA Lens Model *</label>
                         <input type="text" id="crud-fa-model" class="calc-input" placeholder="e.g., MVL-HF1628M-6MPE">
                     </div>
                     <div class="crud-form-row">
-                        <label for="crud-fa-focal">Focal Length *</label>
-                        <input type="text" id="crud-fa-focal" class="calc-input" placeholder="e.g., 16 mm">
+                        <label for="crud-fa-focal" data-i18n="crudFocalLength">Focal Length *</label>
+                        <input type="text" id="crud-fa-focal" class="calc-input" placeholder="e.g., 16 mm" data-i18n-placeholder="phEg16mm">
                     </div>
                     <div class="crud-form-row">
-                        <label for="crud-fa-image">Max Sensor Format / Image Circle *</label>
+                        <label for="crud-fa-image" data-i18n="crudMaxSensor">Max Sensor Format / Image Circle *</label>
                         <input type="text" id="crud-fa-image" class="calc-input" placeholder='e.g., Ø11 mm (2/3")'>
                     </div>
                 </div>
@@ -1659,29 +1729,53 @@
                 <!-- Telecentric Lens Fields -->
                 <div id="crud-fields-tele" class="crud-field-group" style="display: none;">
                     <div class="crud-form-row">
-                        <label for="crud-tele-model">Telecentric Lens Model *</label>
+                        <label for="crud-tele-model" data-i18n="crudTeleLensModel">Telecentric Lens Model *</label>
                         <input type="text" id="crud-tele-model" class="calc-input" placeholder="e.g., TEC-M10110MPC">
                     </div>
                     <div class="crud-form-row">
-                        <label for="crud-tele-sensor">Sensor Size *</label>
+                        <label for="crud-tele-sensor" data-i18n="crudSensorSize">Sensor Size *</label>
                         <input type="text" id="crud-tele-sensor" class="calc-input" placeholder='e.g., 2/3", 1", 1.1"'>
                     </div>
                     <div class="crud-form-row">
-                        <label for="crud-tele-wd">Working Distance (WD) *</label>
-                        <input type="text" id="crud-tele-wd" class="calc-input" placeholder="e.g., 110 mm">
+                        <label for="crud-tele-wd" data-i18n="crudTeleWd">Working Distance (WD) *</label>
+                        <input type="text" id="crud-tele-wd" class="calc-input" placeholder="e.g., 110 mm" data-i18n-placeholder="phEg110mm">
                     </div>
                     <div class="crud-form-row">
-                        <label for="crud-tele-mag">Magnification (β) <span style="opacity:0.7;font-weight:400;">(optional)</span></label>
-                        <input type="text" id="crud-tele-mag" class="calc-input" placeholder="e.g., 1.0">
+                        <label for="crud-tele-mag" data-i18n="crudMagnification">Magnification (β) <span style="opacity:0.7;font-weight:400;" data-i18n="crudOptional">(optional)</span></label>
+                        <input type="text" id="crud-tele-mag" class="calc-input" placeholder="e.g., 1.0" data-i18n-placeholder="phEg10">
+                    </div>
+                </div>
+
+                <div class="crud-form-row crud-image-row">
+                    <label data-i18n="crudProductImage">Hình ảnh sản phẩm <span style="opacity:0.7;font-weight:400;" data-i18n="crudOptional">(tùy chọn)</span></label>
+                    <div class="crud-image-control">
+                        <span class="crud-image-preview is--empty" id="crud-product-image-preview">
+                            <img id="crud-product-image-img" alt="">
+                            <i data-lucide="image" class="crud-image-ph"></i>
+                        </span>
+                        <div class="crud-image-side">
+                            <div class="crud-image-btns">
+                                <input type="file" id="crud-product-image-file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+                                <button type="button" class="action-btn" id="crud-product-image-pick">
+                                    <i data-lucide="upload"></i> <span data-i18n="crudUploadImage">Tải ảnh lên</span>
+                                </button>
+                                <button type="button" class="action-btn" id="crud-product-image-clear">
+                                    <i data-lucide="x"></i> <span data-i18n="crudRemoveImage">Xóa ảnh</span>
+                                </button>
+                            </div>
+                            <input type="text" id="crud-product-image-path" class="calc-input"
+                                   placeholder="images/camera/ten-file.jpg hoặc https://..." data-i18n-placeholder="phImagePath">
+                            <p class="crud-image-hint" id="crud-product-image-hint"></p>
+                        </div>
                     </div>
                 </div>
 
                 <div id="crud-error-msg" class="crud-error-msg" style="display: none;"></div>
 
                 <div class="crud-modal-actions">
-                    <button type="button" class="action-btn" id="cancel-crud-modal-btn">Cancel</button>
+                    <button type="button" class="action-btn" id="cancel-crud-modal-btn" data-i18n="crudCancel">Cancel</button>
                     <button type="submit" class="calc-btn" id="save-crud-btn">
-                        <i data-lucide="save"></i> <span>Save</span>
+                        <i data-lucide="save"></i> <span data-i18n="crudSave">Save</span>
                     </button>
                 </div>
             </form>
@@ -1693,12 +1787,12 @@
         <div class="cmdk-dialog">
             <div class="cmdk-input-wrap">
                 <i data-lucide="search"></i>
-                <input type="text" id="cmdk-input" class="cmdk-input" placeholder="Gõ tên Camera, Lens hoặc tên trang để nhảy nhanh..." autocomplete="off">
+                <input type="text" id="cmdk-input" class="cmdk-input" placeholder="Gõ tên Camera, Lens hoặc tên trang để nhảy nhanh..." data-i18n-placeholder="phCmdPalette" autocomplete="off">
                 <kbd class="cmdk-kbd">ESC</kbd>
             </div>
             <div id="cmdk-list" class="cmdk-list"></div>
             <div class="cmdk-footer">
-                <span>↑↓ Di chuyển · Enter Mở</span>
+                <span data-i18n="cmdHintNav">↑↓ Di chuyển · Enter Mở</span>
                 <span>VISION SYSTEM Quick Jump</span>
             </div>
         </div>

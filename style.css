@@ -684,36 +684,56 @@ body:not([data-theme="light"]) .logo-subtitle,
     margin-bottom: 2rem;
 }
 
-/* Sticky header for Camera & Lens catalog tabs */
-#tab-cameras .page-header,
-#tab-lenses .page-header {
+/* Remove top padding on catalog tabs so the sticky header sits flush at y=0 with zero gap above it */
+.tab-content-area:has(#tab-cameras.active),
+.tab-content-area:has(#tab-lenses.active) {
+    padding-top: 0;
+}
+
+/* Unified sticky header + toolbar for Camera & Lens catalog tabs */
+#tab-cameras .catalog-sticky-header,
+#tab-lenses .catalog-sticky-header {
     position: sticky;
-    top: -2rem;
+    top: 0;
     z-index: 20;
     background: var(--bg-dark);
-    margin-left: -2rem;
-    margin-right: -2rem;
-    padding: 1.5rem 2rem 1rem;
+    margin: 0 -2rem;
+    padding: 1.5rem 2rem 0;
+    border-bottom: 1px solid var(--glass-border);
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+#tab-cameras .catalog-sticky-header.is-scrolled,
+#tab-lenses .catalog-sticky-header.is-scrolled {
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.24);
+}
+
+[data-theme="light"] #tab-cameras .catalog-sticky-header.is-scrolled,
+[data-theme="light"] #tab-lenses .catalog-sticky-header.is-scrolled {
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+}
+
+#tab-cameras .catalog-sticky-header .page-header,
+#tab-lenses .catalog-sticky-header .page-header {
+    position: static;
+    margin: 0;
+    padding: 0 0 0.875rem;
+    background: transparent;
     border-bottom: 1px solid var(--glass-border);
 }
 
-#tab-cameras .inner-tabs,
-#tab-lenses .inner-tabs {
-    position: sticky;
-    top: 62px;
-    /* fallback; JS overrides with exact measured page-header height */
-    z-index: 19;
-    background: var(--bg-dark);
-    margin-left: -2rem;
-    margin-right: -2rem;
-    padding: 0.75rem 2rem;
-    border-bottom: 1px solid var(--glass-border);
-    margin-bottom: 0;
+#tab-cameras .catalog-sticky-header .catalog-toolbar-row,
+#tab-lenses .catalog-sticky-header .catalog-toolbar-row {
+    position: static;
+    margin: 0;
+    padding: 0.75rem 0;
+    background: transparent;
+    border-bottom: none;
     width: auto;
     border-radius: 0;
 }
 
-/* Add top margin to content so it doesn't hide under sticky inner-tabs */
+/* Clean breathing space between sticky header and table */
 #tab-cameras .table-container,
 #tab-lenses .lens-category-content {
     margin-top: 1.25rem;
@@ -723,15 +743,13 @@ body:not([data-theme="light"]) .logo-subtitle,
     margin-top: 0;
 }
 
-/* Sticky thead: table column headers stay fixed below the sticky filter bar */
+/* Sticky thead: docks seamlessly beneath the unified sticky header with 1px tuck to prevent subpixel gaps */
 #tab-cameras .data-table thead th,
 #tab-lenses .data-table thead th {
     position: sticky;
-    top: 115px;
-    /* fallback; JS overrides with exact combined header+tabs height */
+    top: calc(var(--catalog-sticky-height, 140px) - 1px);
     z-index: 18;
     background: #0f172a;
-    backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--glass-border);
 }
 
@@ -739,6 +757,12 @@ body:not([data-theme="light"]) .logo-subtitle,
 [data-theme="light"] #tab-lenses .data-table thead th {
     background: #f1f5f9;
     color: #475569;
+}
+
+[data-theme="light"].theme-warm #tab-cameras .data-table thead th,
+[data-theme="light"].theme-warm #tab-lenses .data-table thead th {
+    background: #ece3d1;
+    color: #5c4b37;
 }
 
 /* overflow:clip keeps border-radius but does NOT create a scroll context,
@@ -869,6 +893,102 @@ body:not([data-theme="light"]) .logo-subtitle,
     font-weight: 600;
 }
 
+/* FA / Telecentric calculator: one panel, a segmented control choosing which
+   lens family is on screen. The control is the panel's heading - it names the
+   family itself - so it is sized and weighted to read as one. */
+.calc-lens-header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1.6rem;
+    padding-bottom: 1.1rem;
+    border-bottom: 1px solid var(--glass-border);
+}
+
+.calc-lens-switch {
+    --seg-bg: rgba(255, 255, 255, 0.05);
+    --seg-hover: rgba(255, 255, 255, 0.09);
+    display: inline-flex;
+    gap: 0.3rem;
+    padding: 0.3rem;
+    border: 1px solid var(--glass-border);
+    border-radius: 14px;
+    background: var(--seg-bg);
+}
+
+[data-theme="light"] .calc-lens-switch {
+    --seg-bg: #F1F5F9;
+    --seg-hover: #E2E8F0;
+}
+
+[data-theme="light"].theme-warm .calc-lens-switch {
+    --seg-bg: rgba(120, 86, 40, 0.07);
+    --seg-hover: rgba(120, 86, 40, 0.13);
+}
+
+/* Overrides the generic .inner-tab-btn look this button also carries, which is
+   what binds it to the app's existing tab handler. */
+.calc-lens-switch .calc-lens-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.7rem 1.5rem;
+    border: none;
+    border-radius: 11px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.calc-lens-switch .calc-lens-tab i,
+.calc-lens-switch .calc-lens-tab svg {
+    width: 18px;
+    height: 18px;
+}
+
+.calc-lens-switch .calc-lens-tab:hover:not(.active) {
+    background: var(--seg-hover);
+    color: var(--text-primary);
+}
+
+.calc-lens-switch .calc-lens-tab:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+
+/* The active segment wears the colour of the half of the page it opens, filled
+   solid so it reads as the panel's heading rather than as a quiet toggle. */
+.calc-lens-switch .calc-lens-tab.active {
+    color: var(--bg-dark);
+    background: var(--accent);
+    box-shadow: 0 2px 10px -2px var(--accent-glow), 0 1px 2px rgba(0, 0, 0, 0.16);
+}
+
+.calc-lens-switch .calc-lens-tab[data-calc-lens="tele"].active {
+    color: #ffffff;
+    background: var(--purple);
+    box-shadow: 0 2px 10px -2px rgba(139, 92, 246, 0.6), 0 1px 2px rgba(0, 0, 0, 0.16);
+}
+
+@media (max-width: 720px) {
+    .calc-lens-switch {
+        width: 100%;
+    }
+
+    .calc-lens-switch .calc-lens-tab {
+        flex: 1;
+        justify-content: center;
+        padding: 0.65rem 0.5rem;
+        font-size: 0.88rem;
+    }
+}
+
 /* Table Styles */
 .table-container {
     border-radius: 16px;
@@ -900,10 +1020,21 @@ body:not([data-theme="light"]) .logo-subtitle,
 
 .data-table th,
 .data-table td {
-    padding: 0.75rem 0.95rem;
+    padding: 0.62rem 0.5rem;
     text-align: left;
     border-bottom: 1px solid var(--glass-border);
     white-space: nowrap;
+}
+
+/* Keep a little breathing room at the table's outer edges only */
+.data-table th:first-child,
+.data-table td:first-child {
+    padding-left: 0.9rem;
+}
+
+.data-table th:last-child,
+.data-table td:last-child {
+    padding-right: 0.9rem;
 }
 
 .data-table th {
@@ -981,6 +1112,307 @@ body:not([data-theme="light"]) .logo-subtitle,
     border-color: #DBEAFE;
 }
 
+/* Telecentric catalog: manufacturer badge */
+.brand-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.18rem 0.55rem;
+    background: rgba(100, 116, 139, 0.14);
+    color: var(--text-primary);
+    border: 1px solid rgba(100, 116, 139, 0.24);
+    border-radius: 6px;
+    font-size: 0.76rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+}
+
+[data-theme="light"] .brand-badge {
+    background: #F1F5F9;
+    color: #334155;
+    border-color: #E2E8F0;
+}
+
+/* Camera catalog: colour-mode badge (Mono / Color / NIR variants of one model) */
+.color-badge {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 0.4rem;
+    padding: 0.08rem 0.42rem;
+    border-radius: 5px;
+    border: 1px solid transparent;
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    vertical-align: middle;
+}
+
+.color-badge--mono {
+    background: rgba(148, 163, 184, 0.18);
+    color: var(--text-secondary);
+    border-color: rgba(148, 163, 184, 0.3);
+}
+
+.color-badge--color {
+    background: rgba(59, 130, 246, 0.16);
+    color: #3B82F6;
+    border-color: rgba(59, 130, 246, 0.3);
+}
+
+.color-badge--nir {
+    background: rgba(139, 92, 246, 0.16);
+    color: #8B5CF6;
+    border-color: rgba(139, 92, 246, 0.3);
+}
+
+[data-theme="light"] .color-badge--mono { background: #F1F5F9; color: #475569; border-color: #E2E8F0; }
+[data-theme="light"] .color-badge--color { background: #EFF6FF; color: #1D4ED8; border-color: #DBEAFE; }
+[data-theme="light"] .color-badge--nir   { background: #F5F3FF; color: #6D28D9; border-color: #DDD6FE; }
+
+/* Telecentric catalog: spectrum warning badge (SWIR lenses need an InGaAs camera) */
+.spectrum-badge {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 0.4rem;
+    padding: 0.08rem 0.4rem;
+    background: rgba(245, 158, 11, 0.16);
+    color: #F59E0B;
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    border-radius: 5px;
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    cursor: help;
+    vertical-align: middle;
+}
+
+[data-theme="light"] .spectrum-badge {
+    background: #FFFBEB;
+    color: #B45309;
+    border-color: #FDE68A;
+}
+
+/* Telecentric catalog: magnification (beta) badge */
+.mag-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.18rem 0.5rem;
+    background: rgba(16, 185, 129, 0.12);
+    color: #10B981;
+    border: 1px solid rgba(16, 185, 129, 0.24);
+    border-radius: 6px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+[data-theme="light"] .mag-badge {
+    background: #ECFDF5;
+    color: #047857;
+    border-color: #D1FAE5;
+}
+
+/* Telecentric catalog: product thumbnail */
+.lens-thumb {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    padding: 3px;
+    background: #FFFFFF;
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    overflow: hidden;
+    cursor: zoom-in;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.lens-thumb:hover {
+    transform: scale(1.06);
+    border-color: var(--accent);
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.22);
+}
+
+.lens-thumb-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+/* Fallback glyph shows only when there is no image (legacy Computar rows) */
+.lens-thumb-fallback {
+    display: none;
+    width: 20px;
+    height: 20px;
+    color: var(--text-secondary);
+    opacity: 0.55;
+}
+
+.lens-thumb.is--empty {
+    background: rgba(148, 163, 184, 0.08);
+    cursor: default;
+}
+
+.lens-thumb.is--empty:hover {
+    transform: none;
+    box-shadow: none;
+    border-color: var(--glass-border);
+}
+
+.lens-thumb.is--empty .lens-thumb-fallback {
+    display: block;
+}
+
+/* Compact thumbnail variant (camera catalog) */
+.lens-thumb--sm {
+    width: 40px;
+    height: 40px;
+    padding: 2px;
+    border-radius: 6px;
+}
+
+/* Camera catalog: shutter type badge */
+.shutter-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.14rem 0.45rem;
+    border-radius: 5px;
+    border: 1px solid transparent;
+    font-size: 0.72rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.shutter-badge--global {
+    background: rgba(16, 185, 129, 0.14);
+    color: #10B981;
+    border-color: rgba(16, 185, 129, 0.26);
+}
+
+.shutter-badge--rolling {
+    background: rgba(245, 158, 11, 0.14);
+    color: #F59E0B;
+    border-color: rgba(245, 158, 11, 0.26);
+}
+
+[data-theme="light"] .shutter-badge--global  { background: #ECFDF5; color: #047857; border-color: #D1FAE5; }
+[data-theme="light"] .shutter-badge--rolling { background: #FFFBEB; color: #B45309; border-color: #FDE68A; }
+
+/* Lens image lightbox */
+.lens-preview-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 4000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    background: rgba(8, 11, 18, 0.72);
+    backdrop-filter: blur(4px);
+}
+
+.lens-preview-overlay.active {
+    display: flex;
+}
+
+.lens-preview-box {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    max-width: 680px;
+    width: 100%;
+    padding: 1.5rem;
+    background: var(--bg-card);
+    border: 1px solid var(--glass-border);
+    border-radius: 14px;
+    box-shadow: 0 24px 60px rgba(2, 6, 23, 0.45);
+}
+
+.lens-preview-close {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.75rem;
+    width: 32px;
+    height: 32px;
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    color: var(--text-secondary);
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.lens-preview-close:hover {
+    background: rgba(148, 163, 184, 0.16);
+    color: var(--text-primary);
+}
+
+.lens-preview-figure {
+    flex: 0 0 240px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.75rem;
+    background: #FFFFFF;
+    border: 1px solid var(--glass-border);
+    border-radius: 10px;
+}
+
+.lens-preview-figure img {
+    max-width: 100%;
+    max-height: 240px;
+    object-fit: contain;
+}
+
+.lens-preview-meta {
+    flex: 1 1 240px;
+    min-width: 200px;
+}
+
+.lens-preview-title {
+    margin: 0 0 0.85rem;
+    padding-right: 2rem;
+    color: var(--text-primary);
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+
+.lens-preview-specs {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.lens-preview-spec {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px dashed var(--glass-border);
+    font-size: 0.84rem;
+}
+
+.lens-preview-spec span {
+    color: var(--text-secondary);
+}
+
+.lens-preview-spec strong {
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 560px) {
+    .lens-preview-figure {
+        flex: 1 1 100%;
+    }
+}
+
 /* Sidebar Compact Metadata Footer */
 .sidebar-meta-summary {
     display: flex;
@@ -1000,8 +1432,11 @@ body:not([data-theme="light"]) .logo-subtitle,
 .sidebar-meta-counts {
     display: flex;
     align-items: center;
-    gap: 0.65rem;
+    gap: 0.45rem;
     font-variant-numeric: tabular-nums;
+    /* "398 Cameras" is wider than "398 Camera"; without this the English
+       labels break onto a second line and the middle dot drifts. */
+    white-space: nowrap;
 }
 
 .sidebar-meta-counts strong {
@@ -1248,6 +1683,8 @@ body.can-crud .admin-only-btn {
     padding: 0 0.5rem;
 }
 
+/* Toolbar above a table: holds the page buttons so they are reachable
+   without scrolling past all 50 rows first. Collapses when there is one page. */
 .table-info {
     font-size: 0.85rem;
     color: var(--text-secondary);
@@ -1641,6 +2078,44 @@ select.calc-input option:checked {
     color: var(--text-secondary);
 }
 
+/* Cameras collapsed into one card because they are optically identical twins
+   (mono/colour pair, or the same sensor sold under two product lines). */
+.rec-variants {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.35rem;
+    margin: -0.25rem 0 0.6rem 0;
+    font-size: 0.73rem;
+    line-height: 1.3;
+    color: var(--text-secondary);
+    opacity: 0.85;
+}
+
+.rec-variants i,
+.rec-variants svg {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+    margin-top: 0.15rem;
+}
+
+.rec-warn {
+    margin: 0 0 0.6rem 0;
+    padding: 0.45rem 0.6rem;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    line-height: 1.35;
+    color: #fbbf24;
+    background: rgba(251, 191, 36, 0.1);
+    border: 1px solid rgba(251, 191, 36, 0.32);
+}
+
+[data-theme="light"] .rec-warn {
+    color: #92400e;
+    background: rgba(251, 191, 36, 0.16);
+    border-color: rgba(180, 83, 9, 0.35);
+}
+
 .rec-stats {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -1948,6 +2423,17 @@ select.calc-input option:checked {
         padding-bottom: calc(1rem + env(safe-area-inset-bottom));
     }
 
+    .tab-content-area:has(#tab-cameras.active),
+    .tab-content-area:has(#tab-lenses.active) {
+        padding-top: 0;
+    }
+
+    #tab-cameras .catalog-sticky-header,
+    #tab-lenses .catalog-sticky-header {
+        margin: 0 calc(-1rem - env(safe-area-inset-right)) 0 calc(-1rem - env(safe-area-inset-left));
+        padding: 1rem calc(1rem + env(safe-area-inset-right)) 0 calc(1rem + env(safe-area-inset-left));
+    }
+
     .page-header {
         flex-direction: column;
         align-items: stretch !important;
@@ -2167,12 +2653,20 @@ select.calc-input option:checked {
 }
 
 .light-mode-btn {
-    padding: 0.75rem 0.5rem;
+    /* Names such as "Ring Low Angle 90" wrap onto two lines; centring and a
+       min-height keep every button in the grid the same size. */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.25;
+    min-height: 46px;
+    padding: 0.6rem 0.4rem;
     background: rgba(255, 255, 255, 0.05);
     border: 1px solid var(--glass-border);
     border-radius: 8px;
     color: var(--text-secondary);
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     font-weight: 500;
     cursor: pointer;
     transition: all 0.2s ease;
@@ -2215,164 +2709,326 @@ select.calc-input option:checked {
     overflow: hidden;
 }
 
-.preview-wrapper {
-    position: relative;
-    max-width: 100%;
-    max-height: 100%;
-    border-radius: 8px;
-    overflow: hidden;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+/* ===== VISION LAB — 3D LIGHTING RIG ===== */
+
+.sample-obj-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+    margin-bottom: 0.9rem;
 }
 
-#light-sim-image {
-    display: block;
-    max-width: 100%;
-    max-height: 70vh;
-    object-fit: contain;
-}
-
-.no-image-placeholder {
+.sample-obj-btn {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 1rem;
+    gap: 0.4rem;
+    padding: 0.8rem 0.4rem;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--glass-border);
+    border-radius: 10px;
     color: var(--text-secondary);
-    opacity: 0.5;
+    font-size: 0.72rem;
+    font-weight: 500;
+    line-height: 1.2;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.18s ease;
 }
 
-.no-image-placeholder i {
-    width: 64px;
-    height: 64px;
+.sample-obj-btn i {
+    width: 20px;
+    height: 20px;
+    opacity: 0.75;
 }
 
-.upload-options {
+.sample-obj-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text-primary);
+}
+
+.sample-obj-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg-dark);
+    font-weight: 600;
+}
+
+.sample-obj-btn.active i {
+    opacity: 1;
+}
+
+.upload-area-compact {
+    padding: 0.85rem 1rem;
+    flex-direction: row;
+    gap: 0.5rem;
+}
+
+.upload-area-compact i {
+    width: 18px;
+    height: 18px;
+}
+
+.lab-mini-btn {
+    width: 100%;
+    margin-top: 0.5rem;
+    padding: 0.45rem 0.6rem;
     display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    background: transparent;
+    border: 1px solid var(--glass-border);
+    border-radius: 7px;
+    color: var(--text-secondary);
+    font-size: 0.72rem;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.lab-mini-btn:hover {
+    color: var(--text-primary);
+    border-color: var(--accent);
+}
+
+.lab-mini-btn i {
+    width: 13px;
+    height: 13px;
+}
+
+.slider-val {
+    float: right;
+    font-weight: 600;
+    color: var(--accent);
+}
+
+.wavelength-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+}
+
+.wl-btn {
+    padding: 0.5rem 0.35rem;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--glass-border);
+    border-radius: 7px;
+    color: var(--text-secondary);
+    font-size: 0.72rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.wl-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text-primary);
+}
+
+.wl-btn.active {
+    color: var(--bg-dark);
+    font-weight: 600;
+}
+
+.wl-btn[data-wl="white"].active {
+    background: #f1f5f9;
+    border-color: #f1f5f9;
+}
+
+.wl-btn[data-wl="red"].active {
+    background: #ef4444;
+    border-color: #ef4444;
+    color: #fff;
+}
+
+.wl-btn[data-wl="green"].active {
+    background: #22c55e;
+    border-color: #22c55e;
+}
+
+.wl-btn[data-wl="blue"].active {
+    background: #3b82f6;
+    border-color: #3b82f6;
+    color: #fff;
+}
+
+.lab-check {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.9rem;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.lab-check input {
+    accent-color: var(--accent);
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+}
+
+.tip-list {
+    margin: 0.5rem 0 0 0;
+    padding-left: 1rem;
+    font-size: 0.73rem;
+    line-height: 1.5;
+}
+
+.tip-list li {
+    margin-bottom: 0.15rem;
+}
+
+.tip-list li::marker {
+    color: var(--accent);
+}
+
+/* Preview pane becomes a stacked viewport instead of a centred image box */
+.light-preview-pane-3d {
+    padding: 0.9rem;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
     gap: 0.75rem;
 }
 
-.upload-options .upload-area {
-    flex: 1;
+.lab-view-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    flex: 0 0 auto;
 }
 
-.camera-btn {
-    flex: 1;
+.lab-view-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.8rem;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.lab-view-btn i {
+    width: 15px;
+    height: 15px;
+}
+
+.lab-view-btn:hover {
+    color: var(--text-primary);
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.lab-view-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg-dark);
+    font-weight: 600;
+}
+
+.lab-view-hint {
+    margin-left: auto;
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+    opacity: 0.85;
+}
+
+.lab-stage {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 320px;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #05070b;
+    border: 1px solid var(--glass-border);
+}
+
+#light-3d-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.lab-stage-badge {
+    position: absolute;
+    top: 0.6rem;
+    left: 0.7rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 999px;
+    background: rgba(5, 7, 11, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #e2e8f0;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    pointer-events: none;
+}
+
+.lab-stage-fallback {
+    position: absolute;
+    inset: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 0.75rem;
-    background: rgba(0, 242, 255, 0.05);
-    border: 1px dashed var(--glass-border);
-    border-radius: 12px;
+    padding: 1.5rem;
+    text-align: center;
     color: var(--text-secondary);
-    cursor: pointer;
-    transition: all 0.2s ease;
+    background: var(--bg-card);
 }
 
-.camera-btn:hover {
+.lab-stage-fallback i {
+    width: 34px;
+    height: 34px;
+    color: #fbbf24;
+}
+
+/* Light theme */
+[data-theme="light"] .sample-obj-btn,
+[data-theme="light"] .wl-btn,
+[data-theme="light"] .lab-view-btn {
+    background: #ffffff;
+    border-color: #e2e8f0;
+    color: #475569;
+}
+
+[data-theme="light"] .sample-obj-btn:hover,
+[data-theme="light"] .wl-btn:hover,
+[data-theme="light"] .lab-view-btn:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+}
+
+[data-theme="light"] .sample-obj-btn.active,
+[data-theme="light"] .lab-view-btn.active {
+    background: var(--accent);
     border-color: var(--accent);
-    background: rgba(0, 242, 255, 0.1);
-    color: var(--accent);
+    color: #ffffff;
 }
 
-.camera-btn i {
-    width: 32px;
-    height: 32px;
+[data-theme="light"] .wl-btn[data-wl="white"].active {
+    background: #334155;
+    border-color: #334155;
+    color: #ffffff;
 }
 
-.camera-btn span {
-    font-size: 0.8rem;
+[data-theme="light"] .lab-mini-btn {
+    border-color: #e2e8f0;
+    color: #475569;
 }
 
-#light-overlay-layer {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    mix-blend-mode: overlay;
-    transition: width 0.3s ease, height 0.3s ease;
-    /* Transition for position and size */
-    --light-x: 50%;
-    --light-y: 50%;
+[data-theme="light"] .lab-stage {
+    border-color: #e2e8f0;
 }
 
-/* Specific Light Simulation Classes */
-.mode-coaxial #light-overlay-layer {
-    background: radial-gradient(circle at var(--light-x) var(--light-y), rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0) 50%);
-    mix-blend-mode: screen;
-}
-
-.mode-ring-flat #light-overlay-layer {
-    background: radial-gradient(circle at var(--light-x) var(--light-y), rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0.5) 60%, rgba(0, 0, 0, 0.2) 100%);
-}
-
-.mode-darkfield #light-sim-image {
-    filter: brightness(0.3) contrast(2.5) grayscale(0.2);
-}
-
-.mode-darkfield #light-overlay-layer {
-    background: radial-gradient(circle at var(--light-x) var(--light-y), rgba(255, 255, 255, 0) 50%, rgba(255, 255, 255, 0.8) 95%);
-    mix-blend-mode: color-dodge;
-}
-
-.mode-backlight #light-sim-image {
-    /* Filters are handled in JS for dynamic control, but base helps */
-    mix-blend-mode: multiply;
-    /* Helps darken against a white background if container is white */
-}
-
-.mode-backlight #light-overlay-layer {
-    background: none;
-    /* No overlay for pure binary/silhouette look */
-    mix-blend-mode: normal;
-    display: none;
-}
-
-.mode-dome #light-overlay-layer {
-    background:
-        radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.3) 0%, transparent 60%),
-        radial-gradient(circle at 70% 30%, rgba(255, 255, 255, 0.3) 0%, transparent 60%),
-        rgba(255, 255, 255, 0.1);
-    mix-blend-mode: lighten;
-}
-
-/* Lighting Mode Visual Enhancements */
-.mode-coaxial #light-sim-image {
-    filter: saturate(0.6) brightness(1.1) contrast(1.1);
-}
-
-.mode-darkfield {
-    background: #000 !important;
-}
-
-.mode-darkfield #light-sim-image {
-    filter: contrast(1.4) brightness(1.2);
-}
-
-.mode-backlight #light-preview-wrapper {
-    box-shadow: inset 0 0 50px rgba(255, 255, 255, 0.2);
-    background: #000;
-}
-
-.mode-ring-flat #light-preview-wrapper {
-    box-shadow: inset 0 0 100px rgba(0, 0, 0, 0.4);
-}
-
-.mode-dome #light-sim-image {
-    filter: contrast(0.9) brightness(1.05);
-}
-
-.mode-bar #light-overlay-layer {
-    background: linear-gradient(to right, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0) 60%);
-    mix-blend-mode: soft-light;
-}
-
-.mode-diffuse #light-overlay-layer {
-    background: rgba(255, 255, 255, 0.1);
-    mix-blend-mode: overlay;
-}
 
 /* Material State Modifiers */
 /* Removed as requested */
@@ -2546,17 +3202,14 @@ select.calc-input option:checked {
         font-size: 0.7rem;
     }
 
-    .camera-btn {
-        padding: 1rem 0.5rem;
+    .sample-obj-grid {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.4rem;
     }
 
-    .camera-btn i {
-        width: 24px;
-        height: 24px;
-    }
-
-    .camera-btn span {
-        font-size: 0.7rem;
+    .sample-obj-btn {
+        padding: 0.6rem 0.25rem;
+        font-size: 0.64rem;
     }
 
     /* Light Modes Grid - 4 columns on mobile */
@@ -2597,18 +3250,19 @@ select.calc-input option:checked {
         min-height: 300px;
     }
 
-    #light-sim-image {
-        max-height: 50vh;
+    .lab-stage {
+        min-height: 260px;
     }
 
-    .no-image-placeholder i {
-        width: 40px;
-        height: 40px;
+    .lab-view-hint {
+        display: none;
     }
 
-    .no-image-placeholder p {
-        font-size: 0.8rem;
-        text-align: center;
+    .lab-view-btn {
+        flex: 1;
+        justify-content: center;
+        font-size: 0.7rem;
+        padding: 0.45rem 0.4rem;
     }
 
     /* Vision Lab - Image Converter */
@@ -2725,9 +3379,14 @@ select.calc-input option:checked {
         min-height: 44px;
     }
 
-    .upload-area,
-    .camera-btn {
-        min-height: 80px;
+    .upload-area {
+        min-height: 56px;
+    }
+
+    .sample-obj-btn,
+    .wl-btn,
+    .lab-view-btn {
+        min-height: 44px;
     }
 
     .slider-row input[type="range"] {
@@ -3740,6 +4399,93 @@ body.can-crud .admin-only-col {
     color: var(--text-secondary);
 }
 
+.calc-note {
+    margin: 0.4rem 0 0;
+    padding: 0.45rem 0.6rem;
+    border-radius: 8px;
+    font-size: 0.76rem;
+    line-height: 1.4;
+    background: rgba(251, 191, 36, 0.14);
+    border: 1px solid rgba(251, 191, 36, 0.38);
+    color: #fbbf24;
+}
+
+[data-theme="light"] .calc-note {
+    background: #fef3c7;
+    border-color: #fcd34d;
+    color: #92400e;
+}
+
+.calc-dof-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.6rem;
+    margin-top: 0.5rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: 8px;
+    border: 1px solid var(--glass-border);
+    background: var(--bg-card);
+}
+
+.calc-dof-label { font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); }
+.calc-dof-value { font-size: 0.86rem; font-weight: 700; font-family: var(--font-mono, monospace); color: var(--text-primary); }
+
+.crud-image-control {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.7rem;
+}
+
+.crud-image-preview {
+    flex: 0 0 auto;
+    width: 76px;
+    height: 76px;
+    border-radius: 10px;
+    border: 1px solid var(--glass-border);
+    background: var(--bg-card);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.crud-image-preview img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.crud-image-preview.is--empty img { display: none; }
+.crud-image-preview .crud-image-ph { display: none; width: 22px; height: 22px; color: var(--text-secondary); opacity: 0.55; }
+.crud-image-preview.is--empty .crud-image-ph { display: block; }
+
+.crud-image-side {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.crud-image-btns { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.crud-image-btns .action-btn { padding: 0.35rem 0.6rem; font-size: 0.78rem; }
+
+.crud-image-hint {
+    margin: 0;
+    font-size: 0.74rem;
+    line-height: 1.35;
+    color: var(--text-secondary);
+    word-break: break-word;
+}
+
+.crud-image-hint.is--error { color: #f87171; }
+.crud-image-hint.is--warn { color: #fbbf24; }
+
+[data-theme="light"] .crud-image-hint.is--error { color: #b91c1c; }
+[data-theme="light"] .crud-image-hint.is--warn { color: #b45309; }
+
 .crud-error-msg {
     padding: 0.55rem 0.75rem;
     border-radius: 8px;
@@ -4571,8 +5317,36 @@ body.sidebar-collapsed .sidebar .sidebar-bottom-actions {
 .catalog-filter-controls {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.75rem;
     flex-wrap: wrap;
+}
+
+/* The page buttons ride on the category row instead of owning a row of their
+   own, which was empty but for the buttons at its right end. */
+.catalog-pagination-slot {
+    display: flex;
+    align-items: center;
+    margin-left: auto;
+}
+
+.catalog-toolbar-row .pagination {
+    margin-bottom: 0;
+}
+
+.catalog-toolbar-row .pagination:empty {
+    display: none;
+}
+
+@media (max-width: 720px) {
+    .catalog-pagination-slot,
+    .catalog-toolbar-row .catalog-filter-controls {
+        margin-left: 0;
+        width: 100%;
+    }
+
+    .catalog-toolbar-row .pagination {
+        flex-wrap: wrap;
+    }
 }
 
 .sensor-filter-select {

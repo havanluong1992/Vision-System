@@ -50,34 +50,48 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // ── Sticky catalog header: measure page-header + inner-tabs height and sync thead top ──
+    // ── Sticky catalog header: measure unified header+toolbar height and sync thead top ──
     function updateStickyTabsTop() {
-        // Tab Cameras
-        const camHeader = document.querySelector('#tab-cameras .page-header');
-        const camTabs = document.querySelector('#tab-cameras .inner-tabs');
-        if (camHeader && camTabs && camHeader.offsetHeight > 0) {
-            const tabTop = camHeader.offsetHeight - 32;
-            camTabs.style.top = tabTop + 'px';
-            const theadTop = tabTop + camTabs.offsetHeight;
-            document.querySelectorAll('#tab-cameras .data-table thead th').forEach(th => {
-                th.style.top = theadTop + 'px';
-            });
-        }
-
-        // Tab Lenses
-        const lensHeader = document.querySelector('#tab-lenses .page-header');
-        const lensTabs = document.querySelector('#tab-lenses .inner-tabs');
-        if (lensHeader && lensTabs && lensHeader.offsetHeight > 0) {
-            const tabTop = lensHeader.offsetHeight - 32;
-            lensTabs.style.top = tabTop + 'px';
-            const theadTop = tabTop + lensTabs.offsetHeight;
-            document.querySelectorAll('#tab-lenses .data-table thead th').forEach(th => {
-                th.style.top = theadTop + 'px';
-            });
-        }
+        ['#tab-cameras', '#tab-lenses'].forEach(panelSel => {
+            const panel = document.querySelector(panelSel);
+            const stickyHeader = panel?.querySelector('.catalog-sticky-header');
+            if (!panel || !stickyHeader) return;
+            const rect = stickyHeader.getBoundingClientRect();
+            if (rect.height > 0) {
+                panel.style.setProperty('--catalog-sticky-height', `${Math.floor(rect.height)}px`);
+            }
+        });
     }
-    // Run after initial paint and on resize
-    requestAnimationFrame(updateStickyTabsTop);
+
+    // Keep --catalog-sticky-height synced automatically on font load, resize, toolbar wrap, or bulk-action changes
+    if (typeof ResizeObserver !== 'undefined') {
+        const stickyHeaderObserver = new ResizeObserver(() => {
+            updateStickyTabsTop();
+        });
+        document.querySelectorAll('#tab-cameras .catalog-sticky-header, #tab-lenses .catalog-sticky-header')
+            .forEach(el => stickyHeaderObserver.observe(el));
+    }
+
+    // Toggle subtle elevation shadow on the sticky header when scrolled
+    const tabContentArea = document.querySelector('.tab-content-area');
+    function syncStickyHeaderShadow() {
+        const scrolled = (tabContentArea?.scrollTop || 0) > 4;
+        document.querySelectorAll('.catalog-sticky-header').forEach(el => {
+            el.classList.toggle('is-scrolled', scrolled);
+        });
+    }
+    if (tabContentArea) {
+        tabContentArea.addEventListener('scroll', syncStickyHeaderShadow, { passive: true });
+    }
+
+    // Run after initial paint, font load, and resize
+    requestAnimationFrame(() => {
+        updateStickyTabsTop();
+        syncStickyHeaderShadow();
+    });
+    if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(updateStickyTabsTop);
+    }
     window.addEventListener('resize', updateStickyTabsTop);
 
 
@@ -86,81 +100,166 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Lens FA Data from Hikrobotics
     let lensData = [
-        { model: 'MVL-HF0628M-6MPE', focalLength: '6 mm', imageSize: 'Ø9 mm (1/1.8\'\')' },
-        { model: 'MVL-HF0828M-6MPE', focalLength: '8 mm', imageSize: 'Ø9 mm (1/1.8")' },
-        { model: 'MVL-HF1228M-6MPE', focalLength: '12 mm', imageSize: 'Ø9 mm (1/1.8\'\')' },
-        { model: 'MVL-HF1628M-6MPE', focalLength: '16 mm', imageSize: 'Ø9 mm (1/1.8")' },
-        { model: 'MVL-HF2528M-6MPE', focalLength: '25 mm', imageSize: 'Ø9 mm (1/1.8\'\')' },
-        { model: 'MVL-HF3028M-6MPE', focalLength: '30 mm', imageSize: 'Ø9 mm (1/1.8")' },
-        { model: 'MVL-HF4028M-6MPE', focalLength: '40 mm', imageSize: 'Ø9 mm (1/1.8")' },
-        { model: 'MVL-HF5028M-6MPE', focalLength: '50 mm', imageSize: 'Ø9 mm (1/1.8\'\')' },
-        { model: 'MVL-HF0624M-10MP', focalLength: '6 mm', imageSize: 'Ø9 mm (1/1.8")' },
-        { model: 'MVL-HF0824M-10MP', focalLength: '8 mm', imageSize: 'Ø9 mm (1/1.8")' },
-        { model: 'MVL-HF1224M-10MP', focalLength: '12 mm', imageSize: 'Ø9 mm (1/1.8")' },
-        { model: 'MVL-HF1624M-10MP', focalLength: '16 mm', imageSize: 'Ø9 mm (1/1.8")' },
-        { model: 'MVL-HF2524M-10MP', focalLength: '25 mm', imageSize: 'Ø9 mm (1/1.8")' },
-        { model: 'MVL-HF3524M-10MP', focalLength: '35 mm', imageSize: 'Ø9 mm (1/1.8")' },
-        { model: 'MVL-HF5024M-10MP', focalLength: '50 mm', imageSize: 'Ø9 mm (1/1.8")' },
-        { model: 'MVL-MF0824M-5MPE', focalLength: '8 mm', imageSize: 'Φ11 mm (2/3\'\')' },
-        { model: 'MVL-MF1224M-5MPE', focalLength: '12 mm', imageSize: 'Φ11 mm (2/3\'\')' },
-        { model: 'MVL-MF1618M-5MPE', focalLength: '16 mm', imageSize: 'Φ11 mm (2/3\'\')' },
-        { model: 'MVL-MF2518M-5MPE', focalLength: '25 mm', imageSize: 'Φ11 mm (2/3\'\')' },
-        { model: 'MVL-MF3518M-5MPE', focalLength: '35 mm', imageSize: 'Φ11 mm (2/3\'\')' },
-        { model: 'MVL-MF5028M-5MPE', focalLength: '50 mm', imageSize: 'Φ11 mm (2/3\'\')' },
-        { model: 'MVL-MF0828M-8MP', focalLength: '8 mm', imageSize: 'Ø11 mm (2/3")' },
-        { model: 'MVL-MF1228M-8MP', focalLength: '12 mm', imageSize: 'Ø11 mm (2/3")' },
-        { model: 'MVL-MF1628M-8MP', focalLength: '16 mm', imageSize: 'Ø11 mm (2/3")' },
-        { model: 'MVL-MF2528M-8MP', focalLength: '25 mm', imageSize: 'Ø11 mm (2/3")' },
-        { model: 'MVL-MF3528M-8MP', focalLength: '35 mm', imageSize: 'Ø11 mm (2/3")' },
-        { model: 'MVL-MF5028M-8MP', focalLength: '50 mm', imageSize: 'Ø11 mm (2/3")' },
-        { model: 'MVL-MF0828M-10MPE', focalLength: '8 mm', imageSize: 'Ø11.2 mm (2/3")' },
-        { model: 'MVL-MF1228M-10MPE', focalLength: '12 mm', imageSize: 'Ø11.2 mm (2/3")' },
-        { model: 'MVL-MF1628M-10MPE', focalLength: '16 mm', imageSize: 'Ø11.2 mm (2/3")' },
-        { model: 'MVL-MF2528M-10MPE', focalLength: '25 mm', imageSize: 'Ø11.2 mm (2/3")' },
-        { model: 'MVL-MF3528M-10MPE', focalLength: '35 mm', imageSize: 'Ø11.2 mm (2/3")' },
-        { model: 'MVL-MF5028M-10MPE', focalLength: '50 mm', imageSize: 'Ø11.2 mm (2/3")' },
-        { model: 'MVL-KF0618M-12MPE', focalLength: '6 mm', imageSize: 'Ø17.6 mm (1.1")' },
-        { model: 'MVL-KF0814M-12MPE', focalLength: '8 mm', imageSize: 'Ø17.6 mm (1.1")' },
-        { model: 'MVL-KF1228M-12MPE', focalLength: '12 mm', imageSize: 'Ø17.6 mm (1.1")' },
-        { model: 'MVL-KF1628M-12MPE', focalLength: '16 mm', imageSize: 'Ø17.6 mm (1.1")' },
-        { model: 'MVL-KF2528M-12MPE', focalLength: '25 mm', imageSize: 'Ø17.6 mm (1.1")' },
-        { model: 'MVL-KF3528M-12MPE', focalLength: '35 mm', imageSize: 'Ø17.6 mm (1.1")' },
-        { model: 'MVL-KF5028M-12MPE', focalLength: '50 mm', imageSize: 'Ø17.6 mm (1.1")' },
-        { model: 'MVL-KF1224M-25MP', focalLength: '12 mm', imageSize: 'Ø19.3 mm (1.2\'\')' },
-        { model: 'MVL-KF1624M-25MP', focalLength: '16 mm', imageSize: 'Ø19.3 mm (1.2\'\')' },
-        { model: 'MVL-KF2524M-25MP', focalLength: '25 mm', imageSize: 'Ø19.3 mm (1.2\'\')' },
-        { model: 'MVL-KF3524M-25MP', focalLength: '35 mm', imageSize: 'Ø19.3 mm (1.2\'\')' },
-        { model: 'MVL-KF5024M-25MP', focalLength: '50 mm', imageSize: 'Ø19.3 mm (1.2\'\')' },
-        { model: 'MVL-KF1640-25MP', focalLength: '16 mm', imageSize: 'Ø19.3 mm (1.2")' },
-        { model: 'MVL-KF2540-25MP', focalLength: '25 mm', imageSize: 'Ø19.3 mm (1.2")' },
-        { model: 'MVL-KF3540-25MP', focalLength: '35 mm', imageSize: 'Ø19.3 mm (1.2\'\')' },
-        { model: 'MVL-KF5040-25MP', focalLength: '50 mm', imageSize: 'Ø19.3 mm (1.2\'\')' },
-        { model: 'MVL-KF0818M-12MP', focalLength: '8 mm', imageSize: 'Φ16 mm (1")' },
-
-        // New FA Lenses - MVL-AF (Active/Autofocus Large Format series)
-        { model: 'MVL-AF1828M-M42B', focalLength: '18 mm', imageSize: 'Φ30 mm' },
-        { model: 'MVL-AF2045M-M42', focalLength: '20 mm', imageSize: 'Φ30 mm' },
-        { model: 'MVL-AF2524M-M42', focalLength: '25 mm', imageSize: 'Φ29 mm' },
-        { model: 'MVL-AF2840M-M42', focalLength: '28 mm', imageSize: 'Φ30 mm' },
-        { model: 'MVL-AF3528M-M42', focalLength: '35 mm', imageSize: 'Φ42 mm' },
-        { model: 'MVL-AF3528M-M42A', focalLength: '35 mm', imageSize: 'Φ29 mm' },
-        { model: 'MVL-AF4028M-M42', focalLength: '40 mm', imageSize: 'Φ37 mm' },
-        { model: 'MVL-AF5028M-M42A', focalLength: '50 mm', imageSize: 'Φ29 mm' },
-        { model: 'MVL-AF5040M-M42', focalLength: '50 mm', imageSize: 'Φ37 mm' },
-
-        // New FA Lenses - MVL-LF (Large Format series)
-        { model: 'MVL-LF3528M-F', focalLength: '35 mm', imageSize: 'Φ43.2 mm' },
-        { model: 'MVL-LF3540M-F', focalLength: '35 mm', imageSize: 'Φ43.2 mm' },
-        { model: 'MVL-LF5040M-F', focalLength: '50 mm', imageSize: 'Ø56 mm' },
-        { model: 'MVL-LF8040M-F', focalLength: '80 mm', imageSize: 'Ø56 mm' },
-        { model: 'MVL-LF3040M-005-M72', focalLength: '30 mm', imageSize: 'Ø58 mm' },
-        { model: 'MVL-LF4040M-01-M72', focalLength: '40 mm', imageSize: 'Ø58 mm' },
-        { model: 'MVL-LF6040M-013-M72', focalLength: '60 mm', imageSize: 'Ø58 mm' },
-        { model: 'MVL-LF6040M-0168V-M72', focalLength: '60 mm', imageSize: 'Φ60 mm' },
-        { model: 'MVL-LF8040M-021V-M72', focalLength: '80 mm', imageSize: 'Ø60 mm' },
-        { model: 'MVL-LF2540M-M58-65MP', focalLength: '25 mm', imageSize: 'Ø46 mm' },
-        { model: 'MVL-LF3540M-M58-65MP', focalLength: '35 mm', imageSize: 'Ø42 mm' },
-        { model: 'MVL-LF5036M-M58-65MP', focalLength: '50 mm', imageSize: 'Ø46 mm' }
+        // =========================================================================
+        // FA (entocentric, fixed focal length) catalog - MaxxVision
+        // Source: maxxvision.com/produkte/objektive/entozentrisch/festbrennweiten
+        // imageCircle = image-circle diameter in mm; mp = optical resolution class.
+        // Both are stored explicitly so the calculator never has to guess them
+        // from the model name or from the imageSize display string.
+        // =========================================================================
+        // --- Computar (14 models) ---
+        { model: 'V0828-MPY2',          brand: 'Computar', focalLength: '8 mm',    imageSize: 'Ø17.6 mm (1.1")',     imageCircle: 17.6,  mp: 12,   resolution: '12 MP',  workingDistance: '200 mm',  mount: 'C',  aperture: 'F2.8',  image: 'images/lens-fa/V0828-MPY.png' },
+        { model: 'DL0828UC-MPY',        brand: 'Computar', focalLength: '8 mm',    imageSize: 'Ø14.5 mm (1/1.1")',   imageCircle: 14.5,  mp: 12,   resolution: '12 MP',  workingDistance: '100 mm',  mount: 'C',  aperture: 'F2.8',  image: 'images/lens-fa/computar_lens-connect_dl0828uc_mpy.jpg' },
+        { model: 'V1228-MPY2',          brand: 'Computar', focalLength: '12 mm',   imageSize: 'Ø17.6 mm (1.1")',     imageCircle: 17.6,  mp: 12,   resolution: '12 MP',  workingDistance: '300 mm',  mount: 'C',  aperture: 'F2.8',  image: 'images/lens-fa/Computar_Ento_12P_V1228_MPY_001.png' },
+        { model: 'DL1224UC-MPY',        brand: 'Computar', focalLength: '12 mm',   imageSize: 'Ø14.5 mm (1/1.1")',   imageCircle: 14.5,  mp: 12,   resolution: '12 MP',  workingDistance: '100 mm',  mount: 'C',  aperture: 'F2.4',  image: 'images/lens-fa/computar_lens-connect_dl1224uc_mpy.jpg' },
+        { model: 'V1628-MPY2',          brand: 'Computar', focalLength: '16 mm',   imageSize: 'Ø17.6 mm (1.1")',     imageCircle: 17.6,  mp: 12,   resolution: '12 MP',  workingDistance: '300 mm',  mount: 'C',  aperture: 'F2.8',  image: 'images/lens-fa/Computar_Ento_12P_V1628_MPY_001.png' },
+        { model: 'DL1623UC-MPY',        brand: 'Computar', focalLength: '16 mm',   imageSize: 'Ø14.5 mm (1/1.1")',   imageCircle: 14.5,  mp: 12,   resolution: '12 MP',  workingDistance: '110 mm',  mount: 'C',  aperture: 'F2.3',  image: 'images/lens-fa/computar_lens-connect_dl1623uc_mpy.jpg' },
+        { model: 'V2528-MPY',           brand: 'Computar', focalLength: '25 mm',   imageSize: 'Ø17.6 mm (1.1")',     imageCircle: 17.6,  mp: 12,   resolution: '12 MP',  workingDistance: '300 mm',  mount: 'C',  aperture: 'F2.8',  image: 'images/lens-fa/Computar_Ento_12P_V2528_MPY_001.png' },
+        { model: 'DL2523UC-MPY',        brand: 'Computar', focalLength: '25 mm',   imageSize: 'Ø14.5 mm (1/1.1")',   imageCircle: 14.5,  mp: 12,   resolution: '12 MP',  workingDistance: '120 mm',  mount: 'C',  aperture: 'F2.3',  image: 'images/lens-fa/computar_lens-connect_dl2523uc_mpy.jpg' },
+        { model: 'V3528-MPY',           brand: 'Computar', focalLength: '35 mm',   imageSize: 'Ø17.6 mm (1.1")',     imageCircle: 17.6,  mp: 12,   resolution: '12 MP',  workingDistance: '300 mm',  mount: 'C',  aperture: 'F2.8',  image: 'images/lens-fa/Computar_Ento_12P_V3528_MPY_001.png' },
+        { model: 'DL3525UC-MPY',        brand: 'Computar', focalLength: '35 mm',   imageSize: 'Ø14.5 mm (1/1.1")',   imageCircle: 14.5,  mp: 12,   resolution: '12 MP',  workingDistance: '160 mm',  mount: 'C',  aperture: 'F2.5',  image: 'images/lens-fa/computar_lens-connect_dl3525uc_mpy.jpg' },
+        { model: 'V5028-MPY',           brand: 'Computar', focalLength: '50 mm',   imageSize: 'Ø17.6 mm (1.1")',     imageCircle: 17.6,  mp: 12,   resolution: '12 MP',  workingDistance: '500 mm',  mount: 'C',  aperture: 'F2.8',  image: 'images/lens-fa/Computar_Ento_12P_V5028_MPY_001.png' },
+        { model: 'DL5028UC-MPY',        brand: 'Computar', focalLength: '50 mm',   imageSize: 'Ø14.5 mm (1/1.1")',   imageCircle: 14.5,  mp: 12,   resolution: '12 MP',  workingDistance: '200 mm',  mount: 'C',  aperture: 'F2.8',  image: 'images/lens-fa/computar_lens-connect_dl5028uc_mpy.jpg' },
+        { model: 'M1620-MPW2',          brand: 'Computar', focalLength: '16 mm',   imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 5,    resolution: '5 MP',   workingDistance: '200 mm',  mount: 'C',  aperture: 'F2.0',  image: 'images/lens-fa/Computar_Ento_5MP_M1620_MPW2_001.png' },
+        { model: 'M2518-MPW2',          brand: 'Computar', focalLength: '25 mm',   imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 5,    resolution: '5 MP',   workingDistance: '200 mm',  mount: 'C',  aperture: 'F1.8',  image: 'images/lens-fa/Computar_Ento_5MP_M2518_MPW2_001.png' },
+        // --- Fujinon (15 models) ---
+        { model: 'HF818-12M',           brand: 'Fujinon',  focalLength: '8 mm',    imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 12,   resolution: '12 MP',  workingDistance: '100 mm',  mount: 'C',  aperture: 'F1.8',  image: 'images/lens-fa/HF818-12M.png' },
+        { model: 'HF1218-12M',          brand: 'Fujinon',  focalLength: '12 mm',   imageSize: 'Ø13.3 mm (1/1.2")',   imageCircle: 13.3,  mp: 12,   resolution: '12 MP',  workingDistance: '100 mm',  mount: 'C',  aperture: 'F1.8',  image: 'images/lens-fa/HF1218-12M.png' },
+        { model: 'HF1618-12M',          brand: 'Fujinon',  focalLength: '16 mm',   imageSize: 'Ø13.3 mm (1/1.2")',   imageCircle: 13.3,  mp: 12,   resolution: '12 MP',  workingDistance: '100 mm',  mount: 'C',  aperture: 'F1.8',  image: 'images/lens-fa/HF1618-12M.png' },
+        { model: 'HF2518-12M',          brand: 'Fujinon',  focalLength: '25 mm',   imageSize: 'Ø13.3 mm (1/1.2")',   imageCircle: 13.3,  mp: 12,   resolution: '12 MP',  workingDistance: '100 mm',  mount: 'C',  aperture: 'F1.8',  image: 'images/lens-fa/HF2518-12M.png' },
+        { model: 'HF3520-12M',          brand: 'Fujinon',  focalLength: '35 mm',   imageSize: 'Ø16 mm (1")',         imageCircle: 16.0,  mp: 12,   resolution: '12 MP',  workingDistance: '200 mm',  mount: 'C',  aperture: 'F2.0',  image: 'images/lens-fa/HF3520-12M.png' },
+        { model: 'HF12XA-5M',           brand: 'Fujinon',  focalLength: '12 mm',   imageSize: 'Ø13.3 mm (1/1.2")',   imageCircle: 13.3,  mp: 5,    resolution: '5 MP',   workingDistance: '100 mm',  mount: 'C',  aperture: 'F1.6',  image: 'images/lens-fa/HF12XA-5M.png' },
+        { model: 'HF16XA-5M',           brand: 'Fujinon',  focalLength: '16 mm',   imageSize: 'Ø13.3 mm (1/1.2")',   imageCircle: 13.3,  mp: 5,    resolution: '5 MP',   workingDistance: '100 mm',  mount: 'C',  aperture: 'F1.6',  image: 'images/lens-fa/HF16XA-5M.png' },
+        { model: 'HF25XA-5M',           brand: 'Fujinon',  focalLength: '25 mm',   imageSize: 'Ø13.3 mm (1/1.2")',   imageCircle: 13.3,  mp: 5,    resolution: '5 MP',   workingDistance: '100 mm',  mount: 'C',  aperture: 'F1.6',  image: 'images/lens-fa/HF25XA-5M.png' },
+        { model: 'HF35XA-5M',           brand: 'Fujinon',  focalLength: '35 mm',   imageSize: 'Ø13.3 mm (1/1.2")',   imageCircle: 13.3,  mp: 5,    resolution: '5 MP',   workingDistance: '200 mm',  mount: 'C',  aperture: 'F1.9',  image: 'images/lens-fa/HF35XA-5M.png' },
+        { model: 'CF12.5HA-1',          brand: 'Fujinon',  focalLength: '12.5 mm', imageSize: 'Ø16 mm (1")',         imageCircle: 16.0,  mp: 2,    resolution: '2 MP',   workingDistance: '100 mm',  mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/CF12-5HA-1.png' },
+        { model: 'CF16HA-1',            brand: 'Fujinon',  focalLength: '16 mm',   imageSize: 'Ø16 mm (1")',         imageCircle: 16.0,  mp: 2,    resolution: '2 MP',   workingDistance: '100 mm',  mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/CF16HA-1.png' },
+        { model: 'CF25HA-1',            brand: 'Fujinon',  focalLength: '25 mm',   imageSize: 'Ø16 mm (1")',         imageCircle: 16.0,  mp: 2,    resolution: '2 MP',   workingDistance: '100 mm',  mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/CF25HA-1.png' },
+        { model: 'CF35HA-1',            brand: 'Fujinon',  focalLength: '35 mm',   imageSize: 'Ø16 mm (1")',         imageCircle: 16.0,  mp: 2,    resolution: '2 MP',   workingDistance: '200 mm',  mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/CF35HA-1.png' },
+        { model: 'CF50HA-1',            brand: 'Fujinon',  focalLength: '50 mm',   imageSize: 'Ø16 mm (1")',         imageCircle: 16.0,  mp: 2,    resolution: '2 MP',   workingDistance: '400 mm',  mount: 'C',  aperture: 'F1.8',  image: 'images/lens-fa/CF50HA-1.png' },
+        { model: 'CF75HA-1',            brand: 'Fujinon',  focalLength: '75 mm',   imageSize: 'Ø16 mm (1")',         imageCircle: 16.0,  mp: 2,    resolution: '2 MP',   workingDistance: '900 mm',  mount: 'C',  aperture: 'F1.8',  image: 'images/lens-fa/CF75HA-1FLs45cEW8vUFr.png' },
+        // --- Hikrobot (35 models) ---
+        { model: 'MVL-KF1224M-25MP',    brand: 'Hikrobot', focalLength: '12 mm',   imageSize: 'Ø19.3 mm (1.2")',     imageCircle: 19.3,  mp: 25,   resolution: '25 MP',  workingDistance: '100 mm',  mount: 'C',  aperture: 'F2.4',  image: 'images/lens-fa/hikrobot-MVL-KF1224M-25MP.jpg' },
+        { model: 'MVL-KF1624M-25MP',    brand: 'Hikrobot', focalLength: '16 mm',   imageSize: 'Ø19.3 mm (1.2")',     imageCircle: 19.3,  mp: 25,   resolution: '25 MP',  workingDistance: '100 mm',  mount: 'C',  aperture: 'F2.4',  image: 'images/lens-fa/hikrobot-MVL-KF1624M-25MP.jpg' },
+        { model: 'MVL-KF2524M-25MP',    brand: 'Hikrobot', focalLength: '25 mm',   imageSize: 'Ø19.3 mm (1.2")',     imageCircle: 19.3,  mp: 25,   resolution: '25 MP',  workingDistance: '150 mm',  mount: 'C',  aperture: 'F2.4',  image: 'images/lens-fa/hikrobot-MVL-KF2524M-25MP.jpg' },
+        { model: 'MVL-KF3524M-25MP',    brand: 'Hikrobot', focalLength: '35 mm',   imageSize: 'Ø19.3 mm (1.2")',     imageCircle: 19.3,  mp: 25,   resolution: '25 MP',  workingDistance: '150 mm',  mount: 'C',  aperture: 'F2.4',  image: 'images/lens-fa/hikrobot-MVL-KF3524M-25MP.jpg' },
+        { model: 'MVL-KF5024M-25MP',    brand: 'Hikrobot', focalLength: '50 mm',   imageSize: 'Ø8 mm (1/2")',        imageCircle: 8.0,   mp: 25,   resolution: '25 MP',  workingDistance: '250 mm',  mount: 'C',  aperture: 'F2.4',  image: 'images/lens-fa/hikrobot-MVL-KF5024M-25MP.jpg' },
+        { model: 'MVL-KF0618M-12MPE',   brand: 'Hikrobot', focalLength: '6 mm',    imageSize: 'Ø17.6 mm (1.1")',     imageCircle: 17.6,  mp: 12,   resolution: '12 MP',  workingDistance: '100 mm',  mount: 'C',  aperture: 'F1.8',  image: 'images/lens-fa/hikrobot-MVL-KF0618M-12MPE.jpg' },
+        { model: 'MVL-KF0814M-12MPE',   brand: 'Hikrobot', focalLength: '8 mm',    imageSize: 'Ø17.6 mm (1.1")',     imageCircle: 17.6,  mp: 12,   resolution: '12 MP',  workingDistance: '100 mm',  mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/hikrobot-MVL-KF0814M-12MPE.jpg' },
+        { model: 'MVL-KF0818M-12MP',    brand: 'Hikrobot', focalLength: '8 mm',    imageSize: 'Ø16 mm (1")',         imageCircle: 16.0,  mp: 12,   resolution: '12 MP',  workingDistance: '300 mm',  mount: 'C',  aperture: 'F1.8',  image: 'images/lens-fa/hikrobot-MVL-KF0818M-12MP.jpg' },
+        { model: 'MVL-KF0828M-12MP',    brand: 'Hikrobot', focalLength: '8 mm',    imageSize: 'Ø16 mm (1")',         imageCircle: 16.0,  mp: 12,   resolution: '12 MP',  workingDistance: '300 mm',  mount: 'C',  aperture: 'F2.8',  image: 'images/lens-fa/Hik_MVL_KF1228-12MP.png' },
+        { model: 'MVL-KF1228M-12MP',    brand: 'Hikrobot', focalLength: '12 mm',   imageSize: 'Ø17.6 mm (1.1")',     imageCircle: 17.6,  mp: 12,   resolution: '12 MP',  workingDistance: '100 mm',  mount: 'C',  aperture: 'F2.8',  image: 'images/lens-fa/MVL-KF1228M-12MP.jpg' },
+        { model: 'MVL-KF1628M-12MP',    brand: 'Hikrobot', focalLength: '16 mm',   imageSize: 'Ø17.6 mm (1.1")',     imageCircle: 17.6,  mp: 12,   resolution: '12 MP',  workingDistance: '80 mm',   mount: 'C',  aperture: 'F2.8',  image: 'images/lens-fa/MVL-KF1628M-12MP.jpg' },
+        { model: 'MVL-KF2528M-12MP',    brand: 'Hikrobot', focalLength: '25 mm',   imageSize: 'Ø17.6 mm (1.1")',     imageCircle: 17.6,  mp: 12,   resolution: '12 MP',  workingDistance: '120 mm',  mount: 'C',  aperture: 'F2.8',  image: 'images/lens-fa/HIKVISION_Ento_12MP_MVL_KF2528m_001.png' },
+        { model: 'MVL-KF3528M-12MP',    brand: 'Hikrobot', focalLength: '35 mm',   imageSize: 'Ø17.6 mm (1.1")',     imageCircle: 17.6,  mp: 12,   resolution: '12 MP',  workingDistance: '180 mm',  mount: 'C',  aperture: 'F2.8',  image: 'images/lens-fa/MVL-KF3528M-12MP.jpg' },
+        { model: 'MVL-KF5028M-12MP',    brand: 'Hikrobot', focalLength: '50 mm',   imageSize: 'Ø17.6 mm (1.1")',     imageCircle: 17.6,  mp: 12,   resolution: '12 MP',  workingDistance: '275 mm',  mount: 'C',  aperture: 'F2.8',  image: 'images/lens-fa/HIKVISION_Ento_12MP_MVL_KF5028m_001.png' },
+        { model: 'MVL-HF0624M-10MP',    brand: 'Hikrobot', focalLength: '6 mm',    imageSize: 'Ø9 mm (1/1.8")',      imageCircle: 9.0,   mp: 10,   resolution: '10 MP',  workingDistance: '100 mm',  mount: 'C',  aperture: 'F2.4',  image: 'images/lens-fa/Hikrobot_MVL0624M-10MP.png' },
+        { model: 'MVL-HF0824M-10MP',    brand: 'Hikrobot', focalLength: '8 mm',    imageSize: 'Ø9 mm (1/1.8")',      imageCircle: 9.0,   mp: 10,   resolution: '10 MP',  workingDistance: '100 mm',  mount: 'C',  aperture: 'F2.4',  image: 'images/lens-fa/Hikrobot_MVL0824M-10MP.png' },
+        { model: 'SA1220M-10MP',        brand: 'Hikrobot', focalLength: '12 mm',   imageSize: 'Ø21.6 mm (4/3")',     imageCircle: 21.6,  mp: 10,   resolution: '10 MP',  workingDistance: '150 mm',  mount: 'C',  aperture: 'F2.0',  image: 'images/lens-fa/HIKVISION_Ento_10MP_SA1220M_001.png' },
+        { model: 'MVL-HF1224M-10MP',    brand: 'Hikrobot', focalLength: '12 mm',   imageSize: 'Ø9 mm (1/1.8")',      imageCircle: 9.0,   mp: 10,   resolution: '10 MP',  workingDistance: '100 mm',  mount: 'C',  aperture: 'F2.4',  image: 'images/lens-fa/Hikrobot_MVL1224M-10MP.png' },
+        { model: 'SA1620M-10MP',        brand: 'Hikrobot', focalLength: '16 mm',   imageSize: 'Ø21.6 mm (4/3")',     imageCircle: 21.6,  mp: 10,   resolution: '10 MP',  workingDistance: '100 mm',  mount: 'C',  aperture: 'F2.0',  image: 'images/lens-fa/HIKVISION_Ento_10MP_SA1620M_001.png' },
+        { model: 'MVL-HF1624M-10MP',    brand: 'Hikrobot', focalLength: '16 mm',   imageSize: 'Ø9 mm (1/1.8")',      imageCircle: 9.0,   mp: 10,   resolution: '10 MP',  workingDistance: '100 mm',  mount: 'C',  aperture: 'F2.4',  image: 'images/lens-fa/Hikrobot_MVL1624M-10MPo1RX50qT1RDPB.png' },
+        { model: 'SA2520M-10MP',        brand: 'Hikrobot', focalLength: '25 mm',   imageSize: 'Ø21.6 mm (4/3")',     imageCircle: 21.6,  mp: 10,   resolution: '10 MP',  workingDistance: '150 mm',  mount: 'C',  aperture: 'F2.0',  image: 'images/lens-fa/HIKVISION_Ento_10MP_SA2520M_001.png' },
+        { model: 'MVL-HF2524M-10MP',    brand: 'Hikrobot', focalLength: '25 mm',   imageSize: 'Ø9 mm (1/1.8")',      imageCircle: 9.0,   mp: 10,   resolution: '10 MP',  workingDistance: '100 mm',  mount: 'C',  aperture: 'F2.4',  image: 'images/lens-fa/Hikrobot_MVL2524M-10MP.png' },
+        { model: 'SA3520M-10MP',        brand: 'Hikrobot', focalLength: '35 mm',   imageSize: 'Ø21.6 mm (4/3")',     imageCircle: 21.6,  mp: 10,   resolution: '10 MP',  workingDistance: '200 mm',  mount: 'C',  aperture: 'F2.0',  image: 'images/lens-fa/HIKVISION_Ento_10MP_SA3520M_001.png' },
+        { model: 'MVL-HF3524M-10MP',    brand: 'Hikrobot', focalLength: '35 mm',   imageSize: 'Ø9 mm (1/1.8")',      imageCircle: 9.0,   mp: 10,   resolution: '10 MP',  workingDistance: '150 mm',  mount: 'C',  aperture: 'F2.4',  image: 'images/lens-fa/Hikrobot_MVL3524M-10MP.png' },
+        { model: 'SA5020M-10MP',        brand: 'Hikrobot', focalLength: '50 mm',   imageSize: 'Ø21.6 mm (4/3")',     imageCircle: 21.6,  mp: 10,   resolution: '10 MP',  workingDistance: '300 mm',  mount: 'C',  aperture: 'F2.0',  image: 'images/lens-fa/HIKVISION_Ento_10MP_SA5020M_001.png' },
+        { model: 'MVL-HF5024M-10MP',    brand: 'Hikrobot', focalLength: '50 mm',   imageSize: 'Ø9 mm (1/1.8")',      imageCircle: 9.0,   mp: 10,   resolution: '10 MP',  workingDistance: '300 mm',  mount: 'C',  aperture: 'F2.4',  image: 'images/lens-fa/Hikrobot_MVL5024M-10MP.png' },
+        { model: 'SA8520M-10MP',        brand: 'Hikrobot', focalLength: '85 mm',   imageSize: 'Ø21.6 mm (4/3")',     imageCircle: 21.6,  mp: 10,   resolution: '10 MP',  workingDistance: '1200 mm', mount: 'C',  aperture: 'F2.0',  image: 'images/lens-fa/HIKVISION_Ento_10MP_SA8520M_001.png' },
+        { model: 'MVL-MF0824M-5MPE',    brand: 'Hikrobot', focalLength: '8 mm',    imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 5,    resolution: '5 MP',   workingDistance: '100 mm',  mount: 'C',  aperture: 'F2.4',  image: 'images/lens-fa/hikrobot-MVL-MF0824M-5MPE.jpg' },
+        { model: 'MVL-MF1224M-5MPE',    brand: 'Hikrobot', focalLength: '12 mm',   imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 5,    resolution: '5 MP',   workingDistance: '250 mm',  mount: 'C',  aperture: 'F2.4',  image: 'images/lens-fa/hikrobot-MVL-MF1224M-5MPE.jpg' },
+        { model: 'MVL-HF1228-05S',      brand: 'Hikrobot', focalLength: '12 mm',   imageSize: 'Ø9 mm (1/1.8")',      imageCircle: 9.0,   mp: 5,    resolution: '5 MP',   workingDistance: '100 mm',  mount: 'S',  aperture: 'F2.8',  image: 'images/lens-fa/hikrobot-MVL-HF1228-05S.jpg' },
+        { model: 'MVL-MF1618M-5MPE',    brand: 'Hikrobot', focalLength: '16 mm',   imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 5,    resolution: '5 MP',   workingDistance: '200 mm',  mount: 'C',  aperture: 'F1.8',  image: 'images/lens-fa/hikrobot-MVL-MF1618M-5MPE.jpg' },
+        { model: 'MVL-MF2518M-5MPE',    brand: 'Hikrobot', focalLength: '25 mm',   imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 5,    resolution: '5 MP',   workingDistance: '200 mm',  mount: 'C',  aperture: 'F1.8',  image: 'images/lens-fa/hikrobot-MVL-MF2518M-5MPE.jpg' },
+        { model: 'MVL-MF3518M-5MPE',    brand: 'Hikrobot', focalLength: '35 mm',   imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 5,    resolution: '5 MP',   workingDistance: '250 mm',  mount: 'C',  aperture: 'F1.8',  image: 'images/lens-fa/hikrobot-MVL-MF3518M-5MPE.jpg' },
+        { model: 'MVL-MF5028M-5MPE',    brand: 'Hikrobot', focalLength: '50 mm',   imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 5,    resolution: '5 MP',   workingDistance: '400 mm',  mount: 'C',  aperture: 'F2.8',  image: 'images/lens-fa/hikrobot-MVL-MF5028M-5MPE.jpg' },
+        { model: 'MA7520M-5MP',         brand: 'Hikrobot', focalLength: '75 mm',   imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 5,    resolution: '5 MP',   workingDistance: '900 mm',  mount: 'C',  aperture: 'F2.0',  image: 'images/lens-fa/MA47520M-5MP.jpg' },
+        // --- Myutron (23 models) ---
+        { model: 'HF0528J-2',           brand: 'Myutron',  focalLength: '5 mm',    imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 12,   resolution: '12 MP',  workingDistance: '50 mm',   mount: 'C',  aperture: 'F2.8',  image: 'images/lens-fa/Myutron_HR_HF0528J_2_001.png' },
+        { model: 'HS0619V',             brand: 'Myutron',  focalLength: '6 mm',    imageSize: 'Ø16 mm (1")',         imageCircle: 16.0,  mp: 12,   resolution: '12 MP',  workingDistance: '100 mm',  mount: 'C',  aperture: 'F1.9',  image: 'images/lens-fa/Myutron_Fl-chen_HS0619V_001.png' },
+        { model: 'HF0818J-2',           brand: 'Myutron',  focalLength: '8 mm',    imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 12,   resolution: '12 MP',  workingDistance: '100 mm',  mount: 'C',  aperture: 'F1.8',  image: 'images/lens-fa/Myutron_HR_HF0818J_2_001.png' },
+        { model: 'HS0818V',             brand: 'Myutron',  focalLength: '8 mm',    imageSize: 'Ø16 mm (1")',         imageCircle: 16.0,  mp: 12,   resolution: '12 MP',  workingDistance: '100 mm',  mount: 'C',  aperture: 'F1.8',  image: 'images/lens-fa/Myutron_Fl-chen_HS0818V_001.png' },
+        { model: 'HF1214J-2',           brand: 'Myutron',  focalLength: '12 mm',   imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 12,   resolution: '12 MP',  workingDistance: '100 mm',  mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/Myutron_HR_HF1214J_2_001.png' },
+        { model: 'HS1214V',             brand: 'Myutron',  focalLength: '12.5 mm', imageSize: 'Ø16 mm (1")',         imageCircle: 16.0,  mp: 12,   resolution: '12 MP',  workingDistance: '300 mm',  mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/Myutron_Fl-chen_HS1214V_001.png' },
+        { model: 'HF1618V-2',           brand: 'Myutron',  focalLength: '16 mm',   imageSize: 'Ø17.6 mm (1.1")',     imageCircle: 17.6,  mp: 12,   resolution: '12 MP',  workingDistance: '33 mm',   mount: 'C',  aperture: 'F1.8',  image: 'images/lens-fa/Myutron_HR_HF1618V_2_001.png' },
+        { model: 'HS1614V',             brand: 'Myutron',  focalLength: '16 mm',   imageSize: 'Ø16 mm (1")',         imageCircle: 16.0,  mp: 12,   resolution: '12 MP',  workingDistance: '300 mm',  mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/Myutron_Fl-chen_HS1614V_001.png' },
+        { model: 'HF2514V-2',           brand: 'Myutron',  focalLength: '25 mm',   imageSize: 'Ø17.6 mm (1.1")',     imageCircle: 17.6,  mp: 12,   resolution: '12 MP',  workingDistance: '80 mm',   mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/Myutron_HR_HF2514V_2_001.png' },
+        { model: 'HS2514V',             brand: 'Myutron',  focalLength: '25 mm',   imageSize: 'Ø16 mm (1")',         imageCircle: 16.0,  mp: 12,   resolution: '12 MP',  workingDistance: '300 mm',  mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/Myutron_Fl-chen_HS2514V_001.png' },
+        { model: 'HF3514V-2',           brand: 'Myutron',  focalLength: '35 mm',   imageSize: 'Ø17.6 mm (1.1")',     imageCircle: 17.6,  mp: 12,   resolution: '12 MP',  workingDistance: '110 mm',  mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/Myutron_HR_HF3514V_2_001.png' },
+        { model: 'HS3516V',             brand: 'Myutron',  focalLength: '35 mm',   imageSize: 'Ø17.6 mm (1.1")',     imageCircle: 17.6,  mp: 12,   resolution: '12 MP',  workingDistance: '200 mm',  mount: 'C',  aperture: 'F1.6',  image: 'images/lens-fa/Myutron_Fl-chen_HS2514V_001.png' },
+        { model: 'HF5018V-2',           brand: 'Myutron',  focalLength: '50 mm',   imageSize: 'Ø19.3 mm (1.2")',     imageCircle: 19.3,  mp: 12,   resolution: '12 MP',  workingDistance: '192 mm',  mount: 'C',  aperture: 'F1.8',  image: 'images/lens-fa/Myutron_HR_HF5018V_2_001.png' },
+        { model: 'HS5016V',             brand: 'Myutron',  focalLength: '50 mm',   imageSize: 'Ø17.6 mm (1.1")',     imageCircle: 17.6,  mp: 12,   resolution: '12 MP',  workingDistance: '300 mm',  mount: 'C',  aperture: 'F1.6',  image: 'images/lens-fa/Myutron_Fl-chen_HS2514V_001.png' },
+        { model: 'HF7518V-2',           brand: 'Myutron',  focalLength: '75 mm',   imageSize: 'Ø19.3 mm (1.2")',     imageCircle: 19.3,  mp: 12,   resolution: '12 MP',  workingDistance: '290 mm',  mount: 'C',  aperture: 'F1.8',  image: 'images/lens-fa/Myutron_HR_HF7518V_2_001.png' },
+        { model: 'HS7520V',             brand: 'Myutron',  focalLength: '75 mm',   imageSize: 'Ø17.6 mm (1.1")',     imageCircle: 17.6,  mp: 12,   resolution: '12 MP',  workingDistance: '440 mm',  mount: 'C',  aperture: 'F2.0',  image: 'images/lens-fa/Myutron_Fl-chen_HS2514V_001.png' },
+        { model: 'HS10028V',            brand: 'Myutron',  focalLength: '100 mm',  imageSize: 'Ø17.6 mm (1.1")',     imageCircle: 17.6,  mp: 12,   resolution: '12 MP',  workingDistance: '620 mm',  mount: 'C',  aperture: 'F2.8',  image: 'images/lens-fa/Myutron_Fl-chen_HS2514V_001.png' },
+        { model: 'HS0814J',             brand: 'Myutron',  focalLength: '8 mm',    imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 2,    resolution: '2 MP',   workingDistance: '100 mm',  mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/Myutron_Fl-chen_HS0814J_001.png' },
+        { model: 'HS1214J',             brand: 'Myutron',  focalLength: '12 mm',   imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 2,    resolution: '2 MP',   workingDistance: '150 mm',  mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/Myutron_Fl-chen_HS1214J_001.png' },
+        { model: 'HS1614J',             brand: 'Myutron',  focalLength: '16 mm',   imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 2,    resolution: '2 MP',   workingDistance: '200 mm',  mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/Myutron_Fl-chen_HS1614J_001.png' },
+        { model: 'HS2514J',             brand: 'Myutron',  focalLength: '25 mm',   imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 2,    resolution: '2 MP',   workingDistance: '300 mm',  mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/Myutron_Fl-chen_HS2514J_001.png' },
+        { model: 'HS3514J',             brand: 'Myutron',  focalLength: '35 mm',   imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 2,    resolution: '2 MP',   workingDistance: '300 mm',  mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/Myutron_Fl-chen_HS3514J_001.png' },
+        { model: 'HS5018J',             brand: 'Myutron',  focalLength: '50 mm',   imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 2,    resolution: '2 MP',   workingDistance: '500 mm',  mount: 'C',  aperture: 'F1.8',  image: 'images/lens-fa/Myutron_Fl-chen_HS5018J_001.png' },
+        // --- OPT (22 models) ---
+        { model: 'OPT-C1220-10M',       brand: 'OPT',      focalLength: '12 mm',   imageSize: 'Ø17.6 mm (1.1")',     imageCircle: 17.6,  mp: 10,   resolution: '10 MP',  workingDistance: '100 mm',  mount: 'C',  aperture: 'F2.0',  image: 'images/lens-fa/OPT-C2514-10M.png' },
+        { model: 'OPT-C1616-10M',       brand: 'OPT',      focalLength: '16 mm',   imageSize: 'Ø17.6 mm (1.1")',     imageCircle: 17.6,  mp: 10,   resolution: '10 MP',  workingDistance: '100 mm',  mount: 'C',  aperture: 'F1.6',  image: 'images/lens-fa/OPT-C2514-10M.png' },
+        { model: 'OPT-C2514-10M',       brand: 'OPT',      focalLength: '25 mm',   imageSize: 'Ø17.6 mm (1.1")',     imageCircle: 17.6,  mp: 10,   resolution: '10 MP',  workingDistance: '160 mm',  mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/OPT-C2514-10M.png' },
+        { model: 'OPT-C3514-10M',       brand: 'OPT',      focalLength: '35 mm',   imageSize: 'Ø17.6 mm (1.1")',     imageCircle: 17.6,  mp: 10,   resolution: '10 MP',  workingDistance: '160 mm',  mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/OPT-C3514-10M.png' },
+        { model: 'OPT-C5024-10M',       brand: 'OPT',      focalLength: '50 mm',   imageSize: 'Ø17.6 mm (1.1")',     imageCircle: 17.6,  mp: 10,   resolution: '10 MP',  workingDistance: '550 mm',  mount: 'C',  aperture: 'F2.4',  image: 'images/lens-fa/OPT-C5024-10M.png' },
+        { model: 'OPT-C7528-10M',       brand: 'OPT',      focalLength: '75 mm',   imageSize: 'Ø17.6 mm (1.1")',     imageCircle: 17.6,  mp: 10,   resolution: '10 MP',  workingDistance: '600 mm',  mount: 'C',  aperture: 'F2.8',  image: 'images/lens-fa/OPT-C5024-10M.png' },
+        { model: 'OPT-C0420-5M',        brand: 'OPT',      focalLength: '4 mm',    imageSize: 'Ø8 mm (1/2")',        imageCircle: 8.0,   mp: 5,    resolution: '5 MP',   workingDistance: '100 mm',  mount: 'C',  aperture: 'F2.0',  image: 'images/lens-fa/OPT-C0420-5M.png' },
+        { model: 'OPT-C0620-5M',        brand: 'OPT',      focalLength: '6 mm',    imageSize: 'Ø8 mm (1/2")',        imageCircle: 8.0,   mp: 5,    resolution: '5 MP',   workingDistance: '80 mm',   mount: 'C',  aperture: 'F2.0',  image: 'images/lens-fa/OPT-C0420-5M.png' },
+        { model: 'OPT-C2514-5M',        brand: 'OPT',      focalLength: '25 mm',   imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 5,    resolution: '5 MP',   workingDistance: '200 mm',  mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/OPT-C0420-5M.png' },
+        { model: 'OPT-C3514-5M',        brand: 'OPT',      focalLength: '35 mm',   imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 5,    resolution: '5 MP',   workingDistance: '390 mm',  mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/OPT-C0420-5M.png' },
+        { model: 'OPT-C5025-5M',        brand: 'OPT',      focalLength: '50 mm',   imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 5,    resolution: '5 MP',   workingDistance: '570 mm',  mount: 'C',  aperture: 'F2.5',  image: 'images/lens-fa/OPT-C0420-5M.png' },
+        { model: 'OPT-C7528-5M',        brand: 'OPT',      focalLength: '75 mm',   imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 5,    resolution: '5 MP',   workingDistance: '600 mm',  mount: 'C',  aperture: 'F2.8',  image: 'images/lens-fa/OPT-C0420-5M.png' },
+        { model: 'OPT-C0420-2M',        brand: 'OPT',      focalLength: '4 mm',    imageSize: 'Ø8 mm (1/2")',        imageCircle: 8.0,   mp: 2,    resolution: '2 MP',   workingDistance: '100 mm',  mount: 'C',  aperture: 'F2.0',  image: 'images/lens-fa/OPT-C0420-2M.png' },
+        { model: 'OPT-C0620-2M',        brand: 'OPT',      focalLength: '6 mm',    imageSize: 'Ø8 mm (1/2")',        imageCircle: 8.0,   mp: 2,    resolution: '2 MP',   workingDistance: '100 mm',  mount: 'C',  aperture: 'F2.0',  image: 'images/lens-fa/OPT-C0420-2M.png' },
+        { model: 'OPT-C0814-2M',        brand: 'OPT',      focalLength: '8 mm',    imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 2,    resolution: '2 MP',   workingDistance: '100 mm',  mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/OPT-C0420-2M.png' },
+        { model: 'OPT-C1214-2M',        brand: 'OPT',      focalLength: '12 mm',   imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 2,    resolution: '2 MP',   workingDistance: '100 mm',  mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/OPT-C0420-2M.png' },
+        { model: 'OPT-C1614-2M',        brand: 'OPT',      focalLength: '16 mm',   imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 2,    resolution: '2 MP',   workingDistance: '100 mm',  mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/OPT-C0420-2M.png' },
+        { model: 'OPT-C2514-2M',        brand: 'OPT',      focalLength: '25 mm',   imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 2,    resolution: '2 MP',   workingDistance: '180 mm',  mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/OPT-C0420-2M.png' },
+        { model: 'OPT-C3516-2M',        brand: 'OPT',      focalLength: '35 mm',   imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 2,    resolution: '2 MP',   workingDistance: '250 mm',  mount: 'C',  aperture: 'F1.6',  image: 'images/lens-fa/OPT-C0420-2M.png' },
+        { model: 'OPT-C5024-2M',        brand: 'OPT',      focalLength: '50 mm',   imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 2,    resolution: '2 MP',   workingDistance: '500 mm',  mount: 'C',  aperture: 'F2.4',  image: 'images/lens-fa/OPT-C0420-2M.png' },
+        { model: 'OPT-C7528-2M',        brand: 'OPT',      focalLength: '75 mm',   imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 2,    resolution: '2 MP',   workingDistance: '700 mm',  mount: 'C',  aperture: 'F2.8',  image: 'images/lens-fa/OPT-C0420-2M.png' },
+        { model: 'OPT-C10028-2M',       brand: 'OPT',      focalLength: '100 mm',  imageSize: 'Ø16 mm (1")',         imageCircle: 16.0,  mp: 2,    resolution: '2 MP',   workingDistance: '2700 mm', mount: 'C',  aperture: 'F2.8',  image: 'images/lens-fa/2m-serie.jpg' },
+        // --- Tamron (17 models) ---
+        { model: 'M112FM06',            brand: 'Tamron',   focalLength: '6 mm',    imageSize: 'Ø13.3 mm (1/1.2")',   imageCircle: 13.3,  mp: 5,    resolution: '5 MP',   workingDistance: '100 mm',  mount: 'C',  aperture: 'F2.8',  image: 'images/lens-fa/tamron_M112FM06.jpg' },
+        { model: 'M112FM08',            brand: 'Tamron',   focalLength: '8 mm',    imageSize: 'Ø13.3 mm (1/1.2")',   imageCircle: 13.3,  mp: 5,    resolution: '5 MP',   workingDistance: '100 mm',  mount: 'C',  aperture: 'F2.4',  image: 'images/lens-fa/TAMRON_Ento_5MP_M112fm08_001.png' },
+        { model: 'M112FM12',            brand: 'Tamron',   focalLength: '12 mm',   imageSize: 'Ø13.3 mm (1/1.2")',   imageCircle: 13.3,  mp: 5,    resolution: '5 MP',   workingDistance: '100 mm',  mount: 'C',  aperture: 'F2.0',  image: 'images/lens-fa/TAMRON_Ento_5MP_M112fm12_001.png' },
+        { model: 'M112FM16',            brand: 'Tamron',   focalLength: '16 mm',   imageSize: 'Ø13.3 mm (1/1.2")',   imageCircle: 13.3,  mp: 5,    resolution: '5 MP',   workingDistance: '100 mm',  mount: 'C',  aperture: 'F2.0',  image: 'images/lens-fa/TAMRON_Ento_5MP_M112fm16_001.png' },
+        { model: '23FM16SP',            brand: 'Tamron',   focalLength: '16 mm',   imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 5,    resolution: '5 MP',   workingDistance: '150 mm',  mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/23FM16SP.png' },
+        { model: 'M112FM25',            brand: 'Tamron',   focalLength: '25 mm',   imageSize: 'Ø13.3 mm (1/1.2")',   imageCircle: 13.3,  mp: 5,    resolution: '5 MP',   workingDistance: '100 mm',  mount: 'C',  aperture: 'F1.8',  image: 'images/lens-fa/TAMRON_Ento_5MP_M112fm25_001.png' },
+        { model: '23FM25SP',            brand: 'Tamron',   focalLength: '25 mm',   imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 5,    resolution: '5 MP',   workingDistance: '150 mm',  mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/23FM25SP.png' },
+        { model: 'M112FM35',            brand: 'Tamron',   focalLength: '35 mm',   imageSize: 'Ø13.3 mm (1/1.2")',   imageCircle: 13.3,  mp: 5,    resolution: '5 MP',   workingDistance: '200 mm',  mount: 'C',  aperture: 'F2.8',  image: 'images/lens-fa/TAMRON_Ento_5MP_M112fm35_001.png' },
+        { model: 'M112FM50',            brand: 'Tamron',   focalLength: '50 mm',   imageSize: 'Ø13.3 mm (1/1.2")',   imageCircle: 13.3,  mp: 5,    resolution: '5 MP',   workingDistance: '300 mm',  mount: 'C',  aperture: 'F2.8',  image: 'images/lens-fa/TAMRON_Ento_5MP_M112fm50_001.png' },
+        { model: '23FM50SP',            brand: 'Tamron',   focalLength: '50 mm',   imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 5,    resolution: '5 MP',   workingDistance: '200 mm',  mount: 'C',  aperture: 'F2.8',  image: 'images/lens-fa/23FM50SP.png' },
+        { model: 'M112FM75',            brand: 'Tamron',   focalLength: '75 mm',   imageSize: 'Ø13.3 mm (1/1.2")',   imageCircle: 13.3,  mp: 5,    resolution: '5 MP',   workingDistance: '700 mm',  mount: 'C',  aperture: 'F3.5',  image: 'images/lens-fa/TAMRON_Ento_5MP_M112fm75_001.png' },
+        { model: 'M118FM06',            brand: 'Tamron',   focalLength: '6 mm',    imageSize: 'Ø9 mm (1/1.8")',      imageCircle: 9.0,   mp: 2,    resolution: '2 MP',   workingDistance: '100 mm',  mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/M118FM06.png' },
+        { model: 'M118FM08',            brand: 'Tamron',   focalLength: '8 mm',    imageSize: 'Ø9 mm (1/1.8")',      imageCircle: 9.0,   mp: 2,    resolution: '2 MP',   workingDistance: '100 mm',  mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/M118FM08.png' },
+        { model: 'M118FM12',            brand: 'Tamron',   focalLength: '12 mm',   imageSize: 'Ø9 mm (1/1.8")',      imageCircle: 9.0,   mp: 2,    resolution: '2 MP',   workingDistance: '100 mm',  mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/M118FM12.png' },
+        { model: 'M118FM16',            brand: 'Tamron',   focalLength: '16 mm',   imageSize: 'Ø9 mm (1/1.8")',      imageCircle: 9.0,   mp: 2,    resolution: '2 MP',   workingDistance: '100 mm',  mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/M118FM16.png' },
+        { model: 'M118FM25',            brand: 'Tamron',   focalLength: '25 mm',   imageSize: 'Ø9 mm (1/1.8")',      imageCircle: 9.0,   mp: 2,    resolution: '2 MP',   workingDistance: '100 mm',  mount: 'C',  aperture: 'F1.6',  image: 'images/lens-fa/M118FM25.png' },
+        { model: 'M118FM50',            brand: 'Tamron',   focalLength: '50 mm',   imageSize: 'Ø9 mm (1/1.8")',      imageCircle: 9.0,   mp: 2,    resolution: '2 MP',   workingDistance: '200 mm',  mount: 'C',  aperture: 'F2.8',  image: 'images/lens-fa/M118FM50.png' },
+        // --- Tokina (16 models) ---
+        { model: 'TC1620-12MP',         brand: 'Tokina',   focalLength: '16 mm',   imageSize: 'Ø21.6 mm (4/3")',     imageCircle: 21.6,  mp: 12,   resolution: '12 MP',  workingDistance: '100 mm',  mount: 'C',  aperture: 'F2.0',  image: 'images/lens-fa/TC1620-12MPDpZtSY7nJxHag.png' },
+        { model: 'TC2520-12MP',         brand: 'Tokina',   focalLength: '25 mm',   imageSize: 'Ø21.6 mm (4/3")',     imageCircle: 21.6,  mp: 12,   resolution: '12 MP',  workingDistance: '150 mm',  mount: 'C',  aperture: 'F2.0',  image: 'images/lens-fa/TC2520-12MP.png' },
+        { model: 'TC3520-12MP',         brand: 'Tokina',   focalLength: '35 mm',   imageSize: 'Ø21.6 mm (4/3")',     imageCircle: 21.6,  mp: 12,   resolution: '12 MP',  workingDistance: '200 mm',  mount: 'C',  aperture: 'F2.0',  image: 'images/lens-fa/TC3520-12MP.png' },
+        { model: 'TC5020-12MP',         brand: 'Tokina',   focalLength: '50 mm',   imageSize: 'Ø21.6 mm (4/3")',     imageCircle: 21.6,  mp: 12,   resolution: '12 MP',  workingDistance: '300 mm',  mount: 'C',  aperture: 'F2.0',  image: 'images/lens-fa/TC5020-12MP.png' },
+        { model: 'TC0816-10MP',         brand: 'Tokina',   focalLength: '8 mm',    imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 10,   resolution: '10 MP',  workingDistance: '150 mm',  mount: 'C',  aperture: 'F1.6',  image: 'images/lens-fa/TC0816-10MP.png' },
+        { model: 'TC1216-10MP',         brand: 'Tokina',   focalLength: '12 mm',   imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 10,   resolution: '10 MP',  workingDistance: '100 mm',  mount: 'C',  aperture: 'F1.6',  image: 'images/lens-fa/TC1216-10MP.png' },
+        { model: 'TC1616-10MP',         brand: 'Tokina',   focalLength: '16 mm',   imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 10,   resolution: '10 MP',  workingDistance: '200 mm',  mount: 'C',  aperture: 'F1.6',  image: 'images/lens-fa/TC1616-10MP.png' },
+        { model: 'TC2514-10MP',         brand: 'Tokina',   focalLength: '25 mm',   imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 10,   resolution: '10 MP',  workingDistance: '200 mm',  mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/TC2514-10MP.png' },
+        { model: 'TC3514-10MP',         brand: 'Tokina',   focalLength: '35 mm',   imageSize: 'Ø11 mm (2/3")',       imageCircle: 11.0,  mp: 10,   resolution: '10 MP',  workingDistance: '300 mm',  mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/TC3514-10MP.png' },
+        { model: 'TC5018-10MP',         brand: 'Tokina',   focalLength: '50 mm',   imageSize: 'Ø16 mm (1")',         imageCircle: 16.0,  mp: 10,   resolution: '10 MP',  workingDistance: '400 mm',  mount: 'C',  aperture: 'F1.8',  image: 'images/lens-fa/TC5018-10MP.png' },
+        { model: 'TC7520-10MP',         brand: 'Tokina',   focalLength: '75 mm',   imageSize: 'Ø16 mm (1")',         imageCircle: 16.0,  mp: 10,   resolution: '10 MP',  workingDistance: '900 mm',  mount: 'C',  aperture: 'F2.0',  image: 'images/lens-fa/TC7520-10MP.png' },
+        { model: 'TC1216-5MP',          brand: 'Tokina',   focalLength: '12 mm',   imageSize: 'Ø16 mm (1")',         imageCircle: 16.0,  mp: 5,    resolution: '5 MP',   workingDistance: '200 mm',  mount: 'C',  aperture: 'F1.6',  image: 'images/lens-fa/TC1216-5MP.png' },
+        { model: 'TC1616-5MP',          brand: 'Tokina',   focalLength: '16 mm',   imageSize: 'Ø16 mm (1")',         imageCircle: 16.0,  mp: 5,    resolution: '5 MP',   workingDistance: '350 mm',  mount: 'C',  aperture: 'F1.6',  image: 'images/lens-fa/TC1616-5MP.png' },
+        { model: 'TC2016-5MP',          brand: 'Tokina',   focalLength: '20 mm',   imageSize: 'Ø16 mm (1")',         imageCircle: 16.0,  mp: 5,    resolution: '5 MP',   workingDistance: '450 mm',  mount: 'C',  aperture: 'F1.6',  image: 'images/lens-fa/TC1616-5MP.png' },
+        { model: 'TC2516-5MP',          brand: 'Tokina',   focalLength: '25 mm',   imageSize: 'Ø16 mm (1")',         imageCircle: 16.0,  mp: 5,    resolution: '5 MP',   workingDistance: '450 mm',  mount: 'C',  aperture: 'F1.6',  image: 'images/lens-fa/TC2516-5MP.png' },
+        { model: 'TC3514-5MP',          brand: 'Tokina',   focalLength: '35 mm',   imageSize: 'Ø16 mm (1")',         imageCircle: 16.0,  mp: 5,    resolution: '5 MP',   workingDistance: '450 mm',  mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/TC3514-5MP.png' },
+        // --- Spacecom (3 models) ---
+        { model: 'VHF25M-MP',           brand: 'Spacecom', focalLength: '25 mm',   imageSize: 'Ø16 mm (1")',         imageCircle: 16.0,  mp: 10,   resolution: '10 MP',  workingDistance: '300 mm',  mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/VHF25M-MP.png' },
+        { model: 'VHF35M-MP',           brand: 'Spacecom', focalLength: '35 mm',   imageSize: 'Ø16 mm (1")',         imageCircle: 16.0,  mp: 10,   resolution: '10 MP',  workingDistance: '300 mm',  mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/VHF35M-MP.png' },
+        { model: 'VHF16M-MP',           brand: 'Spacecom', focalLength: '16 mm',   imageSize: 'Ø16 mm (1")',         imageCircle: 16.0,  mp: 5,    resolution: '5 MP',   workingDistance: '300 mm',  mount: 'C',  aperture: 'F1.4',  image: 'images/lens-fa/VHF16M-MP.png' }
     ];
 
     // Track models explicitly deleted or renamed by Admin so defaults are not re-added on reload
@@ -199,21 +298,145 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
+    // Bumped whenever the bundled FA catalog is replaced wholesale, so browsers
+    // holding the previous catalog in localStorage rebuild instead of merging.
+    const FA_CATALOG_VERSION = '2026.12-maxxvision-entocentric';
+
     try {
         const savedLensData = localStorage.getItem('vision_lensData');
         if (savedLensData) {
-            const parsed = JSON.parse(savedLensData);
+            let parsed = JSON.parse(savedLensData);
+            const defaultModels = new Set(lensData.map(item => item.model));
+
+            if (localStorage.getItem('vision_faCatalogVersion') !== FA_CATALOG_VERSION) {
+                // One-time migration: the old Hikrobot-only FA catalog (all models
+                // prefixed MVL-) was retired. Drop those rows and any stale copy of a
+                // model the new catalog ships, so the fresh entries win. Lenses the
+                // user added themselves are kept.
+                parsed = parsed.filter(item =>
+                    !defaultModels.has(item.model) && !/^MVL-/.test(item.model));
+                deletedModelsMap.fa = [];
+                saveDeletedModels();
+                localStorage.setItem('vision_faCatalogVersion', FA_CATALOG_VERSION);
+            }
+
             const existingModels = new Set(parsed.map(item => item.model));
             const deletedSet = new Set(deletedModelsMap.fa);
             const newDefaults = lensData.filter(item => !existingModels.has(item.model) && !deletedSet.has(item.model));
+
+            // Backfill catalog metadata onto rows cached by an earlier release
+            const defaultsByModel = new Map(lensData.map(item => [item.model, item]));
+            parsed.forEach(item => {
+                const def = defaultsByModel.get(item.model);
+                if (!def) return;
+                ['brand', 'image', 'imageCircle', 'mp', 'resolution', 'workingDistance', 'mount', 'aperture']
+                    .forEach(key => {
+                        if (item[key] === undefined && def[key] !== undefined) item[key] = def[key];
+                    });
+            });
+
             lensData = [...parsed, ...newDefaults];
             localStorage.setItem('vision_lensData', JSON.stringify(lensData));
+        } else {
+            localStorage.setItem('vision_faCatalogVersion', FA_CATALOG_VERSION);
         }
     } catch (e) { }
 
     const saveLensData = () => {
-        localStorage.setItem('vision_lensData', JSON.stringify(lensData));
+        try {
+            localStorage.setItem('vision_lensData', JSON.stringify(lensData));
+            return true;
+        } catch (e) {
+            // Quota is the realistic failure here: uploaded pictures are stored inline.
+            showToast(tr('toastStorageFull'), 'error', 6000);
+            return false;
+        }
     };
+
+    // =========================================================================
+    // Lens catalog pagination (50 products per page, same behaviour as Camera)
+    // =========================================================================
+    const LENS_ITEMS_PER_PAGE = 50;
+
+    // Current page + last rendered dataset for each lens catalog
+    const lensPageState = {
+        fa:   { page: 1, data: [] },
+        tele: { page: 1, data: [] }
+    };
+
+    // Reset a catalog back to page 1 (used on search / tab switch / CRUD changes)
+    function resetLensPage(kind) {
+        if (lensPageState[kind]) lensPageState[kind].page = 1;
+    }
+
+    /**
+     * Renders the page buttons for a lens catalog.
+     * Mirrors renderPagination() used by the Camera table: prev / up-to-5 pages / next.
+     */
+    function renderLensPagination(containerId, kind, totalItems, rerender) {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+        container.innerHTML = '';
+
+        const totalPages = Math.ceil(totalItems / LENS_ITEMS_PER_PAGE);
+        if (totalPages <= 1) return;
+
+        const state = lensPageState[kind];
+
+        const makeBtn = (cls, html, disabled, onClick) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = `page-btn ${cls}`;
+            b.innerHTML = html;
+            b.disabled = !!disabled;
+            b.onclick = onClick;
+            container.appendChild(b);
+            return b;
+        };
+
+        makeBtn(state.page === 1 ? 'disabled' : '', '<i data-lucide="chevron-left"></i>', state.page === 1, () => {
+            if (state.page > 1) { state.page--; rerender(); }
+        });
+
+        // Show at most 5 page buttons, centred on the current page
+        let startPage = Math.max(1, state.page - 2);
+        const endPage = Math.min(totalPages, startPage + 4);
+        if (endPage - startPage < 4) startPage = Math.max(1, endPage - 4);
+
+        for (let i = startPage; i <= endPage; i++) {
+            makeBtn(i === state.page ? 'active' : '', String(i), false, () => {
+                state.page = i;
+                rerender();
+            });
+        }
+
+        makeBtn(state.page === totalPages ? 'disabled' : '', '<i data-lucide="chevron-right"></i>',
+            state.page === totalPages, () => {
+                if (state.page < totalPages) { state.page++; rerender(); }
+            });
+
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    // Clamps the stored page to the dataset and returns the slice to display
+    function getLensPageSlice(kind, data) {
+        const state = lensPageState[kind];
+        state.data = Array.isArray(data) ? data : [];
+        const totalPages = Math.ceil(state.data.length / LENS_ITEMS_PER_PAGE) || 1;
+        if (state.page > totalPages) state.page = totalPages;
+        if (state.page < 1) state.page = 1;
+        const start = (state.page - 1) * LENS_ITEMS_PER_PAGE;
+        return state.data.slice(start, start + LENS_ITEMS_PER_PAGE);
+    }
+
+    // Footer label: shows the visible range ("51-100") once the list spans several pages
+    function lensShowingLabel(kind, totalItems) {
+        if (totalItems <= LENS_ITEMS_PER_PAGE) return String(totalItems);
+        const page = lensPageState[kind].page;
+        const start = (page - 1) * LENS_ITEMS_PER_PAGE + 1;
+        const end = Math.min(page * LENS_ITEMS_PER_PAGE, totalItems);
+        return `${start}-${end}`;
+    }
 
     // Lens Table Elements
     const lensTbody = document.getElementById('lens-tbody');
@@ -224,12 +447,24 @@ document.addEventListener('DOMContentLoaded', () => {
     function renderLensTable(data) {
         if (!lensTbody) return;
         lensTbody.innerHTML = '';
-        data.forEach((lens, index) => {
+        const pageItems = getLensPageSlice('fa', data);
+        const offset = (lensPageState.fa.page - 1) * LENS_ITEMS_PER_PAGE;
+        pageItems.forEach((lens, index) => {
             const row = document.createElement('tr');
             row.innerHTML = `
-                <td>${index + 1}</td>
+                <td>${offset + index + 1}</td>
+                <td>
+                    <span class="lens-thumb${lens.image ? '' : ' is--empty'}" title="${lens.model}">
+                        ${lens.image
+                            ? `<img class="lens-thumb-img" src="${lens.image}" alt="${lens.model}" loading="lazy"
+                                    onerror="this.closest('.lens-thumb').classList.add('is--empty'); this.remove();">`
+                            : ''}<i data-lucide="aperture" class="lens-thumb-fallback"></i>
+                    </span>
+                </td>
                 <td><span class="model-name">${lens.model}</span></td>
+                <td><span class="brand-badge">${lens.brand || '—'}</span></td>
                 <td><span class="focal-badge">${lens.focalLength}</span></td>
+                <td><span class="mag-badge">${lens.resolution || (getLensMP(lens) + ' MP')}</span></td>
                 <td><span class="sensor-badge">${lens.imageSize}</span></td>
                 <td class="admin-only-col" style="text-align: center;">
                     <div class="row-action-btns">
@@ -247,10 +482,19 @@ document.addEventListener('DOMContentLoaded', () => {
             const delBtn = row.querySelector('.row-btn-delete');
             if (editBtn) editBtn.addEventListener('click', (e) => { e.stopPropagation(); openProductCrudModal('fa', 'edit', lens.model); });
             if (delBtn) delBtn.addEventListener('click', (e) => { e.stopPropagation(); deleteProductByModel('fa', lens.model); });
+            if (lens.image) {
+                const thumbEl = row.querySelector('.lens-thumb');
+                if (thumbEl) thumbEl.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (!thumbEl.classList.contains('is--empty')) openLensImagePreview(lens);
+                });
+            }
             lensTbody.appendChild(row);
         });
-        if (lensShowingCount) lensShowingCount.textContent = data.length;
-        if (lensTotalCount) lensTotalCount.textContent = lensData.length;
+        if (lensShowingCount) lensShowingCount.textContent = lensShowingLabel('fa', data.length);
+        if (lensTotalCount) lensTotalCount.textContent = data.length;
+        renderLensPagination('lens-pagination-container', 'fa', data.length,
+            () => renderLensTable(lensPageState.fa.data));
         if (typeof lucide !== 'undefined') lucide.createIcons();
     }
 
@@ -259,65 +503,281 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Telecentric Lens Data from Computar (TEC-V and TEC-M Series)
     let teleLensData = [
-        // TEC-V Series (1" and 1.1" Sensor)
-        { model: 'TEC-V10110MPW WI', sensorSize: '1"', workingDistance: '110.2 mm' },
-        { model: 'TEC-V05110MPW WI', sensorSize: '1"', workingDistance: '110.2 mm' },
-        { model: 'TEC-V10110MPW', sensorSize: '1"', workingDistance: '110.2 mm' },
-        { model: 'TEC-V05110MPW', sensorSize: '1"', workingDistance: '110.2 mm' },
-        { model: 'TEC-V1065MPW', sensorSize: '1"', workingDistance: '65.2 mm' },
-        { model: 'TEC-V0565MPW', sensorSize: '1"', workingDistance: '65.2 mm' },
-        { model: 'TEC-V0345165MPY-WI', sensorSize: '1.1"', workingDistance: '165.2 mm' },
-        { model: 'TEC-V7X', sensorSize: '1.1"', workingDistance: '182 - 577.2 mm' },
-        // TEC-M Series (2/3" Sensor)
-        { model: 'TEC-M60110MPC', sensorSize: '2/3"', workingDistance: '110 mm' },
-        { model: 'TEC-M60110MP', sensorSize: '2/3"', workingDistance: '110 mm' },
-        { model: 'TEC-M40110MPC', sensorSize: '2/3"', workingDistance: '110.5 mm' },
-        { model: 'TEC-M40110MP', sensorSize: '2/3"', workingDistance: '110.5 mm' },
-        { model: 'TEC-M30110MPC', sensorSize: '2/3"', workingDistance: '111.4 mm' },
-        { model: 'TEC-M30110MP', sensorSize: '2/3"', workingDistance: '111.4 mm' },
-        { model: 'TEC-M6065MPC', sensorSize: '2/3"', workingDistance: '64 mm' },
-        { model: 'TEC-M6065MP', sensorSize: '2/3"', workingDistance: '64 mm' },
-        { model: 'TEC-M4065MPC', sensorSize: '2/3"', workingDistance: '65.3 mm' },
-        { model: 'TEC-M4065MP', sensorSize: '2/3"', workingDistance: '65.3 mm' },
-        { model: 'TEC-M20110MPC', sensorSize: '2/3"', workingDistance: '110.9 mm' },
-        { model: 'TEC-M20110MP', sensorSize: '2/3"', workingDistance: '110.9 mm' },
-        { model: 'TEC-M15110MPC', sensorSize: '2/3"', workingDistance: '110.7 mm' },
-        { model: 'TEC-M15110MP', sensorSize: '2/3"', workingDistance: '110.7 mm' },
-        { model: 'TEC-M10110MPC', sensorSize: '2/3"', workingDistance: '111.5 mm' },
-        { model: 'TEC-M10110MP', sensorSize: '2/3"', workingDistance: '111.5 mm' },
-        { model: 'TEC-M08110MPC', sensorSize: '2/3"', workingDistance: '111 mm' },
-        { model: 'TEC-M08110MP', sensorSize: '2/3"', workingDistance: '111 mm' },
-        { model: 'TEC-M05110MPC', sensorSize: '2/3"', workingDistance: '111.8 mm' },
-        { model: 'TEC-M05110MP', sensorSize: '2/3"', workingDistance: '111.8 mm' },
-        { model: 'TEC-M03110MPC', sensorSize: '2/3"', workingDistance: '111 mm' },
-        { model: 'TEC-M03110MP', sensorSize: '2/3"', workingDistance: '111 mm' },
-        { model: 'TEC-M2065MPC', sensorSize: '2/3"', workingDistance: '65.4 mm' },
-        { model: 'TEC-M2065MP', sensorSize: '2/3"', workingDistance: '65.4 mm' },
-        { model: 'TEC-M1065MPC', sensorSize: '2/3"', workingDistance: '65.5 mm' },
-        { model: 'TEC-M1065MP', sensorSize: '2/3"', workingDistance: '65.5 mm' },
-        { model: 'TEC-M0865MPC', sensorSize: '2/3"', workingDistance: '66 mm' },
-        { model: 'TEC-M0865MP', sensorSize: '2/3"', workingDistance: '66 mm' },
-        { model: 'TEC-M0565MPC', sensorSize: '2/3"', workingDistance: '65.5 mm' },
-        { model: 'TEC-M0565MP', sensorSize: '2/3"', workingDistance: '65.5 mm' },
-        { model: 'TEC-M55MPW', sensorSize: '2/3"', workingDistance: '139 - 1000 mm' },
-        { model: 'TEC-M55', sensorSize: '2/3"', workingDistance: '140 mm - Inf.' }
+        // =========================================================================
+        // MaxxVision telecentric catalog - 12 MP SWIR class (Myutron FTV-SW)
+        // Source: maxxvision.com/produkte/objektive/telezentrisch (12 MP filter)
+        // SWIR = short-wave infrared (approx. 900-1700 nm): these need an InGaAs
+        // SWIR camera, they are NOT for ordinary visible-light sensors.
+        // =========================================================================
+        // --- Myutron 12 MP SWIR (3 models) - MaxxVision telecentric catalog ---
+        { model: 'FTV10-110SW',   brand: 'Myutron', sensorSize: '1.1"',  workingDistance: '110 mm',  mag: '1.0', resolution: '12 MP (SWIR)',  spectrum: 'SWIR', mount: 'C', aperture: 'F7.0',  image: 'images/lens-tele/ftv-sw-serie.jpg' },
+        { model: 'FTV20-110SW',   brand: 'Myutron', sensorSize: '1.1"',  workingDistance: '110 mm',  mag: '2.0', resolution: '12 MP (SWIR)',  spectrum: 'SWIR', mount: 'C', aperture: 'F7.0',  image: 'images/lens-tele/ftv-sw-serie.jpg' },
+        { model: 'FTV40C-110SW',  brand: 'Myutron', sensorSize: '1.1"',  workingDistance: '110 mm',  mag: '4.0', resolution: '12 MP (SWIR)',  spectrum: 'SWIR', mount: 'C', aperture: 'F20.0', image: 'images/lens-tele/ftv-sw-serie.jpg' },
+
+        // =========================================================================
+        // MaxxVision telecentric catalog - 25 MP class (Myutron)
+        // Source: maxxvision.com/produkte/objektive/telezentrisch (25 MP filter)
+        // Note: some models state the image circle directly (e.g. Ø 18.1 mm)
+        //       instead of a sensor format; imageCircle carries that value in mm.
+        // =========================================================================
+        // --- Myutron 25 MP class (25 models) - MaxxVision telecentric catalog ---
+        { model: 'MGTL022V',    brand: 'Myutron', sensorSize: 'Ø 18.1 mm',  imageCircle: 18.1,  workingDistance: '202 mm',    mag: '0.22',  resolution: '25 MP', mount: 'C', aperture: 'F6.0',  image: 'images/lens-tele/LSTL0XXX-F.jpg' },
+        { model: 'MGTL0164V',   brand: 'Myutron', sensorSize: 'Ø 18.4 mm',  imageCircle: 18.4,  workingDistance: '202 mm',    mag: '0.164', resolution: '25 MP', mount: 'C', aperture: 'F6.0',  image: 'images/lens-tele/LSTL0XXX-F.jpg' },
+        { model: 'MGTL0132V',   brand: 'Myutron', sensorSize: 'Ø 18.1 mm',  imageCircle: 18.1,  workingDistance: '202 mm',    mag: '0.132', resolution: '25 MP', mount: 'C', aperture: 'F6.0',  image: 'images/lens-tele/LSTL0XXX-F.jpg' },
+        { model: 'MGTL02V',     brand: 'Myutron', sensorSize: 'Ø 16 mm',    imageCircle: 16.0,  workingDistance: '202 mm',    mag: '0.2',   resolution: '25 MP', mount: 'C', aperture: 'F6.0',  image: 'images/lens-tele/LSTL0XXX-F.jpg' },
+        { model: 'MGTL015V',    brand: 'Myutron', sensorSize: 'Ø 16 mm',    imageCircle: 16.0,  workingDistance: '202 mm',    mag: '0.15',  resolution: '25 MP', mount: 'C', aperture: 'F6.0',  image: 'images/lens-tele/LSTL0XXX-F.jpg' },
+        { model: 'MGTL012V',    brand: 'Myutron', sensorSize: 'Ø 16 mm',    imageCircle: 16.0,  workingDistance: '202 mm',    mag: '0.12',  resolution: '25 MP', mount: 'C', aperture: 'F6.0',  image: 'images/lens-tele/LSTL0XXX-F.jpg' },
+        { model: 'FTV60-110',   brand: 'Myutron', sensorSize: '1.1"',       workingDistance: '110 mm',    mag: '6.0',   resolution: '25 MP', mount: 'C', aperture: 'F30.0', image: 'images/lens-tele/Myutron_OT_FTV60-110.png' },
+        { model: 'FTV40-110',   brand: 'Myutron', sensorSize: '1.1"',       workingDistance: '110 mm',    mag: '4.0',   resolution: '25 MP', mount: 'C', aperture: 'F20.0', image: 'images/lens-tele/Myutron_OT_FTV60-110.png' },
+        { model: 'FTV30-110',   brand: 'Myutron', sensorSize: '1.1"',       workingDistance: '110 mm',    mag: '3.0',   resolution: '25 MP', mount: 'C', aperture: 'F16.0', image: 'images/lens-tele/Myutron_OT_FTV60-110.png' },
+        { model: 'MGTL0345V',   brand: 'Myutron', sensorSize: '1.1"',       workingDistance: '160 mm',    mag: '0.345', resolution: '25 MP', mount: 'C', aperture: 'F4.8',  image: 'images/lens-tele/MGTL03V.png' },
+        { model: 'FTV20-110',   brand: 'Myutron', sensorSize: '1.1"',       workingDistance: '110 mm',    mag: '2.0',   resolution: '25 MP', mount: 'C', aperture: 'F11.5', image: 'images/lens-tele/Myutron_OT_FTV60-110.png' },
+        { model: 'FTV15-110',   brand: 'Myutron', sensorSize: '1.1"',       workingDistance: '110 mm',    mag: '1.5',   resolution: '25 MP', mount: 'C', aperture: 'F10.1', image: 'images/lens-tele/Myutron_OT_FTV60-110.png' },
+        { model: 'FTV10-110',   brand: 'Myutron', sensorSize: '1.1"',       workingDistance: '110 mm',    mag: '1.0',   resolution: '25 MP', mount: 'C', aperture: 'F7.0',  image: 'images/lens-tele/Myutron_OT_FTV10.png' },
+        { model: 'FTV08-110',   brand: 'Myutron', sensorSize: '1.1"',       workingDistance: '115 mm',    mag: '0.8',   resolution: '25 MP', mount: 'C', aperture: 'F6.2',  image: 'images/lens-tele/Myutron_OT_FTV05.png' },
+        { model: 'FTV07-110',   brand: 'Myutron', sensorSize: '1.1"',       workingDistance: '115 mm',    mag: '0.7',   resolution: '25 MP', mount: 'C', aperture: 'F6.4',  image: 'images/lens-tele/Myutron_OT_FTV05.png' },
+        { model: 'FTV05-110',   brand: 'Myutron', sensorSize: '1.1"',       workingDistance: '114.7 mm',  mag: '0.5',   resolution: '25 MP', mount: 'C', aperture: 'F6.3',  image: 'images/lens-tele/Myutron_OT_FTV05.png' },
+        { model: 'FTV60-150',   brand: 'Myutron', sensorSize: '1.1"',       workingDistance: '150 mm',    mag: '6.0',   resolution: '25 MP', mount: 'C', aperture: 'F33.0', image: 'images/lens-tele/Myutron_OT_FTV60-110.png' },
+        { model: 'FTV40-150',   brand: 'Myutron', sensorSize: '1.1"',       workingDistance: '150 mm',    mag: '4.0',   resolution: '25 MP', mount: 'C', aperture: 'F22.0', image: 'images/lens-tele/Myutron_OT_FTV60-110.png' },
+        { model: 'FTV30-150',   brand: 'Myutron', sensorSize: '1.1"',       workingDistance: '150 mm',    mag: '3.0',   resolution: '25 MP', mount: 'C', aperture: 'F17.4', image: 'images/lens-tele/Myutron_OT_FTV60-110.png' },
+        { model: 'FTV20-150',   brand: 'Myutron', sensorSize: '1.1"',       workingDistance: '150 mm',    mag: '2.0',   resolution: '25 MP', mount: 'C', aperture: 'F13.5', image: 'images/lens-tele/Myutron_OT_FTV60-110.png' },
+        { model: 'FTV15-150',   brand: 'Myutron', sensorSize: '1.1"',       workingDistance: '150 mm',    mag: '1.5',   resolution: '25 MP', mount: 'C', aperture: 'F11.8', image: 'images/lens-tele/Myutron_OT_FTV60-110.png' },
+        { model: 'FTV10-150',   brand: 'Myutron', sensorSize: '1.1"',       workingDistance: '150 mm',    mag: '1.0',   resolution: '25 MP', mount: 'C', aperture: 'F9.1',  image: 'images/lens-tele/Myutron_OT_FTV10.png' },
+        { model: 'FTV08-150',   brand: 'Myutron', sensorSize: '1.1"',       workingDistance: '150 mm',    mag: '0.8',   resolution: '25 MP', mount: 'C', aperture: 'F8.1',  image: 'images/lens-tele/Myutron_OT_FTV05.png' },
+        { model: 'FTV07-150',   brand: 'Myutron', sensorSize: '1.1"',       workingDistance: '150 mm',    mag: '0.7',   resolution: '25 MP', mount: 'C', aperture: 'F9.0',  image: 'images/lens-tele/Myutron_OT_FTV05.png' },
+        { model: 'FTV05-150',   brand: 'Myutron', sensorSize: '1.1"',       workingDistance: '150 mm',    mag: '0.5',   resolution: '25 MP', mount: 'C', aperture: 'F6.3',  image: 'images/lens-tele/Myutron_OT_FTV05.png' },
+
+        // =========================================================================
+        // MaxxVision telecentric catalog - 5 MP class (Myutron / OPT / Hikrobot)
+        // Source: maxxvision.com/produkte/objektive/telezentrisch (5 MP filter)
+        // =========================================================================
+        // --- Myutron (49 models) - MaxxVision telecentric catalog, 5 MP ---
+        { model: 'MGTL022VM',           brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '150.7 mm',  mag: '0.22',  resolution: '5 MP', mount: 'C', aperture: 'F5.2',  image: 'images/lens-tele/MGTL022VM.png' },
+        { model: 'MGTL017VM',           brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '150.6 mm',  mag: '0.17',  resolution: '5 MP', mount: 'C', aperture: 'F5.2',  image: 'images/lens-tele/MGTL017VM.png' },
+        { model: 'MGTL019VM',           brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '150.6 mm',  mag: '0.19',  resolution: '5 MP', mount: 'C', aperture: 'F5.7',  image: 'images/lens-tele/MGTL017VM.png' },
+        { model: 'MGTL014VM-180',       brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '180 mm',    mag: '0.14',  resolution: '5 MP', mount: 'C', aperture: 'F4.4',  image: 'images/lens-tele/MGTL014VM-180.png' },
+        { model: 'MGTL014VM',           brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '150.3 mm',  mag: '0.14',  resolution: '5 MP', mount: 'C', aperture: 'F4.3',  image: 'images/lens-tele/MGTL014VM.png' },
+        { model: 'MGTL10V',             brand: 'Myutron',  sensorSize: '1.1"',    workingDistance: '71 mm',     mag: '1.0',   resolution: '5 MP', mount: 'C', aperture: 'F5.4',  image: 'images/lens-tele/MGTL10V.png' },
+        { model: 'MGTL10VC',            brand: 'Myutron',  sensorSize: '1.1"',    workingDistance: '71 mm',     mag: '1.0',   resolution: '5 MP', mount: 'C', aperture: 'F5.4',  image: 'images/lens-tele/MGTL10VC.png' },
+        { model: 'MGTL069VM',           brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '109 mm',    mag: '0.69',  resolution: '5 MP', mount: 'C', aperture: 'F6.6',  image: 'images/lens-tele/MGTL069VM.png' },
+        { model: 'MGTL069VMC',          brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '109 mm',    mag: '0.69',  resolution: '5 MP', mount: 'C', aperture: 'F6.6',  image: 'images/lens-tele/MGTL069VMC.png' },
+        { model: 'MGTL05VM',            brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '109 mm',    mag: '0.5',   resolution: '5 MP', mount: 'C', aperture: 'F4.7',  image: 'images/lens-tele/MGTL069VM.png' },
+        { model: 'MGTL05VMC',           brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '109 mm',    mag: '0.5',   resolution: '5 MP', mount: 'C', aperture: 'F4.7',  image: 'images/lens-tele/MGTL069VMC.png' },
+        { model: 'MGTL04VM',            brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '109 mm',    mag: '0.4',   resolution: '5 MP', mount: 'C', aperture: 'F5.0',  image: 'images/lens-tele/MGTL04VM.png' },
+        { model: 'MGTL04VMC',           brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '109 mm',    mag: '0.4',   resolution: '5 MP', mount: 'C', aperture: 'F5.0',  image: 'images/lens-tele/MGTL04VMC.png' },
+        { model: 'MGTL0345VM',          brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '111 mm',    mag: '0.345', resolution: '5 MP', mount: 'C', aperture: 'F4.9',  image: 'images/lens-tele/MGTL04VM.png' },
+        { model: 'MGTL0345VMC',         brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '111 mm',    mag: '0.345', resolution: '5 MP', mount: 'C', aperture: 'F4.9',  image: 'images/lens-tele/MGTL04VMC.png' },
+        { model: 'MGTL03VM',            brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '111 mm',    mag: '0.3',   resolution: '5 MP', mount: 'C', aperture: 'F5.0',  image: 'images/lens-tele/MGTL04VM.png' },
+        { model: 'MGTL03VMC',           brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '111 mm',    mag: '0.3',   resolution: '5 MP', mount: 'C', aperture: 'F5.0',  image: 'images/lens-tele/MGTL04VMC.png' },
+        { model: 'MGTL023H',            brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '109 mm',    mag: '0.23',  resolution: '5 MP', mount: 'C', aperture: 'F5.2',  image: 'images/lens-tele/MGTL023H.png' },
+        { model: 'FT60-110R',           brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '112 mm',    mag: '6.0',   resolution: '5 MP', mount: 'C', aperture: 'F33.0', image: 'images/lens-tele/telezentrisches-objektiv-myutron-FT-WD110.jpg' },
+        { model: 'FT60C-110R',          brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '112 mm',    mag: '6.0',   resolution: '5 MP', mount: 'C', aperture: 'F33.0', image: 'images/lens-tele/telezentrisches-objektiv-myutron-FT-WD110.jpg' },
+        { model: 'FT40-65R',            brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '65 mm',     mag: '4.0',   resolution: '5 MP', mount: 'C', aperture: 'F17.8', image: 'images/lens-tele/FT40-65.png' },
+        { model: 'FT20-65R',            brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '65 mm',     mag: '2.0',   resolution: '5 MP', mount: 'C', aperture: 'F13.5', image: 'images/lens-tele/FT40-65.png' },
+        { model: 'FT15-65R',            brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '65 mm',     mag: '1.5',   resolution: '5 MP', mount: 'C', aperture: 'F11.9', image: 'images/lens-tele/FT40-65.png' },
+        { model: 'FT10-65R',            brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '65 mm',     mag: '1.0',   resolution: '5 MP', mount: 'C', aperture: 'F11.1', image: 'images/lens-tele/FT10-65.png' },
+        { model: 'FT08-65R',            brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '66 mm',     mag: '0.8',   resolution: '5 MP', mount: 'C', aperture: 'F10',   image: 'images/lens-tele/FT10-65.png' },
+        { model: 'FT05-65R',            brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '65 mm',     mag: '0.5',   resolution: '5 MP', mount: 'C', aperture: 'F9.6',  image: 'images/lens-tele/FT05-65.png' },
+        { model: 'FT60C-65R',           brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '65 mm',     mag: '6.0',   resolution: '5 MP', mount: 'C', aperture: 'F26.8', image: 'images/lens-tele/FT60C-65.png' },
+        { model: 'FT40C-65R',           brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '65 mm',     mag: '4.0',   resolution: '5 MP', mount: 'C', aperture: 'F17.8', image: 'images/lens-tele/FT60C-65.png' },
+        { model: 'FT20C-65R',           brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '65 mm',     mag: '2.0',   resolution: '5 MP', mount: 'C', aperture: 'F13.5', image: 'images/lens-tele/FT60C-65.png' },
+        { model: 'FT15C-65R',           brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '65 mm',     mag: '1.5',   resolution: '5 MP', mount: 'C', aperture: 'F11.9', image: 'images/lens-tele/FT60C-65.png' },
+        { model: 'FT10C-65R',           brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '65 mm',     mag: '1.0',   resolution: '5 MP', mount: 'C', aperture: 'F11.1', image: 'images/lens-tele/FT10C-65deAAnC94sBrFM.png' },
+        { model: 'FT08C-65R',           brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '65 mm',     mag: '0.8',   resolution: '5 MP', mount: 'C', aperture: 'F10',   image: 'images/lens-tele/FT10C-65deAAnC94sBrFM.png' },
+        { model: 'FT05C-65R',           brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '65 mm',     mag: '0.5',   resolution: '5 MP', mount: 'C', aperture: 'F9.6',  image: 'images/lens-tele/FT08C-65.png' },
+        { model: 'FT30-65R',            brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '65 mm',     mag: '2.0',   resolution: '5 MP', mount: 'C', aperture: 'F12.5', image: 'images/lens-tele/telezentrisches-objektiv-myutron-FT-WD65.jpg' },
+        { model: 'FT30C-65R',           brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '65 mm',     mag: '2.0',   resolution: '5 MP', mount: 'C', aperture: 'F12.5', image: 'images/lens-tele/telezentrisches-objektiv-myutron-FT-WD65.jpg' },
+        { model: 'FT20-110',            brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '110 mm',    mag: '2.0',   resolution: '5 MP', mount: 'C', aperture: 'F13.5', image: 'images/lens-tele/FT20-110.png' },
+        { model: 'FT15-110',            brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '110 mm',    mag: '1.5',   resolution: '5 MP', mount: 'C', aperture: 'F11.9', image: 'images/lens-tele/FT15-110.png' },
+        { model: 'FT10-110',            brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '110 mm',    mag: '1.0',   resolution: '5 MP', mount: 'C', aperture: 'F11.1', image: 'images/lens-tele/FT15-110.png' },
+        { model: 'FT08-110',            brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '110 mm',    mag: '0.8',   resolution: '5 MP', mount: 'C', aperture: 'F11.1', image: 'images/lens-tele/FT15-110.png' },
+        { model: 'FT05-110',            brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '110 mm',    mag: '0.5',   resolution: '5 MP', mount: 'C', aperture: 'F9.6',  image: 'images/lens-tele/FT05-110.png' },
+        { model: 'FT20C-110',           brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '110 mm',    mag: '2.0',   resolution: '5 MP', mount: 'C', aperture: 'F13.5', image: 'images/lens-tele/FT20C-110.png' },
+        { model: 'FT15C-110',           brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '110 mm',    mag: '1.5',   resolution: '5 MP', mount: 'C', aperture: 'F11.9', image: 'images/lens-tele/FT15C-110.png' },
+        { model: 'FT10C-110',           brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '110 mm',    mag: '1.0',   resolution: '5 MP', mount: 'C', aperture: 'F11.1', image: 'images/lens-tele/FT15C-110.png' },
+        { model: 'FT08C-110',           brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '110 mm',    mag: '0.8',   resolution: '5 MP', mount: 'C', aperture: 'F11.1', image: 'images/lens-tele/FT15C-110.png' },
+        { model: 'FT05C-110',           brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '110 mm',    mag: '0.5',   resolution: '5 MP', mount: 'C', aperture: 'F9.6',  image: 'images/lens-tele/FT05C-110.png' },
+        { model: 'FT30-110R',           brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '112 mm',    mag: '3.0',   resolution: '5 MP', mount: 'C', aperture: 'F17.2', image: 'images/lens-tele/telezentrisches-objektiv-myutron-FT-WD110.jpg' },
+        { model: 'FT30C-110R',          brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '112 mm',    mag: '3.0',   resolution: '5 MP', mount: 'C', aperture: 'F17.2', image: 'images/lens-tele/telezentrisches-objektiv-myutron-FT-WD110.jpg' },
+        { model: 'FT40-110R',           brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '112 mm',    mag: '4.0',   resolution: '5 MP', mount: 'C', aperture: 'F22.0', image: 'images/lens-tele/telezentrisches-objektiv-myutron-FT-WD110.jpg' },
+        { model: 'FT40C-110R',          brand: 'Myutron',  sensorSize: '2/3"',    workingDistance: '112 mm',    mag: '4.0',   resolution: '5 MP', mount: 'C', aperture: 'F22.0', image: 'images/lens-tele/telezentrisches-objektiv-myutron-FT-WD110.jpg' },
+        // --- OPT (50 models) - MaxxVision telecentric catalog, 5 MP ---
+        { model: 'OPT-TS0638-70',       brand: 'OPT',      sensorSize: '1"',      workingDistance: '70 mm',     mag: '0.638', resolution: '5 MP', mount: 'C', aperture: 'F8.7',  image: 'images/lens-tele/OPT-TS0638-70.png' },
+        { model: 'OPT-TS046-110',       brand: 'OPT',      sensorSize: '1"',      workingDistance: '110 mm',    mag: '0.46',  resolution: '5 MP', mount: 'C', aperture: 'F7.8',  image: 'images/lens-tele/OPT-TS0638-70.png' },
+        { model: 'OPT-TS0438-70',       brand: 'OPT',      sensorSize: '2/3"',    workingDistance: '70 mm',     mag: '0.438', resolution: '5 MP', mount: 'C', aperture: 'F6.0',  image: 'images/lens-tele/OPT-TS0638-70.png' },
+        { model: 'OPT-TS0346-70',       brand: 'OPT',      sensorSize: '1/1.8"',  workingDistance: '70 mm',     mag: '0.346', resolution: '5 MP', mount: 'C', aperture: 'F4.7',  image: 'images/lens-tele/OPT-TS0638-70.png' },
+        { model: 'OPT-TS0346-138',      brand: 'OPT',      sensorSize: '1"',      workingDistance: '128 mm',    mag: '0.346', resolution: '5 MP', mount: 'C', aperture: 'F6.5',  image: 'images/lens-tele/OPT-TS0638-70.png' },
+        { model: 'OPT-TS0277-70',       brand: 'OPT',      sensorSize: '1/2.5"',  workingDistance: '70 mm',     mag: '0.277', resolution: '5 MP', mount: 'C', aperture: 'F4.2',  image: 'images/lens-tele/OPT-TS0638-70.png' },
+        { model: 'OPT-TS0258-189',      brand: 'OPT',      sensorSize: '1"',      workingDistance: '189 mm',    mag: '0.258', resolution: '5 MP', mount: 'C', aperture: 'F7.8',  image: 'images/lens-tele/OPT-TS0638-70.png' },
+        { model: 'OPT-TS0250-110',      brand: 'OPT',      sensorSize: '1/1.8"',  workingDistance: '110 mm',    mag: '0.250', resolution: '5 MP', mount: 'C', aperture: 'F4.7',  image: 'images/lens-tele/OPT-TS0638-70.png' },
+        { model: 'OPT-TS0238-138',      brand: 'OPT',      sensorSize: '2/3"',    workingDistance: '128 mm',    mag: '0.238', resolution: '5 MP', mount: 'C', aperture: 'F5.4',  image: 'images/lens-tele/OPT-TS0638-70.png' },
+        { model: 'OPT-TS0206-228',      brand: 'OPT',      sensorSize: '1"',      workingDistance: '228 mm',    mag: '0.206', resolution: '5 MP', mount: 'C', aperture: 'F8.7',  image: 'images/lens-tele/OPT-TS0638-70.png' },
+        { model: 'OPT-TS0188-138',      brand: 'OPT',      sensorSize: '1/1.8"',  workingDistance: '128 mm',    mag: '0.188', resolution: '5 MP', mount: 'C', aperture: 'F4.7',  image: 'images/lens-tele/OPT-TS0638-70.png' },
+        { model: 'OPT-TS0178-189',      brand: 'OPT',      sensorSize: '2/3"',    workingDistance: '189 mm',    mag: '0.178', resolution: '5 MP', mount: 'C', aperture: 'F5.4',  image: 'images/lens-tele/OPT-TS0638-70.png' },
+        { model: 'OPT-TS0166-258-AL',   brand: 'OPT',      sensorSize: '1"',      workingDistance: '258 mm',    mag: '0.166', resolution: '5 MP', mount: 'C', aperture: 'F6.5',  image: 'images/lens-tele/OPT-TS0638-70.png' },
+        { model: 'OPT-TS0142-228',      brand: 'OPT',      sensorSize: '2/3"',    workingDistance: '228 mm',    mag: '0.142', resolution: '5 MP', mount: 'C', aperture: 'F5.4',  image: 'images/lens-tele/OPT-TS0638-70.png' },
+        { model: 'OPT-TS0140-189',      brand: 'OPT',      sensorSize: '1/1.8"',  workingDistance: '189 mm',    mag: '0.140', resolution: '5 MP', mount: 'C', aperture: 'F4.7',  image: 'images/lens-tele/OPT-TS0638-70.png' },
+        { model: 'OPT-TS0138-280',      brand: 'OPT',      sensorSize: '1"',      workingDistance: '280 mm',    mag: '0.138', resolution: '5 MP', mount: 'C', aperture: 'F6.5',  image: 'images/lens-tele/OPT-TS0638-70.png' },
+        { model: 'OPT-TS0113-258',      brand: 'OPT',      sensorSize: '2/3"',    workingDistance: '258 mm',    mag: '0.114', resolution: '5 MP', mount: 'C', aperture: 'F5.4',  image: 'images/lens-tele/OPT-TS0638-70.png' },
+        { model: 'OPT-TS0113-189',      brand: 'OPT',      sensorSize: '1/2.5"',  workingDistance: '189 mm',    mag: '0.113', resolution: '5 MP', mount: 'C', aperture: 'F4.2',  image: 'images/lens-tele/OPT-TS0638-70.png' },
+        { model: 'OPT-TS0113-228',      brand: 'OPT',      sensorSize: '1/1.8"',  workingDistance: '228 mm',    mag: '0.113', resolution: '5 MP', mount: 'C', aperture: 'F4.7',  image: 'images/lens-tele/OPT-TS0638-70.png' },
+        { model: 'OPT-TS0110-300',      brand: 'OPT',      sensorSize: '1"',      workingDistance: '300 mm',    mag: '0.110', resolution: '5 MP', mount: 'C', aperture: 'F6.5',  image: 'images/lens-tele/OPT-TS0638-70.png' },
+        { model: 'OPT-TS0095-280-AL',   brand: 'OPT',      sensorSize: '2/3"',    workingDistance: '280 mm',    mag: '0.095', resolution: '5 MP', mount: 'C', aperture: 'F5.4',  image: 'images/lens-tele/OPT-TS0638-70.png' },
+        { model: 'OPT-TS0090-228',      brand: 'OPT',      sensorSize: '1/2.5"',  workingDistance: '228 mm',    mag: '0.090', resolution: '5 MP', mount: 'C', aperture: 'F4.2',  image: 'images/lens-tele/OPT-TS0638-70.png' },
+        { model: 'OPT-TS0090-258',      brand: 'OPT',      sensorSize: '1/1.8"',  workingDistance: '258 mm',    mag: '0.090', resolution: '5 MP', mount: 'C', aperture: 'F4.7',  image: 'images/lens-tele/OPT-TS0638-70.png' },
+        { model: 'OPT-TS0087-330',      brand: 'OPT',      sensorSize: '1"',      workingDistance: '330 mm',    mag: '0.087', resolution: '5 MP', mount: 'C', aperture: 'F6.5',  image: 'images/lens-tele/OPT-TS0638-70.png' },
+        { model: 'OPT-TS0075-300',      brand: 'OPT',      sensorSize: '2/3"',    workingDistance: '300 mm',    mag: '0.076', resolution: '5 MP', mount: 'C', aperture: 'F5.4',  image: 'images/lens-tele/OPT-TS0638-70.png' },
+        { model: 'OPT-TS0075-280',      brand: 'OPT',      sensorSize: '1/1.8"',  workingDistance: '280 mm',    mag: '0.075', resolution: '5 MP', mount: 'C', aperture: 'F4.7',  image: 'images/lens-tele/OPT-TS0638-70.png' },
+        { model: 'OPT-TS0072-258',      brand: 'OPT',      sensorSize: '1/2.5"',  workingDistance: '258 mm',    mag: '0.072', resolution: '5 MP', mount: 'C', aperture: 'F4.2',  image: 'images/lens-tele/OPT-TS0638-70.png' },
+        { model: 'OPT-TS0069-410',      brand: 'OPT',      sensorSize: '1"',      workingDistance: '410 mm',    mag: '0.069', resolution: '5 MP', mount: 'C', aperture: 'F6.5',  image: 'images/lens-tele/OPT-TS0638-70.png' },
+        { model: 'OPT-TS0060-280',      brand: 'OPT',      sensorSize: '1/2.5"',  workingDistance: '280 mm',    mag: '0.060', resolution: '5 MP', mount: 'C', aperture: 'F4.2',  image: 'images/lens-tele/OPT-TS0638-70.png' },
+        { model: 'OPT-TS0060-300',      brand: 'OPT',      sensorSize: '1/1.8"',  workingDistance: '300 mm',    mag: '0.060', resolution: '5 MP', mount: 'C', aperture: 'F4.7',  image: 'images/lens-tele/OPT-TS0638-70.png' },
+        { model: 'OPT-TS0060-330',      brand: 'OPT',      sensorSize: '2/3"',    workingDistance: '330 mm',    mag: '0.060', resolution: '5 MP', mount: 'C', aperture: 'F5.4',  image: 'images/lens-tele/OPT-TS0638-70.png' },
+        { model: 'OPT-TS0048-300',      brand: 'OPT',      sensorSize: '1/2.5"',  workingDistance: '300 mm',    mag: '0.048', resolution: '5 MP', mount: 'C', aperture: 'F4.2',  image: 'images/lens-tele/OPT-TS0638-70.png' },
+        { model: 'OPT-TS0048-410',      brand: 'OPT',      sensorSize: '2/3"',    workingDistance: '410 mm',    mag: '0.048', resolution: '5 MP', mount: 'C', aperture: 'F5.4',  image: 'images/lens-tele/OPT-TS0638-70.png' },
+        { model: 'OPT-AS05-65A',        brand: 'OPT',      sensorSize: '2/3"',    workingDistance: '65 mm',     mag: '0.5',   resolution: '5 MP', mount: 'C', aperture: 'F5.0',  image: 'images/lens-tele/OPT-AS05-65A.png' },
+        { model: 'OPT-AS05-65C',        brand: 'OPT',      sensorSize: '2/3"',    workingDistance: '65 mm',     mag: '0.5',   resolution: '5 MP', mount: 'C', aperture: 'F5.0',  image: 'images/lens-tele/OPT-AS05-65A.png' },
+        { model: 'OPT-AS04-96A',        brand: 'OPT',      sensorSize: '2/3"',    workingDistance: '96 mm',     mag: '0.4',   resolution: '5 MP', mount: 'C', aperture: 'F5.0',  image: 'images/lens-tele/OPT-AS05-65A.png' },
+        { model: 'OPT-AS03-110A',       brand: 'OPT',      sensorSize: '2/3"',    workingDistance: '110 mm',    mag: '0.3',   resolution: '5 MP', mount: 'C', aperture: 'F3.75', image: 'images/lens-tele/OPT-AS05-65A.png' },
+        { model: 'OPT-AS03-110C',       brand: 'OPT',      sensorSize: '2/3"',    workingDistance: '110 mm',    mag: '0.3',   resolution: '5 MP', mount: 'C', aperture: 'F3.75', image: 'images/lens-tele/OPT-AS05-65A.png' },
+        { model: 'OPT-AS0166-166A',     brand: 'OPT',      sensorSize: '2/3"',    workingDistance: '166 mm',    mag: '0.166', resolution: '5 MP', mount: 'C', aperture: 'F3.3',  image: 'images/lens-tele/OPT-AS0166-166A.png' },
+        { model: 'OPT-KS05-220-110',    brand: 'OPT',      sensorSize: '1"',      workingDistance: '220 mm',    mag: '0.5',   resolution: '5 MP', mount: 'C', aperture: 'F8',    image: 'images/lens-tele/OPT-KS055-220-110.png' },
+        { model: 'OPT-KS0367-220-110',  brand: 'OPT',      sensorSize: '1"',      workingDistance: '220 mm',    mag: '0.367', resolution: '5 MP', mount: 'C', aperture: 'F8',    image: 'images/lens-tele/OPT-KS055-220-110.png' },
+        { model: 'OPT-KS0345-220-110',  brand: 'OPT',      sensorSize: '1"',      workingDistance: '220 mm',    mag: '0.345', resolution: '5 MP', mount: 'C', aperture: 'F8',    image: 'images/lens-tele/OPT-KS055-220-110.png' },
+        { model: 'OPT-KS03-180-118',    brand: 'OPT',      sensorSize: '1/1.8"',  workingDistance: '180 mm',    mag: '0.3',   resolution: '5 MP', mount: 'C', aperture: 'F8',    image: 'images/lens-tele/OPT-KS055-220-110.png' },
+        { model: 'OPT-KS03-180-230',    brand: 'OPT',      sensorSize: '2/3"',    workingDistance: '180 mm',    mag: '0.3',   resolution: '5 MP', mount: 'C', aperture: 'F10',   image: 'images/lens-tele/OPT-KS055-220-110.png' },
+        { model: 'OPT-KS03-180C-230',   brand: 'OPT',      sensorSize: '2/3"',    workingDistance: '180 mm',    mag: '0.3',   resolution: '5 MP', mount: 'C', aperture: 'F10',   image: 'images/lens-tele/OPT-KS055-220-110.png' },
+        { model: 'OPT-KS03-220-230',    brand: 'OPT',      sensorSize: '2/3"',    workingDistance: '220 mm',    mag: '0.3',   resolution: '5 MP', mount: 'C', aperture: 'F10',   image: 'images/lens-tele/OPT-KS055-220-110.png' },
+        { model: 'OPT-KS03-220C-230',   brand: 'OPT',      sensorSize: '2/3"',    workingDistance: '220 mm',    mag: '0.3',   resolution: '5 MP', mount: 'C', aperture: 'F10',   image: 'images/lens-tele/OPT-KS055-220-110.png' },
+        { model: 'OPT-KS022-200-118',   brand: 'OPT',      sensorSize: '1/1.8"',  workingDistance: '200 mm',    mag: '0.22',  resolution: '5 MP', mount: 'C', aperture: 'F8',    image: 'images/lens-tele/OPT-KS022-200-118.png' },
+        { model: 'OPT-KS022-200-230',   brand: 'OPT',      sensorSize: '2/3"',    workingDistance: '200 mm',    mag: '0.22',  resolution: '5 MP', mount: 'C', aperture: 'F10',   image: 'images/lens-tele/OPT-KS022-200-118.png' },
+        { model: 'OPT-KS014-190-125',   brand: 'OPT',      sensorSize: '1/2.5"',  workingDistance: '190 mm',    mag: '0.14',  resolution: '5 MP', mount: 'C', aperture: 'F8',    image: 'images/lens-tele/OPT-KS022-200-118.png' },
+        // --- Hikrobot (6 models) - MaxxVision telecentric catalog, 5 MP ---
+        { model: 'MVL-MY-4-110-MP',     brand: 'Hikrobot', sensorSize: '2/3"',    workingDistance: '110 mm',    mag: '4.0',   resolution: '5 MP', mount: 'C', aperture: 'F22',   image: 'images/lens-tele/MVL-MY-4-110-MP.png' },
+        { model: 'MVL-MY-2-110-MP',     brand: 'Hikrobot', sensorSize: '2/3"',    workingDistance: '110 mm',    mag: '2.0',   resolution: '5 MP', mount: 'C', aperture: 'F13.6', image: 'images/lens-tele/MVL-MY-2-110-MP.png' },
+        { model: 'MVL-MY-1-110-MP',     brand: 'Hikrobot', sensorSize: '2/3"',    workingDistance: '110 mm',    mag: '1.0',   resolution: '5 MP', mount: 'C', aperture: 'F11',   image: 'images/lens-tele/MVL-MY-2-110-MP.png' },
+        { model: 'MVL-MY-08-130-MP',    brand: 'Hikrobot', sensorSize: '2/3"',    workingDistance: '130 mm',    mag: '0.8',   resolution: '5 MP', mount: 'C', aperture: 'F11.2', image: 'images/lens-tele/MVL-MY-08-130-MP.png' },
+        { model: 'MVL-MY-07-145-MP',    brand: 'Hikrobot', sensorSize: '2/3"',    workingDistance: '145 mm',    mag: '0.7',   resolution: '5 MP', mount: 'C', aperture: 'F11.2', image: 'images/lens-tele/MVL-MY-07-145-MP.png' },
+        { model: 'MVL-MY-05-110-MP',    brand: 'Hikrobot', sensorSize: '2/3"',    workingDistance: '110 mm',    mag: '0.5',   resolution: '5 MP', mount: 'C', aperture: 'F9.3',  image: 'images/lens-tele/MVL-MY-07-145-MP.png' }
     ];
 
     try {
         const savedTeleLensData = localStorage.getItem('vision_teleLensData');
         if (savedTeleLensData) {
             const parsed = JSON.parse(savedTeleLensData);
-            const existingModels = new Set(parsed.map(item => item.model));
+            // Backfill catalog metadata added in later versions (brand / image / aperture)
+            // onto rows already cached in localStorage from an earlier release.
+            const defaultsByModel = new Map(teleLensData.map(item => [item.model, item]));
+            parsed.forEach(item => {
+                const def = defaultsByModel.get(item.model);
+                if (!def) return;
+                ['brand', 'image', 'aperture', 'mount', 'resolution', 'imageCircle', 'spectrum'].forEach(key => {
+                    if (item[key] === undefined && def[key] !== undefined) item[key] = def[key];
+                });
+            });
+            // Drop cached telecentric lenses that have no image (e.g. removed imageless defaults)
+            const cleanedParsed = parsed.filter(item => item && typeof item.image === 'string' && item.image.trim() !== '');
+            const existingModels = new Set(cleanedParsed.map(item => item.model));
             const deletedSet = new Set(deletedModelsMap.tele);
             const newDefaults = teleLensData.filter(item => !existingModels.has(item.model) && !deletedSet.has(item.model));
-            teleLensData = [...parsed, ...newDefaults];
+            teleLensData = [...cleanedParsed, ...newDefaults];
             localStorage.setItem('vision_teleLensData', JSON.stringify(teleLensData));
         }
     } catch (e) { }
 
     const saveTeleLensData = () => {
-        localStorage.setItem('vision_teleLensData', JSON.stringify(teleLensData));
+        try {
+            localStorage.setItem('vision_teleLensData', JSON.stringify(teleLensData));
+            return true;
+        } catch (e) {
+            // Quota is the realistic failure here: uploaded pictures are stored inline.
+            showToast(tr('toastStorageFull'), 'error', 6000);
+            return false;
+        }
     };
+
+    // ---- Lens image lightbox (telecentric catalog thumbnails) ----
+    let lensImagePreviewEl = null;
+
+    function closeLensImagePreview() {
+        if (lensImagePreviewEl) lensImagePreviewEl.classList.remove('active');
+    }
+
+    function openLensImagePreview(lens) {
+        if (!lens || !lens.image) return;
+
+        if (!lensImagePreviewEl) {
+            lensImagePreviewEl = document.createElement('div');
+            lensImagePreviewEl.className = 'lens-preview-overlay';
+            lensImagePreviewEl.innerHTML = `
+                <div class="lens-preview-box" role="dialog" aria-modal="true">
+                    <button type="button" class="lens-preview-close" aria-label="Close">&times;</button>
+                    <div class="lens-preview-figure"><img alt=""></div>
+                    <div class="lens-preview-meta">
+                        <h4 class="lens-preview-title"></h4>
+                        <div class="lens-preview-specs"></div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(lensImagePreviewEl);
+
+            lensImagePreviewEl.addEventListener('click', (e) => {
+                if (e.target === lensImagePreviewEl || e.target.closest('.lens-preview-close')) {
+                    closeLensImagePreview();
+                }
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') closeLensImagePreview();
+            });
+        }
+
+        const img = lensImagePreviewEl.querySelector('.lens-preview-figure img');
+        img.src = lens.image;
+        img.alt = lens.model;
+
+        const BRAND_LABELS = { hik: 'Hikrobot', basler: 'Basler', cognex: 'Cognex' };
+        const brandLabel = lens.brand ? (BRAND_LABELS[lens.brand] || lens.brand) : '';
+        lensImagePreviewEl.querySelector('.lens-preview-title').textContent =
+            lens.model + (brandLabel ? ' \u2014 ' + brandLabel : '');
+
+        // The three catalogs are described by different headline specs:
+        // a camera by its resolution, an FA lens by focal length, a telecentric
+        // lens by magnification. Pick the right set rather than forcing one shape.
+        const isCamera = !!lens.dimensions && !lens.focalLength && !lens.mag;
+        const isFA = !!lens.focalLength;
+
+        const specs = (isCamera
+            ? [
+                ['Resolution', lens.resolution],
+                ['Sensor', lens.sensorSize],
+                ['Sensor model', lens.sensor],
+                ['Sensor W \u00d7 H', lens.dimensions ? lens.dimensions + ' mm' : null],
+                ['Pixel size', lens.pixelSize],
+                ['Frame rate', lens.fpsShutter],
+                ['Shutter', lens.shutter],
+                ['Colour mode', lens.colorMode],
+                ['Spectrum', lens.spectrum],
+                ['Interface', lens.interface],
+                ['Mount', lens.mount],
+                ['Series', lens.series]
+            ]
+            : [
+                isFA ? ['Focal length', lens.focalLength]
+                     : ['\u03b2 (Mag.)', getTeleLensMag(lens) + 'x'],
+                ['Sensor', lens.sensorSize || lens.imageSize],
+                ['WD / MOD', lens.workingDistance],
+                ['Resolution', lens.resolution],
+                ['Mount', lens.mount],
+                ['Aperture', lens.aperture]
+            ]
+        ).filter(([, v]) => v);
+
+        lensImagePreviewEl.querySelector('.lens-preview-specs').innerHTML = specs
+            .map(([k, v]) => `<div class="lens-preview-spec"><span>${k}</span><strong>${v}</strong></div>`)
+            .join('');
+
+        lensImagePreviewEl.classList.add('active');
+    }
 
     // Tele Lens Table Elements
     const teleTbody = document.getElementById('tele-tbody');
@@ -328,12 +788,27 @@ document.addEventListener('DOMContentLoaded', () => {
     function renderTeleTable(data) {
         if (!teleTbody) return;
         teleTbody.innerHTML = '';
-        data.forEach((lens, index) => {
+        const pageItems = getLensPageSlice('tele', data);
+        const offset = (lensPageState.tele.page - 1) * LENS_ITEMS_PER_PAGE;
+        pageItems.forEach((lens, index) => {
             const row = document.createElement('tr');
+            const thumb = lens.image
+                ? `<img class="lens-thumb-img" src="${lens.image}" alt="${lens.model}" loading="lazy"
+                        onerror="this.closest('.lens-thumb').classList.add('is--empty'); this.remove();">`
+                : '';
             row.innerHTML = `
-                <td>${index + 1}</td>
-                <td><span class="model-name">${lens.model}</span></td>
+                <td>${offset + index + 1}</td>
+                <td>
+                    <span class="lens-thumb${lens.image ? '' : ' is--empty'}" title="${lens.model}">
+                        ${thumb}<i data-lucide="aperture" class="lens-thumb-fallback"></i>
+                    </span>
+                </td>
+                <td><span class="model-name">${lens.model}</span>${lens.spectrum === 'SWIR'
+                    ? '<span class="spectrum-badge" title="Short-wave infrared (~900-1700nm) - c\u1ea7n camera SWIR InGaAs, kh\u00f4ng d\u00f9ng cho camera \u00e1nh s\u00e1ng kh\u1ea3 ki\u1ebfn">SWIR</span>'
+                    : ''}</td>
+                <td><span class="brand-badge">${lens.brand || '—'}</span></td>
                 <td><span class="sensor-badge">${lens.sensorSize}</span></td>
+                <td><span class="mag-badge">${getTeleLensMag(lens)}x</span></td>
                 <td><span class="dimension-badge">${lens.workingDistance}</span></td>
                 <td class="admin-only-col" style="text-align: center;">
                     <div class="row-action-btns">
@@ -351,10 +826,20 @@ document.addEventListener('DOMContentLoaded', () => {
             const delBtn = row.querySelector('.row-btn-delete');
             if (editBtn) editBtn.addEventListener('click', (e) => { e.stopPropagation(); openProductCrudModal('tele', 'edit', lens.model); });
             if (delBtn) delBtn.addEventListener('click', (e) => { e.stopPropagation(); deleteProductByModel('tele', lens.model); });
+            if (lens.image) {
+                const thumbEl = row.querySelector('.lens-thumb');
+                if (thumbEl) thumbEl.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (thumbEl.classList.contains('is--empty')) return;
+                    openLensImagePreview(lens);
+                });
+            }
             teleTbody.appendChild(row);
         });
-        if (teleShowingCount) teleShowingCount.textContent = data.length;
-        if (teleTotalCount) teleTotalCount.textContent = teleLensData.length;
+        if (teleShowingCount) teleShowingCount.textContent = lensShowingLabel('tele', data.length);
+        if (teleTotalCount) teleTotalCount.textContent = data.length;
+        renderLensPagination('tele-pagination-container', 'tele', data.length,
+            () => renderTeleTable(lensPageState.tele.data));
         if (typeof lucide !== 'undefined') lucide.createIcons();
     }
 
@@ -386,191 +871,362 @@ document.addEventListener('DOMContentLoaded', () => {
     // Camera Data from Hikrobotics - CH & CS Area Scan Camera series
     let cameraData = [
         // ===== CH Series (GigE High-End) =====
-        { model: 'MV-CH100-60GM/GC', resolution: '4096 × 2460', sensorSize: '1"', dimensions: '14.13 × 8.49' },
-        { model: 'MV-CH120-10GM/GC', resolution: '4096 × 3000', sensorSize: '1.1"', dimensions: '14.13 × 10.35' },
-        { model: 'MV-CH120-20GM/GC', resolution: '4096 × 3072', sensorSize: '1"', dimensions: '13.11 × 9.83' },
-        { model: 'MV-CH120-60GM/GC', resolution: '4096 × 3000', sensorSize: '1.1"', dimensions: '14.13 × 10.35' },
-        { model: 'MV-CH140-60GM/GC', resolution: '4708 × 2824', sensorSize: '1"', dimensions: '14.12 × 8.47' },
-        { model: 'MV-CH160-60GM', resolution: '4000 × 4000', sensorSize: '1.1"', dimensions: '12.80 × 12.80' },
-        { model: 'MV-CH250-21GM/GC', resolution: '5120 × 5120', sensorSize: '23x23mm', dimensions: '23.00 × 23.00' },
-        { model: 'MV-CH250-90GM/GC/GN', resolution: '5120 × 5120', sensorSize: '1.1"', dimensions: '12.80 × 12.80' },
-        { model: 'MV-CH310-10GM/GC', resolution: '6464 × 4852', sensorSize: 'APS-C', dimensions: '22.30 × 16.70' },
-        { model: 'MV-CH1520-90GM', resolution: '16320 × 9600', sensorSize: 'Large Format', dimensions: '53.00 × 29.40' },
+        { model: 'MV-CH100-60GM/GC', resolution: '4096 × 2460', sensorSize: '1"', dimensions: '14.13 × 8.49', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-ch-serie-eol_front1QCHxBl4I1WaM.jpg' },
+        { model: 'MV-CH120-10GM/GC', resolution: '4096 × 3000', sensorSize: '1.1"', dimensions: '14.13 × 10.35', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-ch-serie-eol_front1QCHxBl4I1WaM.jpg' },
+        { model: 'MV-CH120-20GM/GC', resolution: '4096 × 3072', sensorSize: '1"', dimensions: '13.11 × 9.83', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-ch-serie-v4_front.jpg' },
+        { model: 'MV-CH120-60GM/GC', resolution: '4096 × 3000', sensorSize: '1.1"', dimensions: '14.13 × 10.35', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-ch-serie-v4_front.jpg' },
+        { model: 'MV-CH140-60GM/GC', resolution: '4708 × 2824', sensorSize: '1"', dimensions: '14.12 × 8.47', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-ch-serie-eol_front1QCHxBl4I1WaM.jpg' },
+        { model: 'MV-CH160-60GM', resolution: '4000 × 4000', sensorSize: '1.1"', dimensions: '12.80 × 12.80', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-ch-serie-eol_front1QCHxBl4I1WaM.jpg' },
+        { model: 'MV-CH250-90GM/GC/GN', resolution: '5120 × 5120', sensorSize: '1.1"', dimensions: '12.80 × 12.80', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-ch-serie-eol_front1QCHxBl4I1WaM.jpg' },
+        { model: 'MV-CH310-10GM/GC', resolution: '6464 × 4852', sensorSize: 'APS-C', dimensions: '22.30 × 16.70', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-ch-serie_front.jpg' },
 
         // Classic CH models
-        { model: 'MV-CH050-10UM/UC', resolution: '2448 × 2048', sensorSize: '2/3"', dimensions: '8.45 × 7.07' },
-        { model: 'MV-CH089-10GM/GC', resolution: '4096 × 2160', sensorSize: '1"', dimensions: '14.13 × 7.45' },
-        { model: 'MV-CH210-90YM', resolution: '5120 × 4096', sensorSize: '4/3"', dimensions: '18.43 × 14.75' },
-        { model: 'MV-CH250-20XM', resolution: '5120 × 5120', sensorSize: 'APS-H', dimensions: '23.04 × 23.04' },
+        { model: 'MV-CH089-10GM/GC', resolution: '4096 × 2160', sensorSize: '1"', dimensions: '14.13 × 7.45', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-ch-serie-eol_front1QCHxBl4I1WaM.jpg' },
+        { model: 'MV-CH210-90YM', resolution: '5120 × 4096', sensorSize: '4/3"', dimensions: '18.43 × 14.75', image: 'images/camera/65-MP-CoaXPress-Kamera_MV-CH650-90YMC_front.jpg' },
 
         // CH120 - 10GigE (IMX253, 1.1" sensor)
-        { model: 'MV-CH120-15TM-M58S-NF', resolution: '4096 × 3000', sensorSize: '1.1"', dimensions: '14.13 × 10.35' },
-        { model: 'MV-CH120-15TC-M58S-NF', resolution: '4096 × 3000', sensorSize: '1.1"', dimensions: '14.13 × 10.35' },
 
         // CH250 - PYTHON25K (23x23mm sensor)
-        { model: 'MV-CH250-20CM-M58S-NN', resolution: '5120 × 5120', sensorSize: '23x23mm', dimensions: '23.04 × 23.04' },
-        { model: 'MV-CH250-25TM-M58S-NF', resolution: '5120 × 5120', sensorSize: '23x23mm', dimensions: '23.04 × 23.04' },
-        { model: 'MV-CH250-25TM-F-NF', resolution: '5120 × 5120', sensorSize: '23x23mm', dimensions: '23.04 × 23.04' },
-        { model: 'MV-CH250-25TC-M58S-NF', resolution: '5120 × 5120', sensorSize: '23x23mm', dimensions: '23.04 × 23.04' },
+        { model: 'MV-CH250-20CM-M58S-NN', resolution: '5120 × 5120', sensorSize: '23x23mm', dimensions: '23.04 × 23.04', shutter: 'Global', image: 'images/camera/mv-ch250-20cm_front.jpg' },
+        { model: 'MV-CH250-25TM-M58S-NF', resolution: '5120 × 5120', sensorSize: '23x23mm', dimensions: '23.04 × 23.04', shutter: 'Global', image: 'images/camera/HikVision_GigE_CH_002_Back2.png' },
+        { model: 'MV-CH250-25TM-F-NF', resolution: '5120 × 5120', sensorSize: '23x23mm', dimensions: '23.04 × 23.04', shutter: 'Global', image: 'images/camera/HikVision_GigE_CH_001_Front1.png' },
+        { model: 'MV-CH250-25TC-M58S-NF', resolution: '5120 × 5120', sensorSize: '23x23mm', dimensions: '23.04 × 23.04', shutter: 'Global', image: 'images/camera/HikVision_GigE_CH_001_Front1.png' },
 
         // CH250 - BSI (1.1" sensor)
-        { model: 'MV-CH250-60UM', resolution: '5120 × 5120', sensorSize: '1.1"', dimensions: '12.80 × 12.80' },
-        { model: 'MV-CH250-60UC', resolution: '5120 × 5120', sensorSize: '1.1"', dimensions: '12.80 × 12.80' },
 
         // CH250 - GMAX0505 (1.1" sensor)
-        { model: 'MV-CH250-90UM V4', resolution: '5120 × 5120', sensorSize: '1.1"', dimensions: '12.80 × 12.80' },
-        { model: 'MV-CH250-90UC V4', resolution: '5120 × 5120', sensorSize: '1.1"', dimensions: '12.80 × 12.80' },
-        { model: 'MV-CH250-90TM-M58S-NF', resolution: '5120 × 5120', sensorSize: '1.1"', dimensions: '12.80 × 12.80' },
-        { model: 'MV-CH250-90TC-M58S-NF', resolution: '5120 × 5120', sensorSize: '1.1"', dimensions: '12.80 × 12.80' },
-        { model: 'MV-CH250-90VM', resolution: '5120 × 5120', sensorSize: '1.1"', dimensions: '12.80 × 12.80' },
-        { model: 'MV-CH250-90VC', resolution: '5120 × 5120', sensorSize: '1.1"', dimensions: '12.80 × 12.80' },
-        { model: 'MV-CH250-92TM-C-NF V2', resolution: '5120 × 5120', sensorSize: '1.1"', dimensions: '12.80 × 12.80' },
-        { model: 'MV-CH250-92TC-C-NF V2', resolution: '5120 × 5120', sensorSize: '1.1"', dimensions: '12.80 × 12.80' },
+        { model: 'MV-CH250-90UM V4', resolution: '5120 × 5120', sensorSize: '1.1"', dimensions: '12.80 × 12.80', image: 'images/camera/usb3-vision-kamera_hikrobot_mv-ch-serie_front.jpg' },
+        { model: 'MV-CH250-90UC V4', resolution: '5120 × 5120', sensorSize: '1.1"', dimensions: '12.80 × 12.80', image: 'images/camera/usb3-vision-kamera_hikrobot_mv-ch-serie_front.jpg' },
+        { model: 'MV-CH250-90VM', resolution: '5120 × 5120', sensorSize: '1.1"', dimensions: '12.80 × 12.80', shutter: 'Global', image: 'images/camera/MV-CH250-90VM_front.jpg' },
+        { model: 'MV-CH250-90VC', resolution: '5120 × 5120', sensorSize: '1.1"', dimensions: '12.80 × 12.80', shutter: 'Global', image: 'images/camera/MV-CH250-90VM_front.jpg' },
 
         // CH500 - GMAX (22.4mm square sensor)
-        { model: 'MV-CH500-90TM-M58S-NF V2', resolution: '7008 × 7000', sensorSize: '22x22mm', dimensions: '22.43 × 22.40' },
-        { model: 'MV-CH500-90TC-M58S-NF V2', resolution: '7008 × 7000', sensorSize: '22x22mm', dimensions: '22.43 × 22.40' },
-        { model: 'MV-CH500-90TM-F-NF V2', resolution: '7008 × 7000', sensorSize: '22x22mm', dimensions: '22.43 × 22.40' },
 
         // CH610 - IMX455 (Full Frame 36×24mm sensor)
-        { model: 'MV-CH610-10TM-F-TF', resolution: '9568 × 6380', sensorSize: 'Full Frame', dimensions: '35.96 × 23.99' },
-        { model: 'MV-CH610-10TC-F-TF', resolution: '9568 × 6380', sensorSize: 'Full Frame', dimensions: '35.96 × 23.99' },
 
         // CH650 - GMAX3265 (30×22mm sensor)
-        { model: 'MV-CH650-90TM-M58S-NF', resolution: '9344 × 7000', sensorSize: 'Large Format', dimensions: '29.90 × 22.40' },
-        { model: 'MV-CH650-90TC-M58S-NF', resolution: '9344 × 7000', sensorSize: 'Large Format', dimensions: '29.90 × 22.40' },
-        { model: 'MV-CH650-90TM-F-NF', resolution: '9344 × 7000', sensorSize: 'Large Format', dimensions: '29.90 × 22.40' },
-        { model: 'MV-CH650-90TC-F-NF', resolution: '9344 × 7000', sensorSize: 'Large Format', dimensions: '29.90 × 22.40' },
-        { model: 'MV-CH650-90TM-M58S-NF V2', resolution: '9344 × 7000', sensorSize: 'Large Format', dimensions: '29.90 × 22.40' },
-        { model: 'MV-CH650-90TC-M58S-NF V2', resolution: '9344 × 7000', sensorSize: 'Large Format', dimensions: '29.90 × 22.40' },
-        { model: 'MV-CH650-90TM-F-NF V2', resolution: '9344 × 7000', sensorSize: 'Large Format', dimensions: '29.90 × 22.40' },
-        { model: 'MV-CH650-90TC-F-NF V2', resolution: '9344 × 7000', sensorSize: 'Large Format', dimensions: '29.90 × 22.40' },
 
         // CH1010 - IMX461 (Medium Format 44×33mm sensor)
-        { model: 'MV-CH1010-10CM-M72-NF', resolution: '11648 × 8740', sensorSize: 'Medium Format', dimensions: '43.80 × 32.86' },
-        { model: 'MV-CH1010-10CM-M72-TF', resolution: '11648 × 8740', sensorSize: 'Medium Format', dimensions: '43.80 × 32.86' },
 
         // CH1510 - IMX411 (Large Format 54×40mm sensor)
-        { model: 'MV-CH1510-10FM-M72-TF', resolution: '14208 × 10640', sensorSize: 'Large Format', dimensions: '53.42 × 40.01' },
 
         // ===== CS Series (Standard) - 77 models =====
-        { model: 'MV-CS004-10GM', resolution: '720 × 540', sensorSize: '1/2.9"' },
-        { model: 'MV-CS004-10GC', resolution: '720 × 540', sensorSize: '1/2.9"' },
-        { model: 'MV-CS004-10UM', resolution: '720 × 540', sensorSize: '1/2.9"' },
-        { model: 'MV-CS004-10UM V5', resolution: '720 × 540', sensorSize: '1/2.9"' },
-        { model: 'MV-CS004-10UC', resolution: '720 × 540', sensorSize: '1/2.9"' },
-        { model: 'MV-CS004-10UC V5', resolution: '720 × 540', sensorSize: '1/2.9"' },
-        { model: 'MV-CS004-11GM', resolution: '720 × 540', sensorSize: '1/2.9"' },
-        { model: 'MV-CS004-11GC', resolution: '720 × 540', sensorSize: '1/2.9"' },
-        { model: 'MV-CS013-60GN', resolution: '1224 × 1024', sensorSize: '1/2"' },
-        { model: 'MV-CS016-10GM', resolution: '1440 × 1080', sensorSize: '1/2.9"' },
-        { model: 'MV-CS016-10GC', resolution: '1440 × 1080', sensorSize: '1/2.9"' },
-        { model: 'MV-CS016-10UM', resolution: '1440 × 1080', sensorSize: '1/2.9"' },
-        { model: 'MV-CS016-10UM V5', resolution: '1440 × 1080', sensorSize: '1/2.9"' },
-        { model: 'MV-CS016-10UC', resolution: '1440 × 1080', sensorSize: '1/2.9"' },
-        { model: 'MV-CS016-10UC V5', resolution: '1440 × 1080', sensorSize: '1/2.9"' },
-        { model: 'MV-CS016-11GM', resolution: '1440 × 1080', sensorSize: '1/2.9"' },
-        { model: 'MV-CS020-10GM', resolution: '1624 × 1240', sensorSize: '1/1.8"' },
-        { model: 'MV-CS020-10GC', resolution: '1624 × 1240', sensorSize: '1/1.8"' },
-        { model: 'MV-CS020-10UM', resolution: '1624 × 1240', sensorSize: '1/1.8"' },
-        { model: 'MV-CS020-10UC', resolution: '1624 × 1240', sensorSize: '1/1.8"' },
-        { model: 'MV-CS020-60GM', resolution: '1624 × 1240', sensorSize: '1/1.8"' },
-        { model: 'MV-CS020-60GC', resolution: '1624 × 1240', sensorSize: '1/1.8"' },
-        { model: 'MV-CS023-10GM', resolution: '1920 × 1200', sensorSize: '1/1.2"' },
-        { model: 'MV-CS023-10GC', resolution: '1920 × 1200', sensorSize: '1/1.2"' },
-        { model: 'MV-CS028-10UM', resolution: '1936 × 1464', sensorSize: '1/1.8"' },
-        { model: 'MV-CS032-10GM', resolution: '2048 × 1536', sensorSize: '1/1.8"' },
-        { model: 'MV-CS032-10GC', resolution: '2048 × 1536', sensorSize: '1/1.8"' },
-        { model: 'MV-CS032-60GM', resolution: '2048 × 1536', sensorSize: '1/1.8"' },
-        { model: 'MV-CS032-60GM V5', resolution: '2048 × 1536', sensorSize: '1/1.8"' },
-        { model: 'MV-CS032-60GC', resolution: '2048 × 1536', sensorSize: '1/1.8"' },
-        { model: 'MV-CS032-60GC V5', resolution: '2048 × 1536', sensorSize: '1/1.8"' },
-        { model: 'MV-CS040-A0UM', resolution: '2048 × 2048', sensorSize: '1"' },
-        { model: 'MV-CS040-A0UC', resolution: '2048 × 2048', sensorSize: '1"' },
-        { model: 'MV-CS050-10GM', resolution: '2448 × 2048', sensorSize: '2/3"' },
-        { model: 'MV-CS050-10GC', resolution: '2448 × 2048', sensorSize: '2/3"' },
-        { model: 'MV-CS050-10GM-PRO', resolution: '2448 × 2048', sensorSize: '2/3"' },
-        { model: 'MV-CS050-10GC-PRO', resolution: '2448 × 2048', sensorSize: '2/3"' },
-        { model: 'MV-CS050-10UM', resolution: '2448 × 2048', sensorSize: '2/3"' },
-        { model: 'MV-CS050-10UC', resolution: '2448 × 2048', sensorSize: '2/3"' },
-        { model: 'MV-CS050-20GM', resolution: '2592 × 2048', sensorSize: '2/3"' },
-        { model: 'MV-CS050-20GC', resolution: '2592 × 2048', sensorSize: '2/3"' },
-        { model: 'MV-CS050-60GM', resolution: '2448 × 2048', sensorSize: '2/3"' },
-        { model: 'MV-CS050-60GM V5', resolution: '2448 × 2048', sensorSize: '2/3"' },
-        { model: 'MV-CS050-60GC', resolution: '2448 × 2048', sensorSize: '2/3"' },
-        { model: 'MV-CS050-60GC V5', resolution: '2448 × 2048', sensorSize: '2/3"' },
-        { model: 'MV-CS050-60GN', resolution: '2448 × 2048', sensorSize: '2/3"' },
-        { model: 'MV-CS050-60UM', resolution: '2448 × 2048', sensorSize: '2/3"' },
-        { model: 'MV-CS050-60UM V5', resolution: '2448 × 2048', sensorSize: '2/3"' },
-        { model: 'MV-CS050-60UC', resolution: '2448 × 2048', sensorSize: '2/3"' },
-        { model: 'MV-CS050-60UC V5', resolution: '2448 × 2048', sensorSize: '2/3"' },
-        { model: 'MV-CS050-90GM', resolution: '2448 × 2048', sensorSize: '2/3"' },
-        { model: 'MV-CS050-90GC', resolution: '2448 × 2048', sensorSize: '2/3"' },
-        { model: 'MV-CS060-10GM', resolution: '3072 × 2048', sensorSize: '1/1.8"' },
-        { model: 'MV-CS060-10GM V5', resolution: '3072 × 2048', sensorSize: '1/1.8"' },
-        { model: 'MV-CS060-10GC', resolution: '3072 × 2048', sensorSize: '1/1.8"' },
-        { model: 'MV-CS060-10GC V5', resolution: '3072 × 2048', sensorSize: '1/1.8"' },
-        { model: 'MV-CS060-10GM-PRO', resolution: '3072 × 2048', sensorSize: '1/1.8"' },
-        { model: 'MV-CS060-10GC-PRO', resolution: '3072 × 2048', sensorSize: '1/1.8"' },
-        { model: 'MV-CS060-10UM', resolution: '3072 × 2048', sensorSize: '1/1.8"' },
-        { model: 'MV-CS060-10UC', resolution: '3072 × 2048', sensorSize: '1/1.8"' },
-        { model: 'MV-CS060-10UM-PRO', resolution: '3072 × 2048', sensorSize: '1/1.8"' },
-        { model: 'MV-CS060-10UC-PRO', resolution: '3072 × 2048', sensorSize: '1/1.8"' },
-        { model: 'MV-CS120-10GM V5', resolution: '4024 × 3036', sensorSize: '1/1.8"' },
-        { model: 'MV-CS120-10GC V5', resolution: '4024 × 3036', sensorSize: '1/1.8"' },
-        { model: 'MV-CS120-10UM', resolution: '4024 × 3036', sensorSize: '1/1.8"' },
-        { model: 'MV-CS120-10UC', resolution: '4024 × 3036', sensorSize: '1/1.8"' },
-        { model: 'MV-CS200-10GM', resolution: '5472 × 3648', sensorSize: '1"' },
-        { model: 'MV-CS200-10GC', resolution: '5472 × 3648', sensorSize: '1"' },
-        { model: 'MV-CS200-10GM V5', resolution: '5472 × 3648', sensorSize: '1"' },
-        { model: 'MV-CS200-10GC V5', resolution: '5472 × 3648', sensorSize: '1"' },
-        { model: 'MV-CS200-10UM', resolution: '5472 × 3648', sensorSize: '1"' },
-        { model: 'MV-CS200-10UM V5', resolution: '5472 × 3648', sensorSize: '1"' },
-        { model: 'MV-CS200-10UC', resolution: '5472 × 3648', sensorSize: '1"' },
-        { model: 'MV-CS200-10UC V5', resolution: '5472 × 3648', sensorSize: '1"' },
-        { model: 'MV-CS200-10GM-ADV', resolution: '5472 × 3648', sensorSize: '1"' },
-        { model: 'MV-CS200-RC', resolution: '5472 × 3648', sensorSize: '1"' },
+        { model: 'MV-CS004-10GM', resolution: '720 × 540', sensorSize: '1/2.9"', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS004-10GC', resolution: '720 × 540', sensorSize: '1/2.9"', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS004-10UM', resolution: '720 × 540', sensorSize: '1/2.9"', shutter: 'Global', image: 'images/camera/usb3-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS004-10UM V5', resolution: '720 × 540', sensorSize: '1/2.9"', image: 'images/camera/usb3-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS004-10UC', resolution: '720 × 540', sensorSize: '1/2.9"', shutter: 'Global', image: 'images/camera/usb3-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS004-10UC V5', resolution: '720 × 540', sensorSize: '1/2.9"', image: 'images/camera/usb3-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS004-11GM', resolution: '720 × 540', sensorSize: '1/2.9"', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS004-11GC', resolution: '720 × 540', sensorSize: '1/2.9"', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS013-60GN', resolution: '1224 × 1024', sensorSize: '1/2"', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS016-10GM', resolution: '1440 × 1080', sensorSize: '1/2.9"', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS016-10GC', resolution: '1440 × 1080', sensorSize: '1/2.9"', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS016-10UM', resolution: '1440 × 1080', sensorSize: '1/2.9"', shutter: 'Global', image: 'images/camera/usb3-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS016-10UM V5', resolution: '1440 × 1080', sensorSize: '1/2.9"', image: 'images/camera/usb3-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS016-10UC', resolution: '1440 × 1080', sensorSize: '1/2.9"', shutter: 'Global', image: 'images/camera/usb3-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS016-10UC V5', resolution: '1440 × 1080', sensorSize: '1/2.9"', image: 'images/camera/usb3-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS016-11GM', resolution: '1440 × 1080', sensorSize: '1/2.9"', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS020-10GM', resolution: '1624 × 1240', sensorSize: '1/1.8"', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS020-10GC', resolution: '1624 × 1240', sensorSize: '1/1.8"', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS020-10UM', resolution: '1624 × 1240', sensorSize: '1/1.8"', shutter: 'Global', image: 'images/camera/usb3-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS020-10UC', resolution: '1624 × 1240', sensorSize: '1/1.8"', shutter: 'Global', image: 'images/camera/usb3-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS020-60GM', resolution: '1624 × 1240', sensorSize: '1/1.8"', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS020-60GC', resolution: '1624 × 1240', sensorSize: '1/1.8"', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS023-10GM', resolution: '1920 × 1200', sensorSize: '1/1.2"', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS023-10GC', resolution: '1920 × 1200', sensorSize: '1/1.2"', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS028-10UM', resolution: '1936 × 1464', sensorSize: '1/1.8"', shutter: 'Global', image: 'images/camera/usb3-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS032-10GM', resolution: '2048 × 1536', sensorSize: '1/1.8"', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS032-10GC', resolution: '2048 × 1536', sensorSize: '1/1.8"', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS032-60GM', resolution: '2048 × 1536', sensorSize: '1/1.8"', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS032-60GM V5', resolution: '2048 × 1536', sensorSize: '1/1.8"', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS032-60GC', resolution: '2048 × 1536', sensorSize: '1/1.8"', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS032-60GC V5', resolution: '2048 × 1536', sensorSize: '1/1.8"', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS040-A0UM', resolution: '2048 × 2048', sensorSize: '1"', shutter: 'Global', image: 'images/camera/usb3-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS040-A0UC', resolution: '2048 × 2048', sensorSize: '1"', shutter: 'Global', image: 'images/camera/usb3-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS050-10GM-PRO',     resolution: '2448 × 2048',   sensorSize: '2/3"',  dimensions: '8.45 × 7.07',     brand: 'hik', pixelSize: '3.45 µm', fpsShutter: '35.6 fps', interface: 'GigE Vision', colorMode: 'Mono',  mount: 'C', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS050-10GC-PRO',     resolution: '2448 × 2048',   sensorSize: '2/3"',  dimensions: '8.45 × 7.07',     brand: 'hik', pixelSize: '3.45 µm', fpsShutter: '35.6 fps', interface: 'GigE Vision', colorMode: 'Color', mount: 'C', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS050-10UM', resolution: '2448 × 2048', sensorSize: '2/3"', shutter: 'Global', image: 'images/camera/usb3-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS050-10UC', resolution: '2448 × 2048', sensorSize: '2/3"', shutter: 'Global', image: 'images/camera/usb3-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS050-20GM',         resolution: '2592 × 2048',   sensorSize: '2/3"',  dimensions: '8.29 × 6.55',     brand: 'hik', pixelSize: '3.2 µm',  fpsShutter: '22 fps',   interface: 'GigE Vision', colorMode: 'Mono',  mount: 'C', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS050-20GC',         resolution: '2592 × 2048',   sensorSize: '2/3"',  dimensions: '8.29 × 6.55',     brand: 'hik', pixelSize: '3.2 µm',  fpsShutter: '22 fps',   interface: 'GigE Vision', colorMode: 'Color', mount: 'C', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS050-60GM',         resolution: '2448 × 2048',   sensorSize: '2/3"',  dimensions: '8.45 × 7.07',     brand: 'hik', pixelSize: '3.45 µm', fpsShutter: '24 fps',   interface: 'GigE Vision', colorMode: 'Mono',  mount: 'C', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS050-60GM V5', resolution: '2448 × 2048', sensorSize: '2/3"', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS050-60GC',         resolution: '2448 × 2048',   sensorSize: '2/3"',  dimensions: '8.45 × 7.07',     brand: 'hik', pixelSize: '3.45 µm', fpsShutter: '24 fps',   interface: 'GigE Vision', colorMode: 'Color', mount: 'C', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS050-60GC V5', resolution: '2448 × 2048', sensorSize: '2/3"', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS050-60GN',         resolution: '2448 × 2048',   sensorSize: '2/3"',  dimensions: '8.45 × 7.07',     brand: 'hik', pixelSize: '3.45 µm', fpsShutter: '23 fps',   interface: 'GigE Vision', colorMode: 'NIR',   mount: 'C', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS050-60UM', resolution: '2448 × 2048', sensorSize: '2/3"', image: 'images/camera/usb3-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS050-60UM V5', resolution: '2448 × 2048', sensorSize: '2/3"', image: 'images/camera/usb3-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS050-60UC', resolution: '2448 × 2048', sensorSize: '2/3"', image: 'images/camera/usb3-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS050-60UC V5', resolution: '2448 × 2048', sensorSize: '2/3"', image: 'images/camera/usb3-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS050-90GM',         resolution: '2448 × 2048',   sensorSize: '2/3"',  dimensions: '8.32 × 6.96',     brand: 'hik', pixelSize: '3.4 µm',  fpsShutter: '46 fps',   interface: 'GigE Vision', colorMode: 'Mono',  mount: 'C', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS050-90GC',         resolution: '2448 × 2048',   sensorSize: '2/3"',  dimensions: '8.32 × 6.96',     brand: 'hik', pixelSize: '3.4 µm',  fpsShutter: '46 fps',   interface: 'GigE Vision', colorMode: 'Color', mount: 'C', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS060-10GM-PRO', resolution: '3072 × 2048', sensorSize: '1/1.8"', shutter: 'Rolling', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS060-10GC-PRO', resolution: '3072 × 2048', sensorSize: '1/1.8"', shutter: 'Rolling', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS060-10UM-PRO', resolution: '3072 × 2048', sensorSize: '1/1.8"', shutter: 'Rolling', image: 'images/camera/usb3-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS060-10UC-PRO', resolution: '3072 × 2048', sensorSize: '1/1.8"', shutter: 'Rolling', image: 'images/camera/usb3-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS200-10GM',         resolution: '5472 × 3648',   sensorSize: '1"',    dimensions: '13.13 × 8.76',    brand: 'hik', pixelSize: '2.4 µm',  fpsShutter: '5.9 fps',  interface: 'GigE Vision', colorMode: 'Mono',  mount: 'C', shutter: 'Rolling', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS200-10GC',         resolution: '5472 × 3648',   sensorSize: '1"',    dimensions: '13.13 × 8.76',    brand: 'hik', pixelSize: '2.4 µm',  fpsShutter: '5.9 fps',  interface: 'GigE Vision', colorMode: 'Color', mount: 'C', shutter: 'Rolling', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS200-10GM V5', resolution: '5472 × 3648', sensorSize: '1"', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS200-10GC V5', resolution: '5472 × 3648', sensorSize: '1"', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS200-10UM', resolution: '5472 × 3648', sensorSize: '1"', shutter: 'Rolling', image: 'images/camera/usb3-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS200-10UM V5', resolution: '5472 × 3648', sensorSize: '1"', image: 'images/camera/usb3-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS200-10UC', resolution: '5472 × 3648', sensorSize: '1"', shutter: 'Rolling', image: 'images/camera/usb3-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
+        { model: 'MV-CS200-10UC V5', resolution: '5472 × 3648', sensorSize: '1"', image: 'images/camera/usb3-vision-kamera_hikrobot_mv-cs-serie_front.jpg' },
 
         // ===== CU Series (GigE Area Scan) =====
-        { model: 'MV-CU004-10GM', resolution: '720 × 540', sensorSize: '1/2.9"', dimensions: '4.97 × 3.73' },
-        { model: 'MV-CU004-10GC', resolution: '720 × 540', sensorSize: '1/2.9"', dimensions: '4.97 × 3.73' },
-        { model: 'MV-CU013-80GM', resolution: '1280 × 1024', sensorSize: '1/2.7"', dimensions: '5.12 × 4.10' },
-        { model: 'MV-CU013-80GC', resolution: '1280 × 1024', sensorSize: '1/2.7"', dimensions: '5.12 × 4.10' },
-        { model: 'MV-CU013-A0GM', resolution: '1280 × 1024', sensorSize: '1/2"', dimensions: '6.14 × 4.92' },
-        { model: 'MV-CU013-A0GC', resolution: '1280 × 1024', sensorSize: '1/2"', dimensions: '6.14 × 4.92' },
-        { model: 'MV-CU016-10GM', resolution: '1440 × 1080', sensorSize: '1/2.9"', dimensions: '4.97 × 3.73' },
-        { model: 'MV-CU016-10GC', resolution: '1440 × 1080', sensorSize: '1/2.9"', dimensions: '4.97 × 3.73' },
-        { model: 'MV-CU020-19GM', resolution: '1920 × 1080', sensorSize: '1/2.8"', dimensions: '5.57 × 3.13' },
-        { model: 'MV-CU020-19GC', resolution: '1920 × 1080', sensorSize: '1/2.8"', dimensions: '5.57 × 3.13' },
-        { model: 'MV-CU020-19GC (850nm)', resolution: '1920 × 1080', sensorSize: '1/2.8"', dimensions: '5.57 × 3.13' },
-        { model: 'MV-CU020-80GM', resolution: '1600 × 1200', sensorSize: '1/2.6"', dimensions: '5.52 × 4.14' },
-        { model: 'MV-CU020-80GC', resolution: '1600 × 1200', sensorSize: '1/2.6"', dimensions: '5.52 × 4.14' },
-        { model: 'MV-CU020-90GM', resolution: '2048 × 1200', sensorSize: '1/1.7"', dimensions: '8.19 × 4.80' },
-        { model: 'MV-CU020-90GC', resolution: '2048 × 1200', sensorSize: '1/1.7"', dimensions: '8.19 × 4.80' },
-        { model: 'MV-CU050-30GM', resolution: '2592 × 1944', sensorSize: '1/2.5"', dimensions: '5.70 × 4.28' },
-        { model: 'MV-CU050-30GC', resolution: '2592 × 1944', sensorSize: '1/2.5"', dimensions: '5.70 × 4.28' },
-        { model: 'MV-CU050-90GM', resolution: '2600 × 2160', sensorSize: '1/2"', dimensions: '6.50 × 5.40' },
-        { model: 'MV-CU050-90GC', resolution: '2600 × 2160', sensorSize: '1/2"', dimensions: '6.50 × 5.40' },
-        { model: 'MV-CU060-10GM', resolution: '3072 × 2048', sensorSize: '1/1.8"', dimensions: '7.37 × 4.92' },
-        { model: 'MV-CU060-10GC', resolution: '3072 × 2048', sensorSize: '1/1.8"', dimensions: '7.37 × 4.92' },
-        { model: 'MV-CU060-60GM', resolution: '3200 × 1944', sensorSize: '1/2.4"', dimensions: '11.04 × 6.71' },
-        { model: 'MV-CU060-60GC', resolution: '3200 × 1944', sensorSize: '1/2.4"', dimensions: '11.04 × 6.71' },
-        { model: 'MV-CU120-10GM', resolution: '4024 × 3036', sensorSize: '1/1.7"', dimensions: '7.44 × 5.62' },
-        { model: 'MV-CU120-10GC', resolution: '4024 × 3036', sensorSize: '1/1.7"', dimensions: '7.44 × 5.62' },
-        { model: 'MV-CU200-20GM', resolution: '5120 × 3840', sensorSize: '1/1.8"', dimensions: '7.17 × 5.38' },
-        { model: 'MV-CU200-20GC', resolution: '5120 × 3840', sensorSize: '1/1.8"', dimensions: '7.17 × 5.38' },
+        { model: 'MV-CU004-10GM', resolution: '720 × 540', sensorSize: '1/2.9"', dimensions: '4.97 × 3.73', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cu-serie_front.jpg' },
+        { model: 'MV-CU004-10GC', resolution: '720 × 540', sensorSize: '1/2.9"', dimensions: '4.97 × 3.73', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cu-serie_front.jpg' },
+        { model: 'MV-CU013-80GM', resolution: '1280 × 1024', sensorSize: '1/2.7"', dimensions: '5.12 × 4.10', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cu-serie_front.jpg' },
+        { model: 'MV-CU013-80GC', resolution: '1280 × 1024', sensorSize: '1/2.7"', dimensions: '5.12 × 4.10', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cu-serie_front.jpg' },
+        { model: 'MV-CU013-A0GM', resolution: '1280 × 1024', sensorSize: '1/2"', dimensions: '6.14 × 4.92', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cu-serie_front.jpg' },
+        { model: 'MV-CU013-A0GC', resolution: '1280 × 1024', sensorSize: '1/2"', dimensions: '6.14 × 4.92', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cu-serie_front.jpg' },
+        { model: 'MV-CU016-10GM', resolution: '1440 × 1080', sensorSize: '1/2.9"', dimensions: '4.97 × 3.73', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cu-serie_front.jpg' },
+        { model: 'MV-CU016-10GC', resolution: '1440 × 1080', sensorSize: '1/2.9"', dimensions: '4.97 × 3.73', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cu-serie_front.jpg' },
+        { model: 'MV-CU020-19GM', resolution: '1920 × 1080', sensorSize: '1/2.8"', dimensions: '5.57 × 3.13', shutter: 'Rolling', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cu-serie_front.jpg' },
+        { model: 'MV-CU020-19GC', resolution: '1920 × 1080', sensorSize: '1/2.8"', dimensions: '5.57 × 3.13', shutter: 'Rolling', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cu-serie_front.jpg' },
+        { model: 'MV-CU020-80GM', resolution: '1600 × 1200', sensorSize: '1/2.6"', dimensions: '5.52 × 4.14', shutter: 'Rolling', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cu-serie_front.jpg' },
+        { model: 'MV-CU020-80GC', resolution: '1600 × 1200', sensorSize: '1/2.6"', dimensions: '5.52 × 4.14', shutter: 'Rolling', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cu-serie_front.jpg' },
+        { model: 'MV-CU020-90GM', resolution: '2048 × 1200', sensorSize: '1/1.7"', dimensions: '8.19 × 4.80', shutter: 'Rolling', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cu-serie_front.jpg' },
+        { model: 'MV-CU020-90GC', resolution: '2048 × 1200', sensorSize: '1/1.7"', dimensions: '8.19 × 4.80', shutter: 'Rolling', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cu-serie_front.jpg' },
+        { model: 'MV-CU050-30GM', resolution: '2592 × 1944', sensorSize: '1/2.5"', dimensions: '5.70 × 4.28', shutter: 'Rolling', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cu-serie_front.jpg' },
+        { model: 'MV-CU050-30GC', resolution: '2592 × 1944', sensorSize: '1/2.5"', dimensions: '5.70 × 4.28', shutter: 'Rolling', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cu-serie_front.jpg' },
+        { model: 'MV-CU050-90GM', resolution: '2600 × 2160', sensorSize: '1/2"', dimensions: '6.50 × 5.40', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cu-serie_front.jpg' },
+        { model: 'MV-CU050-90GC', resolution: '2600 × 2160', sensorSize: '1/2"', dimensions: '6.50 × 5.40', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cu-serie_front.jpg' },
+        { model: 'MV-CU060-10GM', resolution: '3072 × 2048', sensorSize: '1/1.8"', dimensions: '7.37 × 4.92', shutter: 'Rolling', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cu-serie_front.jpg' },
+        { model: 'MV-CU060-10GC', resolution: '3072 × 2048', sensorSize: '1/1.8"', dimensions: '7.37 × 4.92', shutter: 'Rolling', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cu-serie_front.jpg' },
+        { model: 'MV-CU060-60GM', resolution: '3200 × 1944', sensorSize: '1/2.4"', dimensions: '11.04 × 6.71', shutter: 'Rolling', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cu-serie_front.jpg' },
+        { model: 'MV-CU060-60GC', resolution: '3200 × 1944', sensorSize: '1/2.4"', dimensions: '11.04 × 6.71', shutter: 'Rolling', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cu-serie_front.jpg' },
+        { model: 'MV-CU120-10GM', resolution: '4024 × 3036', sensorSize: '1/1.7"', dimensions: '7.44 × 5.62', shutter: 'Rolling', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cu-serie_front.jpg' },
+        { model: 'MV-CU120-10GC', resolution: '4024 × 3036', sensorSize: '1/1.7"', dimensions: '7.44 × 5.62', shutter: 'Rolling', image: 'images/camera/gige-vision-kamera_hikrobot_mv-cu-serie_front.jpg' },
 
         // ===== Basler cameras =====
+        { model: 'a2A2440-98g5cBAS' , resolution: '2464 × 2056', sensorSize: '2/3"'  , dimensions: '8.50 × 7.09'  , brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '80.8 fps' , interface: '5GigE Vision' , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX250LQR-C'   , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-color.jpg' },
+        { model: 'a2A2440-98g5mBAS' , resolution: '2464 × 2056', sensorSize: '2/3"'  , dimensions: '8.50 × 7.09'  , brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '80.8 fps' , interface: '5GigE Vision' , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX250LQR-C'   , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-mono.jpg' },
+        { model: 'a2A2448-105g5cBAS', resolution: '2448 × 2048', sensorSize: '1/1.8"', dimensions: '6.71 × 5.61'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '106.9 fps', interface: '5GigE Vision' , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX547-AAQJ-C' , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-color.jpg' },
+        { model: 'a2A2448-105g5mBAS', resolution: '2448 × 2048', sensorSize: '1/1.8"', dimensions: '6.71 × 5.61'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '106.9 fps', interface: '5GigE Vision' , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX547-AAQJ-C' , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-mono.jpg' },
+        { model: 'a2A2448-120cc'    , resolution: '2448 × 2048', sensorSize: '1/1.8"', dimensions: '6.71 × 5.61'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '122.8 fps', interface: 'CoaXPress'    , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX547-AAQJ-C' , image: 'images/camera/image-ace-2-v-cxp.jpg' },
+        { model: 'a2A2448-120cm'    , resolution: '2448 × 2048', sensorSize: '1/1.8"', dimensions: '6.71 × 5.61'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '122.8 fps', interface: 'CoaXPress'    , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX547-AAQJ-C' , image: 'images/camera/image-ace-2-v-cxp.jpg' },
+        { model: 'a2A2448-210cc'    , resolution: '2448 × 2048', sensorSize: '1/1.8"', dimensions: '6.71 × 5.61'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '190.0 fps', interface: 'CoaXPress'    , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX537-AAQJ-C' , image: 'images/camera/image-ace-2-v-cxp.jpg' },
+        { model: 'a2A2448-210cm'    , resolution: '2448 × 2048', sensorSize: '1/1.8"', dimensions: '6.71 × 5.61'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '190.0 fps', interface: 'CoaXPress'    , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX537-AAQJ-C' , image: 'images/camera/image-ace-2-v-cxp.jpg' },
+        { model: 'a2A2448-232g10c'  , resolution: '2448 × 2048', sensorSize: '1/1.8"', dimensions: '6.71 × 5.61'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '232 fps'  , interface: '10GigE Vision', colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX537-AAQJ-C' , image: 'images/camera/image-ace-2-10gige-color.png' },
+        { model: 'a2A2448-232g10m'  , resolution: '2448 × 2048', sensorSize: '1/1.8"', dimensions: '6.71 × 5.61'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '232 fps'  , interface: '10GigE Vision', colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX537-AAQJ-C' , image: 'images/camera/image-ace-2-10gige-color.png' },
+        { model: 'a2A2448-23gcBAS'  , resolution: '2448 × 2048', sensorSize: '1/1.8"', dimensions: '6.71 × 5.61'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '20.5 fps' , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX547-AAQJ-C' , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-color.jpg' },
+        { model: 'a2A2448-23gcIP67' , resolution: '2448 × 2048', sensorSize: '1/1.8"', dimensions: '6.71 × 5.61'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '20.5 fps' , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX547-AAQJ-C' , series: 'ace 2 IP67', image: 'images/camera/image-ace-2-r-gige-ip67-mono.jpg' },
+        { model: 'a2A2448-23gcPRO'  , resolution: '2448 × 2048', sensorSize: '1/1.8"', dimensions: '6.71 × 5.61'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '20.5 fps' , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX547-AAQJ-C' , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-gige-color.jpg' },
+        { model: 'a2A2448-23gmBAS'  , resolution: '2448 × 2048', sensorSize: '1/1.8"', dimensions: '6.71 × 5.61'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '20.5 fps' , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX547-AAQJ-C' , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-mono.jpg' },
+        { model: 'a2A2448-23gmIP67' , resolution: '2448 × 2048', sensorSize: '1/1.8"', dimensions: '6.71 × 5.61'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '20.5 fps' , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX547-AAQJ-C' , series: 'ace 2 IP67', image: 'images/camera/image-ace-2-r-gige-ip67-mono.jpg' },
+        { model: 'a2A2448-23gmPRO'  , resolution: '2448 × 2048', sensorSize: '1/1.8"', dimensions: '6.71 × 5.61'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '20.5 fps' , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX547-AAQJ-C' , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-gige-mono.jpg' },
+        { model: 'a2A2448-75ucBAS'  , resolution: '2448 × 2048', sensorSize: '1/1.8"', dimensions: '6.71 × 5.61'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '71.8 fps' , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX547-AAQJ-C' , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-usb-color.jpg' },
+        { model: 'a2A2448-75ucPRO'  , resolution: '2448 × 2048', sensorSize: '1/1.8"', dimensions: '6.71 × 5.61'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '71.8 fps' , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX547-AAQJ-C' , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-usb-color.jpg' },
+        { model: 'a2A2448-75umBAS'  , resolution: '2448 × 2048', sensorSize: '1/1.8"', dimensions: '6.71 × 5.61'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '71.8 fps' , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX547-AAQJ-C' , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-usb-mono.jpg' },
+        { model: 'a2A2448-75umPRO'  , resolution: '2448 × 2048', sensorSize: '1/1.8"', dimensions: '6.71 × 5.61'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '71.8 fps' , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX547-AAQJ-C' , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-usb-mono.jpg' },
+        { model: 'a2A2448-90mgc'    , resolution: '2448 × 2048', sensorSize: '1/1.8"', dimensions: '6.71 × 5.61'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '90 fps'   , interface: 'GMSL2'        , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX547-AAQJ-C' , image: 'images/camera/image-ace-2-gmsl-color.jpg' },
+        { model: 'a2A2448-90mgm'    , resolution: '2448 × 2048', sensorSize: '1/1.8"', dimensions: '6.71 × 5.61'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '90 fps'   , interface: 'GMSL2'        , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX547-AAQJ-C' , image: 'images/camera/image-ace-2-gmsl-mono.jpg' },
+        { model: 'a2A2464-115g5cBAS', resolution: '2448 × 2048', sensorSize: '2/3"'  , dimensions: '8.45 × 7.07'  , brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '106.9 fps', interface: '5GigE Vision' , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'OmniVision OG05C'   , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-color.jpg' },
+        { model: 'a2A2464-115g5mBAS', resolution: '2448 × 2048', sensorSize: '2/3"'  , dimensions: '8.45 × 7.07'  , brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '106.9 fps', interface: '5GigE Vision' , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'OmniVision OG05C'   , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-mono.jpg' },
+        { model: 'a2A2464-23gcBAS'  , resolution: '2448 × 2048', sensorSize: '2/3"'  , dimensions: '8.45 × 7.07'  , brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '20.5 fps' , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'OmniVision OG05C'   , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-color.jpg' },
+        { model: 'a2A2464-23gcPRO'  , resolution: '2448 × 2048', sensorSize: '2/3"'  , dimensions: '8.45 × 7.07'  , brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '20.5 fps' , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'OmniVision OG05C'   , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-gige-color.jpg' },
+        { model: 'a2A2464-23gmBAS'  , resolution: '2448 × 2048', sensorSize: '2/3"'  , dimensions: '8.45 × 7.07'  , brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '20.5 fps' , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'OmniVision OG05C'   , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-mono.jpg' },
+        { model: 'a2A2464-23gmPRO'  , resolution: '2448 × 2048', sensorSize: '2/3"'  , dimensions: '8.45 × 7.07'  , brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '20.5 fps' , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'OmniVision OG05C'   , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-gige-mono.jpg' },
+        { model: 'a2A2464-77ucBAS'  , resolution: '2448 × 2048', sensorSize: '2/3"'  , dimensions: '8.45 × 7.07'  , brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '71.8 fps' , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'OmniVision OG05C'   , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-usb-color.jpg' },
+        { model: 'a2A2464-77ucPRO'  , resolution: '2448 × 2048', sensorSize: '2/3"'  , dimensions: '8.45 × 7.07'  , brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '71.8 fps' , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'OmniVision OG05C'   , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-usb-color.jpg' },
+        { model: 'a2A2464-77umBAS'  , resolution: '2448 × 2048', sensorSize: '2/3"'  , dimensions: '8.45 × 7.07'  , brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '71.8 fps' , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'OmniVision OG05C'   , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-usb-mono.jpg' },
+        { model: 'a2A2464-77umPRO'  , resolution: '2448 × 2048', sensorSize: '2/3"'  , dimensions: '8.45 × 7.07'  , brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '71.8 fps' , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'OmniVision OG05C'   , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-usb-mono.jpg' },
+        { model: 'a2A2560-131cmSWIR', resolution: '2560 × 2048', sensorSize: '1/1.4"', dimensions: '8.83 × 7.07'  , brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '121.1 fps', interface: 'CoaXPress'    , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX992-AABJ-C' , series: 'ace 2 SWIR', spectrum: 'Visible + SWIR', image: 'images/camera/image-ace-2-swir-cxp-mono.jpg' },
+        { model: 'a2A2560-20gmSWIR' , resolution: '2560 × 2048', sensorSize: '1/1.4"', dimensions: '8.83 × 7.07'  , brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '19 fps'   , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX992-AABJ-C' , series: 'ace 2 SWIR', spectrum: 'Visible + SWIR', image: 'images/camera/image-ace-2-swir-gige-mono.jpg' },
+        { model: 'a2A2560-70umSWIR' , resolution: '2560 × 2048', sensorSize: '1/1.4"', dimensions: '8.83 × 7.07'  , brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '72 fps'   , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX992-AABJ-C' , series: 'ace 2 SWIR', spectrum: 'Visible + SWIR', image: 'images/camera/image-ace-2-swir-usb-mono.jpg' },
+        { model: 'a2A2590-22gcBAS'  , resolution: '2612 × 1960', sensorSize: '1/2.8"', dimensions: '5.22 × 3.92'  , brand: 'basler', pixelSize: '2 µm'   , fpsShutter: '20.4 fps' , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX334LQR-C'   , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-color.jpg' },
+        { model: 'a2A2590-22gcPRO'  , resolution: '2612 × 1960', sensorSize: '1/2.8"', dimensions: '5.22 × 3.92'  , brand: 'basler', pixelSize: '2 µm'   , fpsShutter: '20.4 fps' , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX334LQR-C'   , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-gige-color.jpg' },
+        { model: 'a2A2590-22gmBAS'  , resolution: '2612 × 1960', sensorSize: '1/2.8"', dimensions: '5.22 × 3.92'  , brand: 'basler', pixelSize: '2 µm'   , fpsShutter: '20.4 fps' , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX334LQR-C'   , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-mono.jpg' },
+        { model: 'a2A2590-22gmPRO'  , resolution: '2612 × 1960', sensorSize: '1/2.8"', dimensions: '5.22 × 3.92'  , brand: 'basler', pixelSize: '2 µm'   , fpsShutter: '20.4 fps' , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX334LQR-C'   , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-gige-mono.jpg' },
+        { model: 'a2A2590-60ucBAS'  , resolution: '2612 × 1960', sensorSize: '1/2.8"', dimensions: '5.22 × 3.92'  , brand: 'basler', pixelSize: '2 µm'   , fpsShutter: '60.9 fps' , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX334LQR-C'   , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-usb-color.jpg' },
+        { model: 'a2A2590-60ucPRO'  , resolution: '2612 × 1960', sensorSize: '1/2.8"', dimensions: '5.22 × 3.92'  , brand: 'basler', pixelSize: '2 µm'   , fpsShutter: '60.9 fps' , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX334LQR-C'   , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-usb-color.jpg' },
+        { model: 'a2A2590-60umBAS'  , resolution: '2612 × 1960', sensorSize: '1/2.8"', dimensions: '5.22 × 3.92'  , brand: 'basler', pixelSize: '2 µm'   , fpsShutter: '60.9 fps' , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX334LQR-C'   , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-usb-mono.jpg' },
+        { model: 'a2A2590-60umPRO'  , resolution: '2612 × 1960', sensorSize: '1/2.8"', dimensions: '5.22 × 3.92'  , brand: 'basler', pixelSize: '2 µm'   , fpsShutter: '60.9 fps' , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX334LQR-C'   , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-usb-mono.jpg' },
+        { model: 'a2A2600-20gcBAS'  , resolution: '2600 × 2160', sensorSize: '1/2"'  , dimensions: '6.50 × 5.40'  , brand: 'basler', pixelSize: '2.5 µm' , fpsShutter: '18.5 fps' , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'GMAX2505'           , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-color.jpg' },
+        { model: 'a2A2600-20gcPRO'  , resolution: '2600 × 2160', sensorSize: '1/2"'  , dimensions: '6.50 × 5.40'  , brand: 'basler', pixelSize: '2.5 µm' , fpsShutter: '18.5 fps' , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'GMAX2505'           , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-gige-color.jpg' },
+        { model: 'a2A2600-20gmBAS'  , resolution: '2600 × 2160', sensorSize: '1/2"'  , dimensions: '6.50 × 5.40'  , brand: 'basler', pixelSize: '2.5 µm' , fpsShutter: '18.5 fps' , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'GMAX2505'           , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-mono.jpg' },
+        { model: 'a2A2600-20gmPRO'  , resolution: '2600 × 2160', sensorSize: '1/2"'  , dimensions: '6.50 × 5.40'  , brand: 'basler', pixelSize: '2.5 µm' , fpsShutter: '18.5 fps' , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'GMAX2505'           , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-gige-mono.jpg' },
+        { model: 'a2A2600-64ucBAS'  , resolution: '2600 × 2160', sensorSize: '1/2"'  , dimensions: '6.50 × 5.40'  , brand: 'basler', pixelSize: '2.5 µm' , fpsShutter: '65.0 fps' , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'GMAX2505'           , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-usb-color.jpg' },
+        { model: 'a2A2600-64ucPRO'  , resolution: '2600 × 2160', sensorSize: '1/2"'  , dimensions: '6.50 × 5.40'  , brand: 'basler', pixelSize: '2.5 µm' , fpsShutter: '65.0 fps' , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'GMAX2505'           , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-usb-color.jpg' },
+        { model: 'a2A2600-64umBAS'  , resolution: '2600 × 2160', sensorSize: '1/2"'  , dimensions: '6.50 × 5.40'  , brand: 'basler', pixelSize: '2.5 µm' , fpsShutter: '65.0 fps' , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'GMAX2505'           , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-usb-mono.jpg' },
+        { model: 'a2A2600-64umPRO'  , resolution: '2600 × 2160', sensorSize: '1/2"'  , dimensions: '6.50 × 5.40'  , brand: 'basler', pixelSize: '2.5 µm' , fpsShutter: '65.0 fps' , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'GMAX2505'           , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-usb-mono.jpg' },
+        { model: 'a2A2840-14gcBAS'  , resolution: '2840 × 2840', sensorSize: '2/3"'  , dimensions: '7.78 × 7.78'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '12.7 fps' , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX546-AAQJ-C' , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-color.jpg' },
+        { model: 'a2A2840-14gcIP67' , resolution: '2840 × 2840', sensorSize: '2/3"'  , dimensions: '7.78 × 7.78'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '12.7 fps' , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX546-AAQJ-C' , series: 'ace 2 IP67', image: 'images/camera/image-ace-2-r-gige-ip67-mono.jpg' },
+        { model: 'a2A2840-14gcPRO'  , resolution: '2840 × 2840', sensorSize: '2/3"'  , dimensions: '7.78 × 7.78'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '12.7 fps' , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX546-AAQJ-C' , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-gige-color.jpg' },
+        { model: 'a2A2840-14gmBAS'  , resolution: '2840 × 2840', sensorSize: '2/3"'  , dimensions: '7.78 × 7.78'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '12.7 fps' , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX546-AAQJ-C' , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-mono.jpg' },
+        { model: 'a2A2840-14gmIP67' , resolution: '2840 × 2840', sensorSize: '2/3"'  , dimensions: '7.78 × 7.78'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '12.7 fps' , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX546-AAQJ-C' , series: 'ace 2 IP67', image: 'images/camera/image-ace-2-r-gige-ip67-mono.jpg' },
+        { model: 'a2A2840-14gmPRO'  , resolution: '2840 × 2840', sensorSize: '2/3"'  , dimensions: '7.78 × 7.78'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '12.7 fps' , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX546-AAQJ-C' , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-gige-mono.jpg' },
+        { model: 'a2A2840-14gmUV'   , resolution: '2840 × 2840', sensorSize: '2/3"'  , dimensions: '7.78 × 7.78'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '12.7 fps' , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX487-AAMJ-C' , series: 'ace 2 UV', spectrum: 'UV', image: 'images/camera/image-ace-2-uv-gige-5gige.jpg' },
+        { model: 'a2A2840-150g10c'  , resolution: '2848 × 2848', sensorSize: '2/3"'  , dimensions: '7.80 × 7.80'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '150 fps'  , interface: '10GigE Vision', colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony'               , image: 'images/camera/image-ace-2-10gige-color.png' },
+        { model: 'a2A2840-150g10m'  , resolution: '2848 × 2848', sensorSize: '2/3"'  , dimensions: '7.80 × 7.80'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '150 fps'  , interface: '10GigE Vision', colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony'               , image: 'images/camera/image-ace-2-10gige-color.png' },
+        { model: 'a2A2840-150g10mUV', resolution: '2840 × 2840', sensorSize: '2/3"'  , dimensions: '7.78 × 7.78'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '150 fps'  , interface: '10GigE Vision', colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX487-AAMJ-C' , series: 'ace 2 UV', spectrum: 'UV', image: 'images/camera/image-ace-2-10gige-mono-uv.webp' },
+        { model: 'a2A2840-48ucBAS'  , resolution: '2840 × 2840', sensorSize: '2/3"'  , dimensions: '7.78 × 7.78'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '44.6 fps' , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX546-AAQJ-C' , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-usb-color.jpg' },
+        { model: 'a2A2840-48ucPRO'  , resolution: '2840 × 2840', sensorSize: '2/3"'  , dimensions: '7.78 × 7.78'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '44.6 fps' , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX546-AAQJ-C' , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-usb-color.jpg' },
+        { model: 'a2A2840-48umBAS'  , resolution: '2840 × 2840', sensorSize: '2/3"'  , dimensions: '7.78 × 7.78'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '44.6 fps' , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX546-AAQJ-C' , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-usb-mono.jpg' },
+        { model: 'a2A2840-48umPRO'  , resolution: '2840 × 2840', sensorSize: '2/3"'  , dimensions: '7.78 × 7.78'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '44.6 fps' , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX546-AAQJ-C' , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-usb-mono.jpg' },
+        { model: 'a2A2840-48umUV'   , resolution: '2840 × 2840', sensorSize: '2/3"'  , dimensions: '7.78 × 7.78'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '44.6 fps' , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX487-AAMJ-C' , series: 'ace 2 UV', spectrum: 'UV', image: 'images/camera/image-ace-2-uv-usb.jpg' },
+        { model: 'a2A2840-57mgc'    , resolution: '2840 × 2840', sensorSize: '2/3"'  , dimensions: '7.78 × 7.78'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '57 fps'   , interface: 'GMSL2'        , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX546-AAQJ-C' , image: 'images/camera/image-ace-2-gmsl-color.jpg' },
+        { model: 'a2A2840-57mgm'    , resolution: '2840 × 2840', sensorSize: '2/3"'  , dimensions: '7.78 × 7.78'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '57 fps'   , interface: 'GMSL2'        , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX546-AAQJ-C' , image: 'images/camera/image-ace-2-gmsl-mono.jpg' },
+        { model: 'a2A2840-67g5cBAS' , resolution: '2840 × 2840', sensorSize: '2/3"'  , dimensions: '7.78 × 7.78'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '66.5 fps' , interface: '5GigE Vision' , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX546-AAQJ-C' , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-color.jpg' },
+        { model: 'a2A2840-67g5mBAS' , resolution: '2840 × 2840', sensorSize: '2/3"'  , dimensions: '7.78 × 7.78'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '66.5 fps' , interface: '5GigE Vision' , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX546-AAQJ-C' , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-mono.jpg' },
+        { model: 'a2A2840-67g5mUV'  , resolution: '2840 × 2840', sensorSize: '2/3"'  , dimensions: '7.78 × 7.78'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '66.5 fps' , interface: '5GigE Vision' , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX487-AAMJ-C' , series: 'ace 2 UV', spectrum: 'UV', image: 'images/camera/image-ace-2-uv-gige-5gige.jpg' },
+        { model: 'a2A2840-86cc'     , resolution: '2840 × 2840', sensorSize: '2/3"'  , dimensions: '7.78 × 7.78'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '81.5 fps' , interface: 'CoaXPress'    , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX546-AAQJ-C' , image: 'images/camera/image-ace-2-v-cxp.jpg' },
+        { model: 'a2A2840-86cm'     , resolution: '2840 × 2840', sensorSize: '2/3"'  , dimensions: '7.78 × 7.78'  , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '81.5 fps' , interface: 'CoaXPress'    , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX546-AAQJ-C' , image: 'images/camera/image-ace-2-v-cxp.jpg' },
+        { model: 'a2A3536-31ucBAS'  , resolution: '3536 × 3552', sensorSize: '1/1.6"', dimensions: '7.07 × 7.10'  , brand: 'basler', pixelSize: '2 µm'   , fpsShutter: '28.8 fps' , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX676-AACR1-C', series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-usb-color.jpg' },
+        { model: 'a2A3536-31ucPRO'  , resolution: '3536 × 3552', sensorSize: '1/1.6"', dimensions: '7.07 × 7.10'  , brand: 'basler', pixelSize: '2 µm'   , fpsShutter: '28.8 fps' , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX676-AACR1-C', series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-usb-color.jpg' },
+        { model: 'a2A3536-31umBAS'  , resolution: '3536 × 3552', sensorSize: '1/1.6"', dimensions: '7.07 × 7.10'  , brand: 'basler', pixelSize: '2 µm'   , fpsShutter: '28.8 fps' , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX676-AACR1-C', series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-usb-mono.jpg' },
+        { model: 'a2A3536-31umPRO'  , resolution: '3536 × 3552', sensorSize: '1/1.6"', dimensions: '7.07 × 7.10'  , brand: 'basler', pixelSize: '2 µm'   , fpsShutter: '28.8 fps' , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX676-AACR1-C', series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-usb-mono.jpg' },
+        { model: 'a2A3536-37mgc'    , resolution: '3536 × 3552', sensorSize: '1/1.6"', dimensions: '7.07 × 7.10'  , brand: 'basler', pixelSize: '2 µm'   , fpsShutter: '37 fps'   , interface: 'GMSL2'        , colorMode: 'Color', mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX676-AACR1-C', image: 'images/camera/image-ace-2-gmsl-color.jpg' },
+        { model: 'a2A3536-37mgm'    , resolution: '3536 × 3552', sensorSize: '1/1.6"', dimensions: '7.07 × 7.10'  , brand: 'basler', pixelSize: '2 µm'   , fpsShutter: '37 fps'   , interface: 'GMSL2'        , colorMode: 'Mono' , mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX676-AACR1-C', image: 'images/camera/image-ace-2-gmsl-mono.jpg' },
+        { model: 'a2A3536-42g5cBAS' , resolution: '3536 × 3552', sensorSize: '1/1.6"', dimensions: '7.07 × 7.10'  , brand: 'basler', pixelSize: '2 µm'   , fpsShutter: '42.49 fps', interface: '5GigE Vision' , colorMode: 'Color', mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX676-AACR1-C', series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-color.jpg' },
+        { model: 'a2A3536-42g5mBAS' , resolution: '3536 × 3552', sensorSize: '1/1.6"', dimensions: '7.07 × 7.10'  , brand: 'basler', pixelSize: '2 µm'   , fpsShutter: '42.49 fps', interface: '5GigE Vision' , colorMode: 'Mono' , mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX676-AACR1-C', series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-mono.jpg' },
+        { model: 'a2A3536-9gcBAS'   , resolution: '3536 × 3552', sensorSize: '1/1.6"', dimensions: '7.07 × 7.10'  , brand: 'basler', pixelSize: '2 µm'   , fpsShutter: '9.3 fps'  , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX676-AACR1-C', series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-color.jpg' },
+        { model: 'a2A3536-9gcPRO'   , resolution: '3536 × 3552', sensorSize: '1/1.6"', dimensions: '7.07 × 7.10'  , brand: 'basler', pixelSize: '2 µm'   , fpsShutter: '9.3 fps'  , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX676-AACR1-C', series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-gige-color.jpg' },
+        { model: 'a2A3536-9gmBAS'   , resolution: '3536 × 3552', sensorSize: '1/1.6"', dimensions: '7.07 × 7.10'  , brand: 'basler', pixelSize: '2 µm'   , fpsShutter: '9.3 fps'  , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX676-AACR1-C', series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-mono.jpg' },
+        { model: 'a2A3536-9gmPRO'   , resolution: '3536 × 3552', sensorSize: '1/1.6"', dimensions: '7.07 × 7.10'  , brand: 'basler', pixelSize: '2 µm'   , fpsShutter: '9.3 fps'  , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX676-AACR1-C', series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-gige-mono.jpg' },
+        { model: 'a2A3840-13gcBAS'  , resolution: '3840 × 2160', sensorSize: '1/1.8"', dimensions: '7.68 × 4.32'  , brand: 'basler', pixelSize: '2 µm'   , fpsShutter: '12.4 fps' , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX334LQR-C'   , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-color.jpg' },
+        { model: 'a2A3840-13gcPRO'  , resolution: '3840 × 2160', sensorSize: '1/1.8"', dimensions: '7.68 × 4.32'  , brand: 'basler', pixelSize: '2 µm'   , fpsShutter: '12.4 fps' , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX334LQR-C'   , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-gige-color.jpg' },
+        { model: 'a2A3840-13gmBAS'  , resolution: '3840 × 2160', sensorSize: '1/1.8"', dimensions: '7.68 × 4.32'  , brand: 'basler', pixelSize: '2 µm'   , fpsShutter: '12.4 fps' , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX334LQR-C'   , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-mono.jpg' },
+        { model: 'a2A3840-13gmPRO'  , resolution: '3840 × 2160', sensorSize: '1/1.8"', dimensions: '7.68 × 4.32'  , brand: 'basler', pixelSize: '2 µm'   , fpsShutter: '12.4 fps' , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX334LQR-C'   , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-gige-mono.jpg' },
+        { model: 'a2A3840-45ucBAS'  , resolution: '3840 × 2160', sensorSize: '1/1.8"', dimensions: '7.68 × 4.32'  , brand: 'basler', pixelSize: '2 µm'   , fpsShutter: '43.3 fps' , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX334LQR-C'   , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-usb-color.jpg' },
+        { model: 'a2A3840-45ucPRO'  , resolution: '3840 × 2160', sensorSize: '1/1.8"', dimensions: '7.68 × 4.32'  , brand: 'basler', pixelSize: '2 µm'   , fpsShutter: '43.3 fps' , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX334LQR-C'   , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-usb-color.jpg' },
+        { model: 'a2A3840-45umBAS'  , resolution: '3840 × 2160', sensorSize: '1/1.8"', dimensions: '7.68 × 4.32'  , brand: 'basler', pixelSize: '2 µm'   , fpsShutter: '43.3 fps' , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX334LQR-C'   , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-usb-mono.jpg' },
+        { model: 'a2A3840-45umPRO'  , resolution: '3840 × 2160', sensorSize: '1/1.8"', dimensions: '7.68 × 4.32'  , brand: 'basler', pixelSize: '2 µm'   , fpsShutter: '43.3 fps' , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX334LQR-C'   , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-usb-mono.jpg' },
+        { model: 'a2A4096-30ucBAS'  , resolution: '4096 × 3000', sensorSize: '1/1.1"', dimensions: '11.22 × 8.22' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '29.3 fps' , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX545-AAQJ-C' , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-usb-color.jpg' },
+        { model: 'a2A4096-30ucPRO'  , resolution: '4096 × 3000', sensorSize: '1/1.1"', dimensions: '11.22 × 8.22' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '29.3 fps' , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX545-AAQJ-C' , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-usb-color.jpg' },
+        { model: 'a2A4096-30umBAS'  , resolution: '4096 × 3000', sensorSize: '1/1.1"', dimensions: '11.22 × 8.22' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '29.3 fps' , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX545-AAQJ-C' , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-usb-mono.jpg' },
+        { model: 'a2A4096-30umPRO'  , resolution: '4096 × 3000', sensorSize: '1/1.1"', dimensions: '11.22 × 8.22' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '29.3 fps' , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX545-AAQJ-C' , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-usb-mono.jpg' },
+        { model: 'a2A4096-38mgc'    , resolution: '4096 × 3000', sensorSize: '1/1.1"', dimensions: '11.22 × 8.22' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '38 fps'   , interface: 'GMSL2'        , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX545-AAQJ-C' , image: 'images/camera/image-ace-2-gmsl-color.jpg' },
+        { model: 'a2A4096-38mgm'    , resolution: '4096 × 3000', sensorSize: '1/1.1"', dimensions: '11.22 × 8.22' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '38 fps'   , interface: 'GMSL2'        , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX545-AAQJ-C' , image: 'images/camera/image-ace-2-gmsl-mono.jpg' },
+        { model: 'a2A4096-44g5cBAS' , resolution: '4096 × 3000', sensorSize: '1/1.1"', dimensions: '11.22 × 8.22' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '43.6 fps' , interface: '5GigE Vision' , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX545-AAQJ-C' , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-color.jpg' },
+        { model: 'a2A4096-44g5mBAS' , resolution: '4096 × 3000', sensorSize: '1/1.1"', dimensions: '11.22 × 8.22' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '43.6 fps' , interface: '5GigE Vision' , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX545-AAQJ-C' , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-mono.jpg' },
+        { model: 'a2A4096-67cc'     , resolution: '4096 × 3000', sensorSize: '1/1.1"', dimensions: '11.22 × 8.22' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '54.4 fps' , interface: 'CoaXPress'    , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX545-AAQJ-C' , image: 'images/camera/image-ace-2-v-cxp.jpg' },
+        { model: 'a2A4096-67cm'     , resolution: '4096 × 3000', sensorSize: '1/1.1"', dimensions: '11.22 × 8.22' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '54.4 fps' , interface: 'CoaXPress'    , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX545-AAQJ-C' , image: 'images/camera/image-ace-2-v-cxp.jpg' },
+        { model: 'a2A4096-98g10c'   , resolution: '4128 × 3008', sensorSize: '1/1.1"', dimensions: '11.31 × 8.24' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '98 fps'   , interface: '10GigE Vision', colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony'               , image: 'images/camera/image-ace-2-10gige-color.png' },
+        { model: 'a2A4096-98g10m'   , resolution: '4128 × 3008', sensorSize: '1/1.1"', dimensions: '11.31 × 8.24' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '98 fps'   , interface: '10GigE Vision', colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony'               , image: 'images/camera/image-ace-2-10gige-color.png' },
+        { model: 'a2A4096-9gcBAS'   , resolution: '4096 × 3000', sensorSize: '1/1.1"', dimensions: '11.22 × 8.22' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '8.4 fps'  , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX545-AAQJ-C' , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-color.jpg' },
+        { model: 'a2A4096-9gcIP67'  , resolution: '4096 × 3000', sensorSize: '1/1.1"', dimensions: '11.22 × 8.22' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '8.4 fps'  , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX545-AAQJ-C' , series: 'ace 2 IP67', image: 'images/camera/image-ace-2-r-gige-ip67-mono.jpg' },
+        { model: 'a2A4096-9gcPRO'   , resolution: '4096 × 3000', sensorSize: '1/1.1"', dimensions: '11.22 × 8.22' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '8.4 fps'  , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX545-AAQJ-C' , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-gige-color.jpg' },
+        { model: 'a2A4096-9gmBAS'   , resolution: '4096 × 3000', sensorSize: '1/1.1"', dimensions: '11.22 × 8.22' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '8.4 fps'  , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX545-AAQJ-C' , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-mono.jpg' },
+        { model: 'a2A4096-9gmIP67'  , resolution: '4096 × 3000', sensorSize: '1/1.1"', dimensions: '11.22 × 8.22' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '8.4 fps'  , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX545-AAQJ-C' , series: 'ace 2 IP67', image: 'images/camera/image-ace-2-r-gige-ip67-mono.jpg' },
+        { model: 'a2A4096-9gmPRO'   , resolution: '4096 × 3000', sensorSize: '1/1.1"', dimensions: '11.22 × 8.22' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '8.4 fps'  , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX545-AAQJ-C' , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-gige-mono.jpg' },
+        { model: 'a2A4200-12gcBAS'  , resolution: '4200 × 2160', sensorSize: '2/3"'  , dimensions: '10.50 × 5.40' , brand: 'basler', pixelSize: '2.5 µm' , fpsShutter: '11.5 fps' , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'GMAX2509'           , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-color.jpg' },
+        { model: 'a2A4200-12gcPRO'  , resolution: '4200 × 2160', sensorSize: '2/3"'  , dimensions: '10.50 × 5.40' , brand: 'basler', pixelSize: '2.5 µm' , fpsShutter: '11.5 fps' , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'GMAX2509'           , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-gige-color.jpg' },
+        { model: 'a2A4200-12gmBAS'  , resolution: '4200 × 2160', sensorSize: '2/3"'  , dimensions: '10.50 × 5.40' , brand: 'basler', pixelSize: '2.5 µm' , fpsShutter: '11.5 fps' , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'GMAX2509'           , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-mono.jpg' },
+        { model: 'a2A4200-12gmPRO'  , resolution: '4200 × 2160', sensorSize: '2/3"'  , dimensions: '10.50 × 5.40' , brand: 'basler', pixelSize: '2.5 µm' , fpsShutter: '11.5 fps' , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'GMAX2509'           , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-gige-mono.jpg' },
+        { model: 'a2A4200-40ucBAS'  , resolution: '4200 × 2160', sensorSize: '2/3"'  , dimensions: '10.50 × 5.40' , brand: 'basler', pixelSize: '2.5 µm' , fpsShutter: '40.2 fps' , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'GMAX2509'           , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-usb-color.jpg' },
+        { model: 'a2A4200-40ucPRO'  , resolution: '4200 × 2160', sensorSize: '2/3"'  , dimensions: '10.50 × 5.40' , brand: 'basler', pixelSize: '2.5 µm' , fpsShutter: '40.2 fps' , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'GMAX2509'           , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-usb-color.jpg' },
+        { model: 'a2A4200-40umBAS'  , resolution: '4200 × 2160', sensorSize: '2/3"'  , dimensions: '10.50 × 5.40' , brand: 'basler', pixelSize: '2.5 µm' , fpsShutter: '40.2 fps' , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'GMAX2509'           , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-usb-mono.jpg' },
+        { model: 'a2A4200-40umPRO'  , resolution: '4200 × 2160', sensorSize: '2/3"'  , dimensions: '10.50 × 5.40' , brand: 'basler', pixelSize: '2.5 µm' , fpsShutter: '40.2 fps' , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'GMAX2509'           , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-usb-mono.jpg' },
+        { model: 'a2A4504-18ucBAS'  , resolution: '4504 × 4504', sensorSize: '1.1"'  , dimensions: '12.34 × 12.34', brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '17.7 fps' , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX541-AAQJ-C' , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-usb-color.jpg' },
+        { model: 'a2A4504-18ucPRO'  , resolution: '4504 × 4504', sensorSize: '1.1"'  , dimensions: '12.34 × 12.34', brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '17.7 fps' , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX541-AAQJ-C' , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-usb-color.jpg' },
+        { model: 'a2A4504-18umBAS'  , resolution: '4504 × 4504', sensorSize: '1.1"'  , dimensions: '12.34 × 12.34', brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '17.7 fps' , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX541-AAQJ-C' , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-usb-mono.jpg' },
+        { model: 'a2A4504-18umPRO'  , resolution: '4504 × 4504', sensorSize: '1.1"'  , dimensions: '12.34 × 12.34', brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '17.7 fps' , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX541-AAQJ-C' , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-usb-mono.jpg' },
+        { model: 'a2A4504-23mgc'    , resolution: '4504 × 4504', sensorSize: '1.1"'  , dimensions: '12.34 × 12.34', brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '23 fps'   , interface: 'GMSL2'        , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX541-AAQJ-C' , image: 'images/camera/image-ace-2-gmsl-color.jpg' },
+        { model: 'a2A4504-23mgm'    , resolution: '4504 × 4504', sensorSize: '1.1"'  , dimensions: '12.34 × 12.34', brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '23 fps'   , interface: 'GMSL2'        , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX541-AAQJ-C' , image: 'images/camera/image-ace-2-gmsl-mono.jpg' },
+        { model: 'a2A4504-27g5cBAS' , resolution: '4504 × 4504', sensorSize: '1.1"'  , dimensions: '12.34 × 12.34', brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '26.4 fps' , interface: '5GigE Vision' , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX541-AAQJ-C' , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-color.jpg' },
+        { model: 'a2A4504-27g5mBAS' , resolution: '4504 × 4504', sensorSize: '1.1"'  , dimensions: '12.34 × 12.34', brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '26.4 fps' , interface: '5GigE Vision' , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX541-AAQJ-C' , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-mono.jpg' },
+        { model: 'a2A4504-42cc'     , resolution: '4504 × 4504', sensorSize: '1.1"'  , dimensions: '12.34 × 12.34', brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '34.1 fps' , interface: 'CoaXPress'    , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX541-AAQJ-C' , image: 'images/camera/image-ace-2-v-cxp.jpg' },
+        { model: 'a2A4504-42cm'     , resolution: '4504 × 4504', sensorSize: '1.1"'  , dimensions: '12.34 × 12.34', brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '34.1 fps' , interface: 'CoaXPress'    , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX541-AAQJ-C' , image: 'images/camera/image-ace-2-v-cxp.jpg' },
+        { model: 'a2A4504-59g10c'   , resolution: '4504 × 4504', sensorSize: '1.1"'  , dimensions: '12.34 × 12.34', brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '59 fps'   , interface: '10GigE Vision', colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX531-AAQJ-C' , image: 'images/camera/image-ace-2-10gige-color.png' },
+        { model: 'a2A4504-59g10m'   , resolution: '4504 × 4504', sensorSize: '1.1"'  , dimensions: '12.34 × 12.34', brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '59 fps'   , interface: '10GigE Vision', colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX531-AAQJ-C' , image: 'images/camera/image-ace-2-10gige-color.png' },
+        { model: 'a2A4504-5gcBAS'   , resolution: '4504 × 4504', sensorSize: '1.1"'  , dimensions: '12.34 × 12.34', brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '5.0 fps'  , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX541-AAQJ-C' , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-color.jpg' },
+        { model: 'a2A4504-5gcIP67'  , resolution: '4504 × 4504', sensorSize: '1.1"'  , dimensions: '12.34 × 12.34', brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '5.0 fps'  , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX541-AAQJ-C' , series: 'ace 2 IP67', image: 'images/camera/image-ace-2-r-gige-ip67-mono.jpg' },
+        { model: 'a2A4504-5gcPRO'   , resolution: '4504 × 4504', sensorSize: '1.1"'  , dimensions: '12.34 × 12.34', brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '5.0 fps'  , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX541-AAQJ-C' , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-gige-color.jpg' },
+        { model: 'a2A4504-5gmBAS'   , resolution: '4504 × 4504', sensorSize: '1.1"'  , dimensions: '12.34 × 12.34', brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '5.0 fps'  , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX541-AAQJ-C' , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-mono.jpg' },
+        { model: 'a2A4504-5gmIP67'  , resolution: '4504 × 4504', sensorSize: '1.1"'  , dimensions: '12.34 × 12.34', brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '5.0 fps'  , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX541-AAQJ-C' , series: 'ace 2 IP67', image: 'images/camera/image-ace-2-r-gige-ip67-mono.jpg' },
+        { model: 'a2A4504-5gmPRO'   , resolution: '4504 × 4504', sensorSize: '1.1"'  , dimensions: '12.34 × 12.34', brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '5.0 fps'  , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX541-AAQJ-C' , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-gige-mono.jpg' },
+        { model: 'a2A4508-20ucBAS'  , resolution: '4508 × 4096', sensorSize: '1"'    , dimensions: '11.27 × 10.24', brand: 'basler', pixelSize: '2.5 µm' , fpsShutter: '19.4 fps' , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'GMAX2518'           , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-usb-color.jpg' },
+        { model: 'a2A4508-20ucPRO'  , resolution: '4508 × 4096', sensorSize: '1"'    , dimensions: '11.27 × 10.24', brand: 'basler', pixelSize: '2.5 µm' , fpsShutter: '19.4 fps' , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'GMAX2518'           , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-usb-color.jpg' },
+        { model: 'a2A4508-20umBAS'  , resolution: '4508 × 4096', sensorSize: '1"'    , dimensions: '11.27 × 10.24', brand: 'basler', pixelSize: '2.5 µm' , fpsShutter: '19.4 fps' , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'GMAX2518'           , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-usb-mono.jpg' },
+        { model: 'a2A4508-20umPRO'  , resolution: '4508 × 4096', sensorSize: '1"'    , dimensions: '11.27 × 10.24', brand: 'basler', pixelSize: '2.5 µm' , fpsShutter: '19.4 fps' , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'GMAX2518'           , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-usb-mono.jpg' },
+        { model: 'a2A4508-6gcBAS'   , resolution: '4508 × 4096', sensorSize: '1"'    , dimensions: '11.27 × 10.24', brand: 'basler', pixelSize: '2.5 µm' , fpsShutter: '5.5 fps'  , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'GMAX2518'           , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-color.jpg' },
+        { model: 'a2A4508-6gcPRO'   , resolution: '4508 × 4096', sensorSize: '1"'    , dimensions: '11.27 × 10.24', brand: 'basler', pixelSize: '2.5 µm' , fpsShutter: '5.5 fps'  , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'GMAX2518'           , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-gige-color.jpg' },
+        { model: 'a2A4508-6gmBAS'   , resolution: '4508 × 4096', sensorSize: '1"'    , dimensions: '11.27 × 10.24', brand: 'basler', pixelSize: '2.5 µm' , fpsShutter: '5.5 fps'  , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'GMAX2518'           , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-mono.jpg' },
+        { model: 'a2A4508-6gmPRO'   , resolution: '4508 × 4096', sensorSize: '1"'    , dimensions: '11.27 × 10.24', brand: 'basler', pixelSize: '2.5 µm' , fpsShutter: '5.5 fps'  , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'GMAX2518'           , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-gige-mono.jpg' },
+        { model: 'a2A5320-23ucBAS'  , resolution: '5320 × 3032', sensorSize: '1.1"'  , dimensions: '14.58 × 8.31' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '22.3 fps' , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX542-AAQJ-C' , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-usb-color.jpg' },
+        { model: 'a2A5320-23ucPRO'  , resolution: '5320 × 3032', sensorSize: '1.1"'  , dimensions: '14.58 × 8.31' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '22.3 fps' , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX542-AAQJ-C' , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-usb-color.jpg' },
+        { model: 'a2A5320-23umBAS'  , resolution: '5320 × 3032', sensorSize: '1.1"'  , dimensions: '14.58 × 8.31' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '22.3 fps' , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX542-AAQJ-C' , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-usb-mono.jpg' },
+        { model: 'a2A5320-23umPRO'  , resolution: '5320 × 3032', sensorSize: '1.1"'  , dimensions: '14.58 × 8.31' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '22.3 fps' , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX542-AAQJ-C' , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-usb-mono.jpg' },
+        { model: 'a2A5320-29mgc'    , resolution: '5320 × 3032', sensorSize: '1.1"'  , dimensions: '14.58 × 8.31' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '29 fps'   , interface: 'GMSL2'        , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX542-AAQJ-C' , image: 'images/camera/image-ace-2-gmsl-color.jpg' },
+        { model: 'a2A5320-29mgm'    , resolution: '5320 × 3032', sensorSize: '1.1"'  , dimensions: '14.58 × 8.31' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '29 fps'   , interface: 'GMSL2'        , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX542-AAQJ-C' , image: 'images/camera/image-ace-2-gmsl-mono.jpg' },
+        { model: 'a2A5320-34g5cBAS' , resolution: '5320 × 3032', sensorSize: '1.1"'  , dimensions: '14.58 × 8.31' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '33.2 fps' , interface: '5GigE Vision' , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX542-AAQJ-C' , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-color.jpg' },
+        { model: 'a2A5320-34g5mBAS' , resolution: '5320 × 3032', sensorSize: '1.1"'  , dimensions: '14.58 × 8.31' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '33.2 fps' , interface: '5GigE Vision' , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX542-AAQJ-C' , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-mono.jpg' },
+        { model: 'a2A5320-52cc'     , resolution: '5320 × 3032', sensorSize: '1.1"'  , dimensions: '14.58 × 8.31' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '42.8 fps' , interface: 'CoaXPress'    , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX542-AAQJ-C' , image: 'images/camera/image-ace-2-v-cxp.jpg' },
+        { model: 'a2A5320-52cm'     , resolution: '5320 × 3032', sensorSize: '1.1"'  , dimensions: '14.58 × 8.31' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '42.8 fps' , interface: 'CoaXPress'    , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX542-AAQJ-C' , image: 'images/camera/image-ace-2-v-cxp.jpg' },
+        { model: 'a2A5320-75g10c'   , resolution: '5320 × 3032', sensorSize: '1.1"'  , dimensions: '14.58 × 8.31' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '75 fps'   , interface: '10GigE Vision', colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX532-AAQJ-C' , image: 'images/camera/image-ace-2-10gige-color.png' },
+        { model: 'a2A5320-75g10m'   , resolution: '5320 × 3032', sensorSize: '1.1"'  , dimensions: '14.58 × 8.31' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '75 fps'   , interface: '10GigE Vision', colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX532-AAQJ-C' , image: 'images/camera/image-ace-2-10gige-color.png' },
+        { model: 'a2A5320-7gcBAS'   , resolution: '5320 × 3032', sensorSize: '1.1"'  , dimensions: '14.58 × 8.31' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '6.3 fps'  , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX542-AAQJ-C' , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-color.jpg' },
+        { model: 'a2A5320-7gcIP67'  , resolution: '5320 × 3032', sensorSize: '1.1"'  , dimensions: '14.58 × 8.31' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '6.3 fps'  , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX542-AAQJ-C' , series: 'ace 2 IP67', image: 'images/camera/image-ace-2-r-gige-ip67-mono.jpg' },
+        { model: 'a2A5320-7gcPRO'   , resolution: '5320 × 3032', sensorSize: '1.1"'  , dimensions: '14.58 × 8.31' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '6.3 fps'  , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX542-AAQJ-C' , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-gige-color.jpg' },
+        { model: 'a2A5320-7gmBAS'   , resolution: '5320 × 3032', sensorSize: '1.1"'  , dimensions: '14.58 × 8.31' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '6.3 fps'  , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX542-AAQJ-C' , series: 'ace 2 BASIC', image: 'images/camera/image-ace-2-bas-gige-mono.jpg' },
+        { model: 'a2A5320-7gmIP67'  , resolution: '5320 × 3032', sensorSize: '1.1"'  , dimensions: '14.58 × 8.31' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '6.3 fps'  , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX542-AAQJ-C' , series: 'ace 2 IP67', image: 'images/camera/image-ace-2-r-gige-ip67-mono.jpg' },
+        { model: 'a2A5320-7gmPRO'   , resolution: '5320 × 3032', sensorSize: '1.1"'  , dimensions: '14.58 × 8.31' , brand: 'basler', pixelSize: '2.74 µm', fpsShutter: '6.3 fps'  , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX542-AAQJ-C' , series: 'ace 2 PRO', image: 'images/camera/image-ace-2-pro-gige-mono.jpg' },
+        { model: 'acA2440-20gc'     , resolution: '2448 × 2048', sensorSize: '2/3"'  , dimensions: '8.45 × 7.07'  , brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '22.7 fps' , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX264LQR-C'   , image: 'images/camera/image-ace-gige-color.jpg' },
+        { model: 'acA2440-20gm'     , resolution: '2448 × 2048', sensorSize: '2/3"'  , dimensions: '8.45 × 7.07'  , brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '22.7 fps' , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX264LQR-C'   , image: 'images/camera/image-ace-gige-mono.jpg' },
+        { model: 'acA2440-35uc'     , resolution: '2464 × 2056', sensorSize: '2/3"'  , dimensions: '8.50 × 7.09'  , brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '35 fps'   , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX264LQR-C'   , image: 'images/camera/image-ace-usb-color.jpg' },
+        { model: 'acA2440-35ucMED'  , resolution: '2464 × 2056', sensorSize: '2/3"'  , dimensions: '8.50 × 7.09'  , brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '35 fps'   , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX264LQR-C'   , series: 'ace MED', image: 'images/camera/image-ace-usb-med-color.png' },
+        { model: 'acA2440-35um'     , resolution: '2464 × 2056', sensorSize: '2/3"'  , dimensions: '8.50 × 7.09'  , brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '35 fps'   , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX264LQR-C'   , image: 'images/camera/image-ace-usb-mono.jpg' },
+        { model: 'acA2440-35umMED'  , resolution: '2464 × 2056', sensorSize: '2/3"'  , dimensions: '8.50 × 7.09'  , brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '35 fps'   , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX264LLR-C'   , series: 'ace MED', image: 'images/camera/image-ace-usb-med-mono.png' },
+        { model: 'acA2440-75uc'     , resolution: '2464 × 2056', sensorSize: '2/3"'  , dimensions: '8.50 × 7.09'  , brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '75 fps'   , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX250LQR-C'   , image: 'images/camera/image-ace-usb-color.jpg' },
+        { model: 'acA2440-75ucMED'  , resolution: '2464 × 2056', sensorSize: '2/3"'  , dimensions: '8.50 × 7.09'  , brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '75 fps'   , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX250LQR-C'   , series: 'ace MED', image: 'images/camera/image-ace-usb-med-color.png' },
+        { model: 'acA2440-75um'     , resolution: '2464 × 2056', sensorSize: '2/3"'  , dimensions: '8.50 × 7.09'  , brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '75 fps'   , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX250LQR-C'   , image: 'images/camera/image-ace-usb-mono.jpg' },
+        { model: 'acA2440-75umMED'  , resolution: '2464 × 2056', sensorSize: '2/3"'  , dimensions: '8.50 × 7.09'  , brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '75 fps'   , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX250LLR-C'   , series: 'ace MED', image: 'images/camera/image-ace-usb-med-mono.png' },
+        { model: 'acA2500-14gc'     , resolution: '2592 × 1942', sensorSize: '1/2.5"', dimensions: '5.70 × 4.27'  , brand: 'basler', pixelSize: '2.2 µm' , fpsShutter: '14.6 fps' , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Rolling' , sensor: 'onsemi MT9P031'     , image: 'images/camera/image-ace-gige-color.jpg' },
+        { model: 'acA2500-14gm'     , resolution: '2592 × 1942', sensorSize: '1/2.5"', dimensions: '5.70 × 4.27'  , brand: 'basler', pixelSize: '2.2 µm' , fpsShutter: '14.6 fps' , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Rolling' , sensor: 'onsemi MT9P031'     , image: 'images/camera/image-ace-gige-mono.jpg' },
+        { model: 'acA2500-14uc'     , resolution: '2590 × 1942', sensorSize: '1/2.5"', dimensions: '5.70 × 4.27'  , brand: 'basler', pixelSize: '2.2 µm' , fpsShutter: '14 fps'   , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Rolling' , sensor: 'onsemi MT9P031'     , image: 'images/camera/image-ace-usb-color.jpg' },
+        { model: 'acA2500-14um'     , resolution: '2590 × 1942', sensorSize: '1/2.5"', dimensions: '5.70 × 4.27'  , brand: 'basler', pixelSize: '2.2 µm' , fpsShutter: '14 fps'   , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Rolling' , sensor: 'onsemi MT9P031'     , image: 'images/camera/image-ace-usb-mono.jpg' },
+        { model: 'acA2500-20gc'     , resolution: '2592 × 2048', sensorSize: '1"'    , dimensions: '12.44 × 9.83' , brand: 'basler', pixelSize: '4.8 µm' , fpsShutter: '21 fps'   , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'onsemi'             , image: 'images/camera/image-ace-gige-color.jpg' },
+        { model: 'acA2500-20gcMED'  , resolution: '2592 × 2048', sensorSize: '1"'    , dimensions: '12.44 × 9.83' , brand: 'basler', pixelSize: '4.8 µm' , fpsShutter: '21 fps'   , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'onsemi'             , series: 'ace MED', image: 'images/camera/image-ace-gige-med-color.png' },
+        { model: 'acA2500-20gm'     , resolution: '2592 × 2048', sensorSize: '1"'    , dimensions: '12.44 × 9.83' , brand: 'basler', pixelSize: '4.8 µm' , fpsShutter: '21 fps'   , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'onsemi'             , image: 'images/camera/image-ace-gige-mono.jpg' },
+        { model: 'acA2500-20gmMED'  , resolution: '2592 × 2048', sensorSize: '1"'    , dimensions: '12.44 × 9.83' , brand: 'basler', pixelSize: '4.8 µm' , fpsShutter: '21 fps'   , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'onsemi'             , series: 'ace MED', image: 'images/camera/image-ace-gige-med-mono.png' },
+        { model: 'acA2500-60uc'     , resolution: '2592 × 2048', sensorSize: '1"'    , dimensions: '12.44 × 9.83' , brand: 'basler', pixelSize: '4.8 µm' , fpsShutter: '60 fps'   , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'onsemi'             , image: 'images/camera/image-ace-usb-color.jpg' },
+        { model: 'acA2500-60um'     , resolution: '2592 × 2048', sensorSize: '1"'    , dimensions: '12.44 × 9.83' , brand: 'basler', pixelSize: '4.8 µm' , fpsShutter: '60 fps'   , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'onsemi'             , image: 'images/camera/image-ace-usb-mono.jpg' },
+        { model: 'acA3088-16gc'     , resolution: '3088 × 2064', sensorSize: '1/1.8"', dimensions: '7.41 × 4.95'  , brand: 'basler', pixelSize: '2.4 µm' , fpsShutter: '16.9 fps' , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX178LQJ-C'   , image: 'images/camera/image-ace-gige-color.jpg' },
+        { model: 'acA3088-16gm'     , resolution: '3088 × 2064', sensorSize: '1/1.8"', dimensions: '7.41 × 4.95'  , brand: 'basler', pixelSize: '2.4 µm' , fpsShutter: '16.9 fps' , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX178LQJ-C'   , image: 'images/camera/image-ace-gige-mono.jpg' },
+        { model: 'acA3088-57uc'     , resolution: '3088 × 2064', sensorSize: '1/1.8"', dimensions: '7.41 × 4.95'  , brand: 'basler', pixelSize: '2.4 µm' , fpsShutter: '59.6 fps' , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX178LQJ-C'   , image: 'images/camera/image-ace-usb-color.jpg' },
+        { model: 'acA3088-57ucMED'  , resolution: '3088 × 2064', sensorSize: '1/1.8"', dimensions: '7.41 × 4.95'  , brand: 'basler', pixelSize: '2.4 µm' , fpsShutter: '59.6 fps' , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX178LQJ-C'   , series: 'ace MED', image: 'images/camera/image-ace-usb-med-color.png' },
+        { model: 'acA3088-57um'     , resolution: '3088 × 2064', sensorSize: '1/1.8"', dimensions: '7.41 × 4.95'  , brand: 'basler', pixelSize: '2.4 µm' , fpsShutter: '59.6 fps' , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX178LQJ-C'   , image: 'images/camera/image-ace-usb-mono.jpg' },
+        { model: 'acA3088-57umMED'  , resolution: '3088 × 2064', sensorSize: '1/1.8"', dimensions: '7.41 × 4.95'  , brand: 'basler', pixelSize: '2.4 µm' , fpsShutter: '59.6 fps' , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX178LLJ-C'   , series: 'ace MED', image: 'images/camera/image-ace-usb-med-mono.png' },
+        { model: 'acA3800-10gc'     , resolution: '3840 × 2748', sensorSize: '1/2.3"', dimensions: '6.41 × 4.59'  , brand: 'basler', pixelSize: '1.67 µm', fpsShutter: '10 fps'   , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Rolling' , sensor: 'onsemi MT9J003'     , image: 'images/camera/image-ace-gige-color.jpg' },
+        { model: 'acA3800-10gm'     , resolution: '3840 × 2748', sensorSize: '1/2.3"', dimensions: '6.41 × 4.59'  , brand: 'basler', pixelSize: '1.67 µm', fpsShutter: '10 fps'   , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Rolling' , sensor: 'onsemi MT9J003'     , image: 'images/camera/image-ace-gige-mono.jpg' },
+        { model: 'acA3800-14uc'     , resolution: '3840 × 2748', sensorSize: '1/2.3"', dimensions: '6.41 × 4.59'  , brand: 'basler', pixelSize: '1.67 µm', fpsShutter: '14 fps'   , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Rolling' , sensor: 'onsemi MT9J003'     , image: 'images/camera/image-ace-usb-color.jpg' },
+        { model: 'acA3800-14um'     , resolution: '3840 × 2748', sensorSize: '1/2.3"', dimensions: '6.41 × 4.59'  , brand: 'basler', pixelSize: '1.67 µm', fpsShutter: '14 fps'   , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Rolling' , sensor: 'onsemi MT9J003'     , image: 'images/camera/image-ace-usb-mono.jpg' },
+        { model: 'acA4024-29uc'     , resolution: '4024 × 3036', sensorSize: '1/1.7"', dimensions: '7.44 × 5.62'  , brand: 'basler', pixelSize: '1.85 µm', fpsShutter: '31.1 fps' , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX226CQJ-C'   , image: 'images/camera/image-ace-usb-color.jpg' },
+        { model: 'acA4024-29um'     , resolution: '4024 × 3036', sensorSize: '1/1.7"', dimensions: '7.44 × 5.62'  , brand: 'basler', pixelSize: '1.85 µm', fpsShutter: '31.1 fps' , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX226CQJ-C'   , image: 'images/camera/image-ace-usb-mono.jpg' },
+        { model: 'acA4024-8gc'      , resolution: '4024 × 3036', sensorSize: '1/1.7"', dimensions: '7.44 × 5.62'  , brand: 'basler', pixelSize: '1.85 µm', fpsShutter: '8.7 fps'  , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX226CQJ-C'   , image: 'images/camera/image-ace-gige-color.jpg' },
+        { model: 'acA4024-8gm'      , resolution: '4024 × 3036', sensorSize: '1/1.7"', dimensions: '7.44 × 5.62'  , brand: 'basler', pixelSize: '1.85 µm', fpsShutter: '8.7 fps'  , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX226CQJ-C'   , image: 'images/camera/image-ace-gige-mono.jpg' },
+        { model: 'acA4096-11gc'     , resolution: '4096 × 2168', sensorSize: '1"'    , dimensions: '14.13 × 7.48' , brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '13.1 fps' , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX267LQR'     , image: 'images/camera/image-ace-gige-l-color.jpg' },
+        { model: 'acA4096-11gm'     , resolution: '4096 × 2168', sensorSize: '1"'    , dimensions: '14.13 × 7.48' , brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '13.1 fps' , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX267LQR'     , image: 'images/camera/image-ace-gige-l-mono.jpg' },
+        { model: 'acA4096-30uc'     , resolution: '4096 × 2168', sensorSize: '1"'    , dimensions: '14.13 × 7.48' , brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '32.3 fps' , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX267LQR'     , image: 'images/camera/image-ace-usb-l-color.jpg' },
+        { model: 'acA4096-30ucMED'  , resolution: '4096 × 2168', sensorSize: '1"'    , dimensions: '14.13 × 7.48' , brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '32.3 fps' , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX267LQR'     , series: 'ace MED', image: 'images/camera/image-ace-l-usb-med-color.png' },
+        { model: 'acA4096-30um'     , resolution: '4096 × 2168', sensorSize: '1"'    , dimensions: '14.13 × 7.48' , brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '32.3 fps' , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX267LQR'     , image: 'images/camera/image-ace-usb-l-mono.jpg' },
+        { model: 'acA4096-30umMED'  , resolution: '4096 × 2168', sensorSize: '1"'    , dimensions: '14.13 × 7.48' , brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '32.3 fps' , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX267LLR'     , series: 'ace MED', image: 'images/camera/image-ace-l-usb-med-mono.png' },
+        { model: 'acA4096-40uc'     , resolution: '4096 × 2168', sensorSize: '1"'    , dimensions: '14.13 × 7.48' , brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '42.7 fps' , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX255LQR'     , image: 'images/camera/image-ace-usb-l-color.jpg' },
+        { model: 'acA4096-40ucMED'  , resolution: '4096 × 2168', sensorSize: '1"'    , dimensions: '14.13 × 7.48' , brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '42.7 fps' , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX255LQR'     , series: 'ace MED', image: 'images/camera/image-ace-l-usb-med-color.png' },
+        { model: 'acA4096-40um'     , resolution: '4096 × 2168', sensorSize: '1"'    , dimensions: '14.13 × 7.48' , brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '42.7 fps' , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX255LQR'     , image: 'images/camera/image-ace-usb-l-mono.jpg' },
+        { model: 'acA4096-40umMED'  , resolution: '4096 × 2168', sensorSize: '1.1"'  , dimensions: '14.13 × 7.48' , brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '9.4 fps'  , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX255LLR'     , series: 'ace MED', image: 'images/camera/image-ace-l-usb-med-mono.png' },
+        { model: 'acA4112-20uc'     , resolution: '4112 × 3008', sensorSize: '1.1"'  , dimensions: '14.19 × 10.38', brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '23.4 fps' , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX304LQR'     , image: 'images/camera/image-ace-usb-l-color.jpg' },
+        { model: 'acA4112-20ucMED'  , resolution: '4112 × 3008', sensorSize: '1.1"'  , dimensions: '14.19 × 10.38', brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '23.4 fps' , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX304LQR'     , series: 'ace MED', image: 'images/camera/image-ace-l-usb-med-color.png' },
+        { model: 'acA4112-20um'     , resolution: '4112 × 3008', sensorSize: '1.1"'  , dimensions: '14.19 × 10.38', brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '23.4 fps' , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX304LQR'     , image: 'images/camera/image-ace-usb-l-mono.jpg' },
+        { model: 'acA4112-20umMED'  , resolution: '4112 × 3008', sensorSize: '1.1"'  , dimensions: '14.19 × 10.38', brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '23.4 fps' , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX304LLR'     , series: 'ace MED', image: 'images/camera/image-ace-l-usb-med-mono.png' },
+        { model: 'acA4112-30uc'     , resolution: '4112 × 3008', sensorSize: '1.1"'  , dimensions: '14.19 × 10.38', brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '30.9 fps' , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX253LQR'     , image: 'images/camera/image-ace-usb-l-color.jpg' },
+        { model: 'acA4112-30ucMED'  , resolution: '4112 × 3008', sensorSize: '1.1"'  , dimensions: '14.19 × 10.38', brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '30.9 fps' , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX253LQR'     , series: 'ace MED', image: 'images/camera/image-ace-l-usb-med-color.png' },
+        { model: 'acA4112-30um'     , resolution: '4112 × 3008', sensorSize: '1.1"'  , dimensions: '14.19 × 10.38', brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '30.9 fps' , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX253LQR'     , image: 'images/camera/image-ace-usb-l-mono.jpg' },
+        { model: 'acA4112-30umMED'  , resolution: '4112 × 3008', sensorSize: '1.1"'  , dimensions: '14.19 × 10.38', brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '30.9 fps' , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX253LLR'     , series: 'ace MED', image: 'images/camera/image-ace-l-usb-med-mono.png' },
+        { model: 'acA4112-8gc'      , resolution: '4112 × 3008', sensorSize: '1.1"'  , dimensions: '14.19 × 10.38', brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '9.4 fps'  , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX304LQR'     , image: 'images/camera/image-ace-gige-l-color.jpg' },
+        { model: 'acA4112-8gm'      , resolution: '4112 × 3008', sensorSize: '1.1"'  , dimensions: '14.19 × 10.38', brand: 'basler', pixelSize: '3.45 µm', fpsShutter: '9.4 fps'  , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Global'  , sensor: 'Sony IMX304LQR'     , image: 'images/camera/image-ace-gige-l-mono.jpg' },
+        { model: 'acA5472-17uc'     , resolution: '5472 × 3648', sensorSize: '1"'    , dimensions: '13.13 × 8.76' , brand: 'basler', pixelSize: '2.4 µm' , fpsShutter: '17 fps'   , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX183CQJ-J'   , image: 'images/camera/image-ace-usb-color.jpg' },
+        { model: 'acA5472-17ucMED'  , resolution: '5472 × 3648', sensorSize: '1"'    , dimensions: '13.13 × 8.76' , brand: 'basler', pixelSize: '2.4 µm' , fpsShutter: '17 fps'   , interface: 'USB3 Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX183CQJ-J'   , series: 'ace MED', image: 'images/camera/image-ace-usb-med-color.png' },
+        { model: 'acA5472-17um'     , resolution: '5472 × 3648', sensorSize: '1"'    , dimensions: '13.13 × 8.76' , brand: 'basler', pixelSize: '2.4 µm' , fpsShutter: '17 fps'   , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX183CQJ-J'   , image: 'images/camera/image-ace-usb-mono.jpg' },
+        { model: 'acA5472-17umMED'  , resolution: '5472 × 3648', sensorSize: '1"'    , dimensions: '13.13 × 8.76' , brand: 'basler', pixelSize: '2.4 µm' , fpsShutter: '17 fps'   , interface: 'USB3 Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX183CLK-J'   , series: 'ace MED', image: 'images/camera/image-ace-usb-med-mono.png' },
+        { model: 'acA5472-5gc'      , resolution: '5472 × 3648', sensorSize: '1"'    , dimensions: '13.13 × 8.76' , brand: 'basler', pixelSize: '2.4 µm' , fpsShutter: '5 fps'    , interface: 'GigE Vision'  , colorMode: 'Color', mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX183CQJ-J'   , image: 'images/camera/image-ace-gige-color.jpg' },
+        { model: 'acA5472-5gm'      , resolution: '5472 × 3648', sensorSize: '1"'    , dimensions: '13.13 × 8.76' , brand: 'basler', pixelSize: '2.4 µm' , fpsShutter: '5 fps'    , interface: 'GigE Vision'  , colorMode: 'Mono' , mount: 'C', shutter: 'Rolling' , sensor: 'Sony IMX183CQJ-J'   , image: 'images/camera/image-ace-gige-mono.jpg' },
         { model: 'a2A5328-4gcBAS', resolution: '5328 × 4608', sensorSize: '1.2"', dimensions: '14.57 × 12.60' },
         { model: 'a2A5328-4gmPRO', resolution: '5328 × 4608', sensorSize: '1.2"', dimensions: '14.57 × 12.60' },
         { model: 'a2A5060-4gmBAS', resolution: '5064 × 5064', sensorSize: '1.1"', dimensions: '12.65 × 12.65' },
-        { model: 'a2A4504-5gmBAS', resolution: '4504 × 4504', sensorSize: '1.1"', dimensions: '12.34 × 12.34' },
-        { model: 'a2A2464-115g5mBAS', resolution: '2448 × 2048', sensorSize: '2/3"', dimensions: '8.45 × 7.07' },
-        { model: 'acA5472-5gm', resolution: '5472 × 3648', sensorSize: '1"', dimensions: '13.13 × 8.76' },
-        { model: 'acA4024-29um', resolution: '4024 × 3036', sensorSize: '1/1.7"', dimensions: '7.44 × 5.61' },
-        { model: 'acA3800-14um', resolution: '3840 × 2748', sensorSize: '1/2.3"', dimensions: '6.41 × 4.59' },
-        { model: 'acA3088-16gm', resolution: '3088 × 2064', sensorSize: '1/1.8"', dimensions: '7.41 × 4.95' },
-        { model: 'acA2500-14gm', resolution: '2592 × 1944', sensorSize: '1/2.5"', dimensions: '5.70 × 4.28' },
         { model: 'acA2440-35gm', resolution: '2448 × 2048', sensorSize: '2/3"', dimensions: '8.45 × 7.07' },
         { model: 'acA2040-90um', resolution: '2048 × 2048', sensorSize: '1"', dimensions: '11.26 × 11.26' },
         { model: 'acA1920-50gm', resolution: '1920 × 1200', sensorSize: '1/1.2"', dimensions: '11.25 × 7.03' },
@@ -584,74 +1240,156 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // ===== Cognex cameras =====
         // ===== Cognex DataMan (ID Readers used as cameras) =====
-        { model: 'DM50/60/70', resolution: '752 × 480', sensorSize: '1/3"', dimensions: '4.51 × 2.88' },
-        { model: 'DM72', resolution: '1280 × 960', sensorSize: '1/3"', dimensions: '4.80 × 3.60' },
-        { model: 'DM150/260', resolution: '752 × 480', sensorSize: '1/3"', dimensions: '4.51 × 2.88' },
-        { model: 'DM152/262', resolution: '1280 × 960', sensorSize: '1/3"', dimensions: '4.80 × 3.60' },
-        { model: 'DM360', resolution: '800 × 600', sensorSize: '1/3"', dimensions: '4.24 × 3.18' },
-        { model: 'DM362', resolution: '1280 × 1024', sensorSize: '1/1.8"', dimensions: '6.78 × 5.43' },
-        { model: 'DM363', resolution: '1600 × 1200', sensorSize: '1/1.8"', dimensions: '7.20 × 5.40' },
-        { model: 'DM374/470', resolution: '2048 × 1536', sensorSize: '1/1.8"', dimensions: '7.07 × 5.30' },
+        { model: 'DM50/60/70', resolution: '752 × 480', sensorSize: '1/3"', dimensions: '4.51 × 2.88', brand: 'cognex', image: 'images/camera/cognex-dataman-50-60.png' },
+        { model: 'DM72', resolution: '1280 × 960', sensorSize: '1/3"', dimensions: '4.80 × 3.60', brand: 'cognex', image: 'images/camera/cognex-dataman-70.png' },
+        { model: 'DM150/260', resolution: '752 × 480', sensorSize: '1/3"', dimensions: '4.51 × 2.88', brand: 'cognex', image: 'images/camera/cognex-dataman-150-260.png' },
+        { model: 'DM152/262', resolution: '1280 × 960', sensorSize: '1/3"', dimensions: '4.80 × 3.60', brand: 'cognex', image: 'images/camera/cognex-dataman-150-260.png' },
+        { model: 'DM360', resolution: '800 × 600', sensorSize: '1/3"', dimensions: '4.24 × 3.18', brand: 'cognex', image: 'images/camera/cognex-dataman-300-360.png' },
+        { model: 'DM362', resolution: '1280 × 1024', sensorSize: '1/1.8"', dimensions: '6.78 × 5.43', brand: 'cognex', image: 'images/camera/cognex-dataman-300-360.png' },
+        { model: 'DM363', resolution: '1600 × 1200', sensorSize: '1/1.8"', dimensions: '7.20 × 5.40', brand: 'cognex', image: 'images/camera/cognex-dataman-300-360.png' },
+        { model: 'DM374/470', resolution: '2048 × 1536', sensorSize: '1/1.8"', dimensions: '7.07 × 5.30', brand: 'cognex', image: 'images/camera/cognex-dataman-370-470.png' },
 
         // ===== Cognex In-Sight 2D Vision Systems (Direct from Website) =====
         // In-Sight 9000 Series
-        { model: 'IS9912 / 9912C', resolution: '4096 × 3000', sensorSize: '1.1"', dimensions: '14.10 × 10.40' },
+        { model: 'IS9912 / 9912C', resolution: '4096 × 3000', sensorSize: '1.1"', dimensions: '14.10 × 10.40', brand: 'cognex', image: 'images/camera/cognex-insight-9000.png' },
 
         // In-Sight 8000 Series (Ultra-Compact)
-        { model: 'IS8100/8101', resolution: '640 × 480', sensorSize: '1/3"', dimensions: '4.80 × 3.60' },
-        { model: 'IS8200/8400', resolution: '640 × 480', sensorSize: '1/3"', dimensions: '4.80 × 3.60' },
-        { model: 'IS8401', resolution: '1280 × 1024', sensorSize: '1/1.8"', dimensions: '7.20 × 5.40' },
-        { model: 'IS8402', resolution: '1600 × 1200', sensorSize: '1/1.8"', dimensions: '7.20 × 5.40' },
-        { model: 'IS8405', resolution: '2592 × 1944', sensorSize: '1/1.8"', dimensions: '7.20 × 5.40' },
+        { model: 'IS8100/8101', resolution: '640 × 480', sensorSize: '1/3"', dimensions: '4.80 × 3.60', brand: 'cognex', image: 'images/camera/cognex-insight-8000.png' },
+        { model: 'IS8200/8400', resolution: '640 × 480', sensorSize: '1/3"', dimensions: '4.80 × 3.60', brand: 'cognex', image: 'images/camera/cognex-insight-8000.png' },
+        { model: 'IS8401', resolution: '1280 × 1024', sensorSize: '1/1.8"', dimensions: '7.20 × 5.40', brand: 'cognex', image: 'images/camera/cognex-insight-8000.png' },
+        { model: 'IS8402', resolution: '1600 × 1200', sensorSize: '1/1.8"', dimensions: '7.20 × 5.40', brand: 'cognex', image: 'images/camera/cognex-insight-8000.png' },
+        { model: 'IS8405', resolution: '2592 × 1944', sensorSize: '1/1.8"', dimensions: '7.20 × 5.40', brand: 'cognex', image: 'images/camera/cognex-insight-8000.png' },
 
         // In-Sight 8500 Series (High-Performance Ultra-Compact)
-        { model: 'IS8500P', resolution: '800 × 600', sensorSize: '1/4"', dimensions: '2.76 × 2.07' },
-        { model: 'IS8501P', resolution: '1280 × 1024', sensorSize: '1/3"', dimensions: '4.42 × 3.53' },
-        { model: 'IS8502P', resolution: '1920 × 1200', sensorSize: '1/1.8"', dimensions: '6.62 × 4.14' },
-        { model: 'IS8502CP', resolution: '1920 × 1200', sensorSize: '1/1.8"', dimensions: '6.62 × 4.14' },
-        { model: 'IS8505P', resolution: '2448 × 2048', sensorSize: '2/3"', dimensions: '8.44 × 7.07' },
-        { model: 'IS8505CP', resolution: '2448 × 2048', sensorSize: '2/3"', dimensions: '8.44 × 7.07' },
+        { model: 'IS8500P', resolution: '800 × 600', sensorSize: '1/4"', dimensions: '2.76 × 2.07', brand: 'cognex', image: 'images/camera/cognex-insight-8000.png' },
+        { model: 'IS8501P', resolution: '1280 × 1024', sensorSize: '1/3"', dimensions: '4.42 × 3.53', brand: 'cognex', image: 'images/camera/cognex-insight-8000.png' },
+        { model: 'IS8502P', resolution: '1920 × 1200', sensorSize: '1/1.8"', dimensions: '6.62 × 4.14', brand: 'cognex', image: 'images/camera/cognex-insight-8000.png' },
+        { model: 'IS8502CP', resolution: '1920 × 1200', sensorSize: '1/1.8"', dimensions: '6.62 × 4.14', brand: 'cognex', image: 'images/camera/cognex-insight-8000.png' },
+        { model: 'IS8505P', resolution: '2448 × 2048', sensorSize: '2/3"', dimensions: '8.44 × 7.07', brand: 'cognex', image: 'images/camera/cognex-insight-8000.png' },
+        { model: 'IS8505CP', resolution: '2448 × 2048', sensorSize: '2/3"', dimensions: '8.44 × 7.07', brand: 'cognex', image: 'images/camera/cognex-insight-8000.png' },
 
         // In-Sight 7000 Series (Modular/Rugged)
-        { model: 'IS7500/7600/7900', resolution: '640 × 480', sensorSize: '1/3"', dimensions: '4.80 × 3.60' },
-        { model: 'IS7501/7801/7901', resolution: '1280 × 1024', sensorSize: '1/1.8"', dimensions: '7.20 × 5.40' },
-        { model: 'IS7802/7902', resolution: '1600 × 1200', sensorSize: '1/1.8"', dimensions: '7.20 × 5.40' },
-        { model: 'IS7905', resolution: '2448 × 2048', sensorSize: '2/3"', dimensions: '8.80 × 6.60' },
+        { model: 'IS7500/7600/7900', resolution: '640 × 480', sensorSize: '1/3"', dimensions: '4.80 × 3.60', brand: 'cognex', image: 'images/camera/cognex-insight-7000.png' },
+        { model: 'IS7501/7801/7901', resolution: '1280 × 1024', sensorSize: '1/1.8"', dimensions: '7.20 × 5.40', brand: 'cognex', image: 'images/camera/cognex-insight-7000.png' },
+        { model: 'IS7802/7902', resolution: '1600 × 1200', sensorSize: '1/1.8"', dimensions: '7.20 × 5.40', brand: 'cognex', image: 'images/camera/cognex-insight-7000.png' },
+        { model: 'IS7905', resolution: '2448 × 2048', sensorSize: '2/3"', dimensions: '8.80 × 6.60', brand: 'cognex', image: 'images/camera/cognex-insight-7000.png' },
 
         // In-Sight 3800 Series (Next-Gen AI)
-        { model: 'IS3801 M/C', resolution: '1440 × 1080', sensorSize: '1/2.3"', dimensions: '6.17 × 4.55' },
-        { model: 'IS3803 M/C', resolution: '2048 × 1536', sensorSize: '1/1.8"', dimensions: '7.18 × 5.32' },
-        { model: 'IS3805 M/C', resolution: '2448 × 2048', sensorSize: '2/3"', dimensions: '8.80 × 6.60' },
-        { model: 'IS3812 M/C', resolution: '4096 × 3000', sensorSize: '1/1.1"', dimensions: '11.20 × 8.20' },
-        { model: 'IS3816 M/C', resolution: '5320 × 3032', sensorSize: '1.1"', dimensions: '14.60 × 8.30' },
+        { model: 'IS3801 M/C', resolution: '1440 × 1080', sensorSize: '1/2.3"', dimensions: '6.17 × 4.55', brand: 'cognex', image: 'images/camera/cognex-insight-3800.jpg' },
+        { model: 'IS3803 M/C', resolution: '2048 × 1536', sensorSize: '1/1.8"', dimensions: '7.18 × 5.32', brand: 'cognex', image: 'images/camera/cognex-insight-3800.jpg' },
+        { model: 'IS3805 M/C', resolution: '2448 × 2048', sensorSize: '2/3"', dimensions: '8.80 × 6.60', brand: 'cognex', image: 'images/camera/cognex-insight-3800.jpg' },
+        { model: 'IS3812 M/C', resolution: '4096 × 3000', sensorSize: '1/1.1"', dimensions: '11.20 × 8.20', brand: 'cognex', image: 'images/camera/cognex-insight-3800.jpg' },
+        { model: 'IS3816 M/C', resolution: '5320 × 3032', sensorSize: '1.1"', dimensions: '14.60 × 8.30', brand: 'cognex', image: 'images/camera/cognex-insight-3800.jpg' },
 
         // In-Sight 2800 Series
-        { model: 'IS2800', resolution: '720 × 540', sensorSize: '1/2.8"', dimensions: '5.10 × 3.80' },
-        { model: 'IS2801', resolution: '1440 × 1080', sensorSize: '1/2.8"', dimensions: '5.10 × 3.80' },
-        { model: 'IS2802', resolution: '1920 × 1080', sensorSize: '1/2.8"', dimensions: '5.40 × 3.00' },
+        { model: 'IS2800', resolution: '720 × 540', sensorSize: '1/2.8"', dimensions: '5.10 × 3.80', brand: 'cognex', image: 'images/camera/cognex-insight-2800.jpg' },
+        { model: 'IS2801', resolution: '1440 × 1080', sensorSize: '1/2.8"', dimensions: '5.10 × 3.80', brand: 'cognex', image: 'images/camera/cognex-insight-2800.jpg' },
+        { model: 'IS2802', resolution: '1920 × 1080', sensorSize: '1/2.8"', dimensions: '5.40 × 3.00', brand: 'cognex', image: 'images/camera/cognex-insight-2800.jpg' },
 
         // In-Sight 5000/2000 Series (Classic & Vision Sensors)
-        { model: 'IS5100/5400/5600', resolution: '640 × 480', sensorSize: '1/3"', dimensions: '4.80 × 3.60' },
-        { model: 'IS5403/5603', resolution: '1600 × 1200', sensorSize: '1/1.8"', dimensions: '7.20 × 5.40' },
-        { model: 'IS5605/5705', resolution: '2448 × 2048', sensorSize: '2/3"', dimensions: '8.80 × 6.60' },
-        { model: 'IS2000-110/120/130', resolution: '640 × 480', sensorSize: '1/3"', dimensions: '4.80 × 3.60' },
-        { model: 'IS1050M', resolution: '640 × 480', sensorSize: '1/3"', dimensions: '4.74 × 3.55' }
+        { model: 'IS5100/5400/5600', resolution: '640 × 480', sensorSize: '1/3"', dimensions: '4.80 × 3.60', brand: 'cognex', image: 'images/camera/cognex-insight-5000.png' },
+        { model: 'IS5403/5603', resolution: '1600 × 1200', sensorSize: '1/1.8"', dimensions: '7.20 × 5.40', brand: 'cognex', image: 'images/camera/cognex-insight-5000.png' },
+        { model: 'IS5605/5705', resolution: '2448 × 2048', sensorSize: '2/3"', dimensions: '8.80 × 6.60', brand: 'cognex', image: 'images/camera/cognex-insight-5000.png' },
+        { model: 'IS2000-110/120/130', resolution: '640 × 480', sensorSize: '1/3"', dimensions: '4.80 × 3.60', brand: 'cognex', image: 'images/camera/cognex-insight-2000.png' },
+        { model: 'IS1050M', resolution: '640 × 480', sensorSize: '1/3"', dimensions: '4.74 × 3.55', brand: 'cognex', image: 'images/camera/cognex-insight-micro.png' },
+
+        // =========================================================================
+        // Hikrobot GigE Vision cameras - MaxxVision
+        // Source: maxxvision.com/produkte/kameras/gige-vision-kameras
+        // dimensions = resolution x pixel size, the same convention the rows above use.
+        // =========================================================================
+        { model: 'MV-CT1MG0050/G/NN/NN',  resolution: '2448 × 2048',   sensorSize: '2/3"',  dimensions: '8.45 × 7.07',     brand: 'hik', pixelSize: '3.45 µm', fpsShutter: '59 fps',   interface: 'GigE Vision', colorMode: 'Mono',  mount: 'C', shutter: 'Global', image: 'images/camera/ct-serie-gige-pro-front.jpg' },
+        { model: 'MV-CT1CG0050/G/NN/NN',  resolution: '2448 × 2048',   sensorSize: '2/3"',  dimensions: '8.45 × 7.07',     brand: 'hik', pixelSize: '3.45 µm', fpsShutter: '59 fps',   interface: 'GigE Vision', colorMode: 'Color', mount: 'C', shutter: 'Global', image: 'images/camera/ct-serie-gige-pro-front.jpg' },
+        { model: 'MV-CT2CG0050/G/NN/NN',  resolution: '2448 × 2048',   sensorSize: '2/3"',  dimensions: '8.45 × 7.07',     brand: 'hik', pixelSize: '3.45 µm', fpsShutter: '59 fps',   interface: 'GigE Vision', colorMode: 'Color', mount: 'C', shutter: 'Global', image: 'images/camera/ct-max.jpg' },
+        { model: 'MV-CT2MG0050/G/NN/NN',  resolution: '2448 × 2048',   sensorSize: '2/3"',  dimensions: '8.45 × 7.07',     brand: 'hik', pixelSize: '3.45 µm', fpsShutter: '59 fps',   interface: 'GigE Vision', colorMode: 'Mono',  mount: 'C', shutter: 'Global', image: 'images/camera/ct-max.jpg' },
+        { model: 'MV-CT1MG0200/R/NN/NN',  resolution: '5472 × 3648',   sensorSize: '1"',    dimensions: '13.13 × 8.76',    brand: 'hik', pixelSize: '2.4 µm',  fpsShutter: '22 fps',   interface: 'GigE Vision', colorMode: 'Mono',  mount: 'C', shutter: 'Rolling', image: 'images/camera/ct-serie-gige-pro-front.jpg' },
+        { model: 'MV-CT1CG0200/R/NN/NN',  resolution: '5472 × 3648',   sensorSize: '1"',    dimensions: '13.13 × 8.76',    brand: 'hik', pixelSize: '2.4 µm',  fpsShutter: '22 fps',   interface: 'GigE Vision', colorMode: 'Color', mount: 'C', shutter: 'Rolling', image: 'images/camera/ct-serie-gige-pro-front.jpg' },
+        { model: 'MV-CT2CG0200/R/NN/NN',  resolution: '5472 × 3648',   sensorSize: '1"',    dimensions: '13.13 × 8.76',    brand: 'hik', pixelSize: '2.4 µm',  fpsShutter: '22 fps',   interface: 'GigE Vision', colorMode: 'Color', mount: 'C', shutter: 'Rolling', image: 'images/camera/ct-max.jpg' },
+        { model: 'MV-CH250-90GN',         resolution: '5120 × 5120',   sensorSize: '1.1"',  dimensions: '12.80 × 12.80',   brand: 'hik', pixelSize: '2.5 µm',  fpsShutter: '4.5 fps',  interface: 'GigE Vision', colorMode: 'NIR',   mount: 'C', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-ch-serie-eol_front1QCHxBl4I1WaM.jpg' },
+        { model: 'MV-CH120-10GC',         resolution: '4096 × 3000',   sensorSize: '1.1"',  dimensions: '14.13 × 10.35',   brand: 'hik', pixelSize: '3.45 µm', fpsShutter: '9.4 fps',  interface: 'GigE Vision', colorMode: 'Color', mount: 'C', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-ch-serie-eol_front1QCHxBl4I1WaM.jpg' },
+        { model: 'MV-CH120-10GM',         resolution: '4096 × 3000',   sensorSize: '1.1"',  dimensions: '14.13 × 10.35',   brand: 'hik', pixelSize: '3.45 µm', fpsShutter: '9.4 fps',  interface: 'GigE Vision', colorMode: 'Mono',  mount: 'C', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-ch-serie-eol_front1QCHxBl4I1WaM.jpg' },
+        { model: 'MV-CH120-60GM',         resolution: '4096 × 3000',   sensorSize: '1.1"',  dimensions: '14.13 × 10.35',   brand: 'hik', pixelSize: '3.45 µm', fpsShutter: '10 fps',   interface: 'GigE Vision', colorMode: 'Mono',  mount: 'C', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-ch-serie-v4_front.jpg' },
+        { model: 'MV-CH120-60GC',         resolution: '4096 × 3000',   sensorSize: '1.1"',  dimensions: '14.13 × 10.35',   brand: 'hik', pixelSize: '3.45 µm', fpsShutter: '10 fps',   interface: 'GigE Vision', colorMode: 'Color', mount: 'C', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-ch-serie-v4_front.jpg' },
+        { model: 'MV-CH250-90GM',         resolution: '5120 × 5120',   sensorSize: '1.1"',  dimensions: '12.80 × 12.80',   brand: 'hik', pixelSize: '2.5 µm',  fpsShutter: '4.5 fps',  interface: 'GigE Vision', colorMode: 'Mono',  mount: 'C', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-ch-serie-eol_front1QCHxBl4I1WaM.jpg' },
+        { model: 'MV-CH120-20GM',         resolution: '4096 × 3072',   sensorSize: '1"',    dimensions: '13.11 × 9.83',    brand: 'hik', pixelSize: '3.2 µm',  fpsShutter: '9.6 fps',  interface: 'GigE Vision', colorMode: 'Mono',  mount: 'C', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-ch-serie-v4_front.jpg' },
+        { model: 'MV-CH120-11GM',         resolution: '4096 × 3000',   sensorSize: '1.1"',  dimensions: '14.13 × 10.35',   brand: 'hik', pixelSize: '3.45 µm', fpsShutter: '9.4 fps',  interface: 'GigE Vision', colorMode: 'Mono',  mount: 'C', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-ch-serie-v4_front.jpg' },
+        { model: 'MV-CH120-10GM-V4',      resolution: '4096 × 3000',   sensorSize: '1.1"',  dimensions: '14.13 × 10.35',   brand: 'hik', pixelSize: '3.45 µm', fpsShutter: '9.4 fps',  interface: 'GigE Vision', colorMode: 'Mono',  mount: 'C', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-ch-serie-v4_front.jpg' },
+        { model: 'MV-CH120-10GC-V4',      resolution: '4096 × 3000',   sensorSize: '1.1"',  dimensions: '14.13 × 10.35',   brand: 'hik', pixelSize: '3.45 µm', fpsShutter: '9.4 fps',  interface: 'GigE Vision', colorMode: 'Color', mount: 'C', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-ch-serie-v4_front.jpg' },
+        { model: 'MV-CH120-20GM-V4',      resolution: '4096 × 3072',   sensorSize: '1"',    dimensions: '13.11 × 9.83',    brand: 'hik', pixelSize: '3.2 µm',  fpsShutter: '9.6 fps',  interface: 'GigE Vision', colorMode: 'Mono',  mount: 'C', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-ch-serie-v4_front.jpg' },
+        { model: 'MV-CH120-20GC-V4',      resolution: '4096 × 3072',   sensorSize: '1"',    dimensions: '13.11 × 9.83',    brand: 'hik', pixelSize: '3.2 µm',  fpsShutter: '9.6 fps',  interface: 'GigE Vision', colorMode: 'Color', mount: 'C', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-ch-serie-v4_front.jpg' },
+        { model: 'MV-CH250-90GM-V4',      resolution: '5120 × 5120',   sensorSize: '1.1"',  dimensions: '12.80 × 12.80',   brand: 'hik', pixelSize: '2.5 µm',  fpsShutter: '4.5 fps',  interface: 'GigE Vision', colorMode: 'Mono',  mount: 'C', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-ch-serie-eol_front1QCHxBl4I1WaM.jpg' },
+        { model: 'MV-CH250-90GC-V4',      resolution: '5120 × 5120',   sensorSize: '1.1"',  dimensions: '12.80 × 12.80',   brand: 'hik', pixelSize: '2.5 µm',  fpsShutter: '4.5 fps',  interface: 'GigE Vision', colorMode: 'Color', mount: 'C', shutter: 'Global', image: 'images/camera/gige-vision-kamera_hikrobot_mv-ch-serie-eol_front1QCHxBl4I1WaM.jpg' },
     ];
+
+    // Hikrobot models retired in 2026.12 (no product image available from the supplier catalog)
+    const CAMERA_CATALOG_VERSION = '2026.12-basler-ace-docs';
+    const RETIRED_CAMERA_MODELS = new Set([
+        'MV-CH050-10UM/UC', 'MV-CH1010-10CM-M72-NF', 'MV-CH1010-10CM-M72-TF',
+        'MV-CH120-15TC-M58S-NF', 'MV-CH120-15TM-M58S-NF', 'MV-CH1510-10FM-M72-TF',
+        'MV-CH1520-90GM', 'MV-CH250-20XM', 'MV-CH250-21GM/GC',
+        'MV-CH250-60UC', 'MV-CH250-60UM', 'MV-CH250-90TC-M58S-NF',
+        'MV-CH250-90TM-M58S-NF', 'MV-CH250-92TC-C-NF V2', 'MV-CH250-92TM-C-NF V2',
+        'MV-CH500-90TC-M58S-NF V2', 'MV-CH500-90TM-F-NF V2', 'MV-CH500-90TM-M58S-NF V2',
+        'MV-CH610-10TC-F-TF', 'MV-CH610-10TM-F-TF', 'MV-CH650-90TC-F-NF',
+        'MV-CH650-90TC-F-NF V2', 'MV-CH650-90TC-M58S-NF', 'MV-CH650-90TC-M58S-NF V2',
+        'MV-CH650-90TM-F-NF', 'MV-CH650-90TM-F-NF V2', 'MV-CH650-90TM-M58S-NF',
+        'MV-CH650-90TM-M58S-NF V2', 'MV-CS050-10GC', 'MV-CS050-10GM',
+        'MV-CS060-10GC', 'MV-CS060-10GC V5', 'MV-CS060-10GM',
+        'MV-CS060-10GM V5', 'MV-CS060-10UC', 'MV-CS060-10UM',
+        'MV-CS120-10GC V5', 'MV-CS120-10GM V5', 'MV-CS120-10UC',
+        'MV-CS120-10UM', 'MV-CS200-10GM-ADV', 'MV-CS200-RC',
+        'MV-CU020-19GC (850nm)', 'MV-CU200-20GC', 'MV-CU200-20GM',
+    ]);
 
     try {
         const savedCameraData = localStorage.getItem('vision_cameraData');
         if (savedCameraData) {
-            const parsed = JSON.parse(savedCameraData);
+            let parsed = JSON.parse(savedCameraData);
+
+            // One-off cleanup: drop retired Hikrobot models, keep user-added cameras
+            if (localStorage.getItem('vision_cameraCatalogVersion') !== CAMERA_CATALOG_VERSION) {
+                // Basler rows are re-seeded from the Basler product documentation;
+                // Hikrobot/Cognex rows (and anything the user added) are left alone.
+                const baslerDefaults = new Set(cameraData.filter(c => c.brand === 'basler').map(c => c.model));
+                parsed = parsed.filter(item => !RETIRED_CAMERA_MODELS.has(item.model)
+                    && !baslerDefaults.has(item.model));
+                deletedModelsMap.camera = (deletedModelsMap.camera || [])
+                    .filter(model => !RETIRED_CAMERA_MODELS.has(model));
+                saveDeletedModels();
+                localStorage.setItem('vision_cameraCatalogVersion', CAMERA_CATALOG_VERSION);
+            }
+
             const existingModels = new Set(parsed.map(item => item.model));
             const deletedSet = new Set(deletedModelsMap.camera);
             const newDefaults = cameraData.filter(item => !existingModels.has(item.model) && !deletedSet.has(item.model));
+
+            // Backfill specs added in later releases onto rows already cached here
+            const defaultsByModel = new Map(cameraData.map(item => [item.model, item]));
+            parsed.forEach(item => {
+                const def = defaultsByModel.get(item.model);
+                if (!def) return;
+                ['brand', 'dimensions', 'pixelSize', 'fpsShutter', 'interface', 'colorMode', 'mount', 'shutter', 'image', 'sensor', 'series', 'spectrum']
+                    .forEach(key => {
+                        if (item[key] === undefined && def[key] !== undefined) item[key] = def[key];
+                    });
+            });
+
             cameraData = [...parsed, ...newDefaults];
             localStorage.setItem('vision_cameraData', JSON.stringify(cameraData));
+        } else {
+            localStorage.setItem('vision_cameraCatalogVersion', CAMERA_CATALOG_VERSION);
         }
     } catch (e) { }
 
     const saveCameraData = () => {
-        localStorage.setItem('vision_cameraData', JSON.stringify(cameraData));
+        try {
+            localStorage.setItem('vision_cameraData', JSON.stringify(cameraData));
+            return true;
+        } catch (e) {
+            // Quota is the realistic failure here: uploaded pictures are stored inline.
+            showToast(tr('toastStorageFull'), 'error', 6000);
+            return false;
+        }
     };
 
     const tbody = document.getElementById('camera-tbody');
@@ -664,10 +1402,1024 @@ document.addEventListener('DOMContentLoaded', () => {
     const itemsPerPage = 50;
     let currentFilteredData = []; // To store the currently filtered data for pagination
     let currentLang = localStorage.getItem('vision_app_lang') || 'vi';
+    const translations = {
+        en: {
+            accountLabelFmt: 'Account: {0} ({1})',
+            addCameraBtn: 'Add Camera',
+            addLensBtn: 'Add Lens',
+            alertPickCamLens: 'Pick both a camera and a telecentric lens (or type a magnification \u03b2) before calculating.',
+            alertPickCamerasDelete: 'Tick the cameras you want to delete.',
+            alertPickOneCamera: 'Tick exactly one camera to edit.',
+            authConfirmPassword: 'Confirm password',
+            authDemoAccounts: 'Test accounts:',
+            authEmailOrUser: 'Email or username',
+            authFullName: 'Full name',
+            authHeadingRegister: 'Create a Free account',
+            authPassword: 'Password',
+            authSubmit: 'Sign in',
+            authSubmitRegister: 'Create Free account',
+            authSubtitle: 'VISION SYSTEM \u00b7 Per-account permissions',
+            authTabLogin: 'Sign in',
+            authTabRegister: 'Register (Free)',
+            authTitle: 'Sign in',
+            btnApproveQuick: 'Approve',
+            btnLock: 'Lock',
+            btnUnlock: 'Unlock',
+            calcAdapterRing: 'Adapter Ring',
+            calcCameraModel: 'Camera Model',
+            calcCameraSpecs: 'Camera Specifications',
+            calcDof: 'Depth of Field (DOF)',
+            calcFocalLength: 'Focal Length',
+            calcFovCalc: 'FOV Calculation',
+            calcFovHeight: 'FOV Height (mm)',
+            calcFovWidth: 'FOV Width (mm)',
+            calcLensModel: 'Lens Model',
+            calcLensSpecs: 'Lens Specifications',
+            calcMaxImageCircle: 'Max Image Circle',
+            calcPixelSizeLbl: 'Pixel Size:',
+            calcPixelSizeMm: 'Pixel Size (mm/px)',
+            calcResolutionLbl: 'Resolution:',
+            calcRingLength: 'Length (mm)',
+            calcSensorDims: 'Sensor Dimensions (W \u00d7 H)',
+            calcSubtitle: 'Calculate field of view (FOV), working distance (WD) and accuracy from the camera and lens specifications',
+            calcTitle: 'Vision Calculator',
+            calcView3D: 'View & Export 3D Concept Simulation',
+            calcVisionAccuracy: 'Vision Accuracy (mm) = 3 \u00d7 Pixel Size',
+            calcWorkingDistance: 'Working Distance (mm)',
+            camCatalogSubtitle: 'Comprehensive catalog of industrial vision cameras',
+            camCatalogTitle: 'Camera Catalog',
+            camerasUnit: 'cameras',
+            cmdGroupCams: 'Cameras (click to calculate or view)',
+            cmdGroupLenses: 'Lenses',
+            cmdGroupNav: 'Navigation',
+            cmdHintNav: '\u2191\u2193 Navigate \u00b7 Enter Open',
+            cmdLoadedFmt: 'Loaded {0} into the Vision Calculator',
+            cmdMetaCatalog: 'Catalog',
+            cmdMetaExt: 'Extension Tube',
+            cmdMetaLab: 'Vision Lab',
+            cmdMetaOptics: 'Optics',
+            cmdNoResults: 'Nothing matched',
+            cmdUsersPage: 'User Management & Log',
+            colActions: 'Actions',
+            colBrand: 'Brand',
+            colCamModel: 'Camera Model',
+            colDimensions: 'W \u00d7 H (mm)',
+            colFocalLength: 'Focal Length',
+            colFpsShutter: 'FPS / Shutter',
+            colImage: 'Image',
+            colIndex: '#',
+            colInterface: 'Interface',
+            colMagnification: 'Magnification (\u03b2)',
+            colMaxSensor: 'Max Sensor Format',
+            colMount: 'Mount',
+            colPixelSize: 'Pixel (\u00b5m)',
+            colProductModel: 'Lens Model',
+            colResolution: 'Resolution',
+            colResolutionClass: 'Resolution',
+            colSensorSize: 'Sensor Size',
+            colShutter: 'Shutter',
+            colWorkingDistance: 'Working Distance (WD)',
+            commonClose: 'Close',
+            confirmClearLog: 'Clear the whole access log?',
+            confirmDeleteCamerasFmt: 'Delete the {0} selected cameras?',
+            confirmDeleteUserFmt: 'Delete the account "{0}" ({1})?',
+            convBlue: 'Blue Channel',
+            convConverted: 'CONVERTED (MONO)',
+            convDownload: 'Download Image',
+            convGreen: 'Green Channel',
+            convHsiH: 'HSI Hue',
+            convHsiI: 'HSI Intensity',
+            convHsiS: 'HSI Saturation',
+            convInputImage: 'Input Image',
+            convIntensity: 'Intensity',
+            convMode: 'Conversion Mode',
+            convNoImage: 'No Image',
+            convOriginal: 'ORIGINAL',
+            convRed: 'Red Channel',
+            convSelectImage: 'Select Color Image',
+            convWaiting: 'Waiting for conversion...',
+            crudBrand: 'Brand / Category',
+            crudCamModel: 'Camera Model *',
+            crudCancel: 'Cancel',
+            crudDims: 'Dimensions W \u00d7 H (mm)',
+            crudFaLensModel: 'FA Lens Model *',
+            crudFocalLength: 'Focal Length *',
+            crudFpsShutter: 'FPS / Shutter',
+            crudInterface: 'Interface',
+            crudMagnification: 'Magnification (\u03b2)',
+            crudMaxSensor: 'Max Sensor Format / Image Circle *',
+            crudMount: 'Mount',
+            crudOpt: '(opt)',
+            crudOptional: '(optional)',
+            crudPixelSize: 'Pixel Size (\u00b5m)',
+            crudProductImage: 'Product Image',
+            crudRemoveImage: 'Remove image',
+            crudResolution: 'Resolution (W \u00d7 H) *',
+            crudSave: 'Save',
+            crudSensorSize: 'Sensor Size *',
+            crudTeleLensModel: 'Telecentric Lens Model *',
+            crudTeleWd: 'Working Distance (WD) *',
+            crudUploadImage: 'Upload image',
+            dataManagement: 'Data Management',
+            deleteSelectedBtn: 'Delete selected',
+            demoUserName: 'Demo Engineer',
+            dofAnd: ' and ',
+            dofMissingAperture: 'the lens aperture',
+            dofMissingFmt: 'missing {0}',
+            dofMissingPixel: 'the camera pixel size',
+            editSelectedBtn: 'Edit',
+            errAccountExists: 'That email or username already exists.',
+            errAccountLocked: 'This account has been locked by an Admin. Please contact the administrator.',
+            errCurrentPassWrong: 'The current password is wrong.',
+            errFillNameUserEmail: 'Please fill in the full name, username and email.',
+            errFillUserPass: 'Please fill in both the account and the password.',
+            errImageFailed: 'Could not process the image.',
+            errNewPassMin6: 'The new password must be at least 6 characters.',
+            errNewPassMismatch: 'The new password confirmation does not match.',
+            errNoDeletePerm: 'You do not have Delete permission. Please contact an Admin.',
+            errNoWritePerm: 'You do not have Add / Edit permission. Please contact an Admin.',
+            errNotImage: 'That file is not a valid image.',
+            errPassMin6: 'The password must be at least 6 characters.',
+            errPassMismatch: 'The confirmation password does not match.',
+            errPickImageFile: 'Please pick an image file (PNG, JPG, WebP, GIF).',
+            errReadFile: 'Could not read the file.',
+            errUserEmailTaken: 'That username or email is already used by another account.',
+            errWrongCredentials: 'Wrong account or password.',
+            exportData: 'Export Data',
+            extBrand: 'Lens Brand / Manufacturer',
+            extChartComputar: 'Computar Lens Chart',
+            extChartHik5: 'HIK Lens Chart (5MP)',
+            extChartHik6: 'HIK Lens Chart (6MP)',
+            extChartPreview: 'Interactive Chart Preview',
+            extChartTip: 'Tip: Click directly on any cell inside the chart below to auto-select and calculate!',
+            extEditValue: 'Edit Value (Admin)',
+            extHelpCombo: 'Combinations like 1;2 or 5;6;7 specify multiple rings combined.',
+            extHelpComboLbl: 'Combined rings (HIK):',
+            extHelpExc: '"not have ext" indicates no extension tube options exist, and "EXT problem" indicates compatibility issues.',
+            extHelpExcLbl: 'Exceptions:',
+            extHelpGrey: 'Indicates unsupported working distance (WD) for that specific lens.',
+            extHelpGreyLbl: 'Grey Cells:',
+            extHelpSizes: 'Numbers like 0.5, 5, 10, 15 represent tube thickness in mm.',
+            extHelpSizesLbl: 'Extension tube sizes:',
+            extHelpTitle: 'Understanding Charts',
+            extParams: 'Parameters',
+            extResult: 'Calculation Result',
+            extSelectPrompt: 'Select parameters to calculate',
+            extSelectorTitle: 'EXT Calculate Selector',
+            extSubtitle: 'Calculate extension tube thickness based on WD and Lens brand/series',
+            extTitle: 'EXT Calculate',
+            extTubeSize: 'Extension Tube Size',
+            extView3D: 'View & Export 3D Extension Simulation',
+            extWd: 'Working Distance (WD - mm)',
+            calcTabFa: 'FA Lens',
+            calcTabTele: 'Telecentric Lens',
+            faLensesTab: 'FA Lenses',
+            filterAllSensors: 'All sensors',
+            fovAtPart: 'FOV at the part surface',
+            fovAtPartFmt: 'FOV at the top face of the part ({0}% smaller than the design FOV at table level)',
+            hintFullList: 'Showing the full list (the camera sensor is larger than the lens standard)',
+            imgProcessing: 'Processing the image\u2026',
+            imgTooBigFmt: 'Even after compression the image is {0} KB, over the {1} KB limit. Use a simpler image, or save it under images/ and type the path below.',
+            imgUploadedFmt: 'Image uploaded \u2014 {0}\u00d7{1}, {2} KB.',
+            imgUsingUploaded: 'Using the uploaded image.',
+            importData: 'Import Data',
+            labAdjustments: 'Adjustments',
+            labAppTip: 'Application Tip:',
+            labClearTexture: 'Clear uploaded texture',
+            labIntensity: 'Intensity',
+            labLightSource: 'Light Source',
+            labMonoMode: 'Mono / IR Mode \u2014 monochrome sensor',
+            labSampleGlossy: 'Glossy Curved',
+            labSampleMech: 'Mechanical Part',
+            labSampleMetal: 'Metal Surface',
+            labSampleObject: 'Sample Object',
+            labSamplePcb: 'PCB Board',
+            labSubtitle: 'Lighting simulation and image processing tools',
+            labTabConverter: 'Image Converter',
+            labTabLighting: 'Lighting Simulation',
+            labTipPlaceholder: 'Pick a light source to see where it fits.',
+            labTitle: 'Vision Lab',
+            labToastTexture: 'Texture applied to the flat surface.',
+            labUploadTexture: 'Upload 2D Texture',
+            labViewCamera: 'Camera View (2D Top-Down)',
+            labViewHintCamera: 'Exactly what the vision camera records, looking straight down.',
+            labViewHintSetup: 'Drag to orbit, scroll to zoom \u2014 inspect where each light sits and how it aims.',
+            labViewSetup: '3D Setup View (Orbit)',
+            labWavelength: 'Light Color / Wavelength',
+            labWebglFallback: 'This browser could not start WebGL, so the 3D simulation cannot run.',
+            labWlBlue: 'Blue 470nm',
+            labWlGreen: 'Green 525nm',
+            labWlRed: 'Red 630nm',
+            labWlWhite: 'White',
+            lensCatalogSubtitle: 'Fixed Aperture (FA) and Telecentric Industrial Lens catalog',
+            lensCatalogTitle: 'Lens Catalog',
+            lensesUnit: 'lenses',
+            lockedDesc: 'This section needs Admin approval. Please contact an Admin to be granted access.',
+            lockedLoginBtn: 'Sign in / Register',
+            lockedPending: 'Your access request has been sent and is waiting for Admin approval.',
+            lockedRequestBtn: 'Request access',
+            lockedRequestSent: 'Access request sent. An Admin will see it on the User Management page.',
+            lockedTitle: 'This section is locked',
+            lockedTitleFmt: 'The "{0}" section is locked',
+            logClear: 'Clear log',
+            logColAccount: 'Account',
+            logColAction: 'Action',
+            logColDetail: 'Activity detail',
+            logColModule: 'Section',
+            logColTime: 'Time',
+            logDeniedAccess: 'Tried to open a section without permission',
+            logEmpty: 'No access history yet',
+            logEmptyFiltered: 'No access log entries match.',
+            logExportCsv: 'Export CSV',
+            logFaFovToWdFmt: 'FA FOV \u2192 WD calculation ({0} / {1})',
+            logFaWdToFovFmt: 'FA WD \u2192 FOV calculation ({0} / {1})',
+            logFilterCalc: 'Calculation',
+            logFilterLocked: 'Locked / Request',
+            logFilterLogin: 'Sign in',
+            logFilterView: 'Section viewed',
+            logGuest: 'Guest (not signed in)',
+            logOpen3dExtFmt: 'Opened the EXT 3D simulation ({0})',
+            logOpen3dFaFmt: 'Opened the FA 3D simulation ({0})',
+            logOpen3dTele: 'Opened the telecentric 3D simulation',
+            logOpenedFmt: 'Opened the {0} section',
+            logPickCameraFmt: 'Picked camera {0} from the catalog for calculation',
+            logRecFa: 'Ran the FA hardware recommendation',
+            logRecTele: 'Ran the telecentric hardware recommendation',
+            logRegistered: 'Registered a new Free account and signed in',
+            logRequestAccess: 'Sent an access request',
+            logSignedIn: 'Signed in',
+            logSignedOut: 'Signed out',
+            logTeleFovFmt: 'Telecentric FOV calculation ({0} / {1})',
+            logTypeCalc: 'Calculation',
+            logTypeDenied: 'Denied',
+            logTypeLogin: 'Sign in',
+            logTypeLogout: 'Sign out',
+            logTypeRegister: 'Register',
+            logTypeView: 'View',
+            loggedInAdmin: 'Logged In (Admin) - Click to Log Out',
+            loginRequired: 'Login required to enable this section',
+            logoutConfirm: 'Are you sure you want to log out?',
+            modAnalytics: 'Vision Calculator',
+            modCameras: 'Cameras',
+            modExtCalc: 'EXT Rings',
+            modLenses: 'Lenses',
+            modSystem: 'System',
+            modUsers: 'User Management',
+            modVisionLab: 'Vision Lab',
+            navCalc: 'Vision Calc',
+            navCameras: 'Cameras',
+            navExtCalc: 'EXT Rings',
+            navLenses: 'Lenses',
+            navUsers: 'User Management',
+            navVisionLab: 'Vision Lab',
+            noResults: 'No results',
+            notLoggedIn: 'Not Logged In - Click to Log In',
+            noteBelowModFmt: 'WD {0} mm is below the lens minimum object distance ({1} mm) \u2014 you need an extension ring or another lens.',
+            noteNearFieldFmt: 'WD is only {0}\u00d7 the focal length. The approximation FOV = sensor \u00d7 WD / f is off by about {1}% at this distance \u2014 the thin-lens value is FOV \u2248 {2} mm.',
+            noteWdBelowFocalFmt: 'WD ({0} mm) is not greater than the focal length ({1} mm) \u2014 this setup cannot focus.',
+            okPassChanged: 'Password changed.',
+            phAdminOrEmail: 'e.g. admin or email@company.com',
+            phAutoCalculated: 'Auto calculated',
+            phAutoFromCamera: 'Auto-filled from camera',
+            phAutoFromLens: 'Auto-filled from lens',
+            phCmdPalette: 'Type a camera, lens or page name to jump straight there...',
+            phCurrentPassword: 'Enter the current password',
+            phEg10: 'e.g. 1.0',
+            phEg110mm: 'e.g. 110 mm',
+            phEg16mm: 'e.g. 16 mm',
+            phEg345: 'e.g. 3.45',
+            phEgDims: 'e.g. 8.80 \u00d7 6.60 (auto if blank)',
+            phEgFps: 'e.g. 24 fps \u00b7 Global',
+            phEgResolution: 'e.g. 2448 \u00d7 2048',
+            phEmailEg: 'e.g. engineer@company.com',
+            phEnterDesiredAcc: 'Enter desired accuracy',
+            phEnterDesiredFov: 'Enter desired FOV',
+            phEnterOrResult: 'Enter or Result',
+            phEnterPassword: 'Enter your password',
+            phFullName: 'Enter the full name',
+            phImagePath: 'images/camera/file-name.jpg or https://...',
+            phLogFilter: 'Filter by name, email or detail...',
+            phMin6: 'At least 6 characters',
+            phNameEngineer: 'Enter the engineer\'s full name',
+            phNewPassword: 'Enter a new password',
+            phRepeatNewPassword: 'Repeat the new password',
+            phRepeatPassword: 'Repeat your password',
+            phResult: 'Result',
+            phSearchCamera: '-- Search Camera --',
+            phSearchLens: '-- Search Lens --',
+            phSearchTeleLens: '-- Search Tele Lens --',
+            phUsernameEg: 'e.g. admin',
+            previewAcc: 'Accuracy',
+            previewFov: 'Field of View (FOV)',
+            previewLwd: 'A \u2013 Light Working Distance (LWD)',
+            previewOpenTab: 'Open in New Tab',
+            previewRedownload: 'Re-download (PNG)',
+            previewSubtitle: 'Displays exported 3D concept image with full WD & LWD annotations',
+            previewTitle: 'DOWNLOADED CONCEPT IMAGE PREVIEW',
+            previewWd: 'B \u2013 Working Distance (WD)',
+            pwdChangeSubtitle: 'Update the password of the current account',
+            pwdChangeTitle: 'Change password',
+            pwdConfirmNew: 'Confirm new password',
+            pwdCurrent: 'Current password',
+            pwdNew: 'New password (at least 6 characters)',
+            pwdSave: 'Save new password',
+            quickSearch: 'Quick jump',
+            recFindBtn: 'Find 2 Hardware Options',
+            recHint: 'Suggestions will appear here based on your requirements',
+            recPrompt: 'Enter WD, FOV and Accuracy to see recommendations',
+            recTitle: 'Recommended Hardware Options',
+            recWdOffFmt: 'The actual WD is {0}% away from the WD you asked for \u2014 check the mounting distance.',
+            recVariants: 'Same-spec variants',
+            roleGuest: 'Guest',
+            roleLocked: 'Locked',
+            roleUnlocked: 'Unlocked',
+            searchGeneric: 'Search...',
+            searchLenses: 'Search lenses...',
+            searchPlaceholder: 'Search cameras...',
+            searchTools: 'Search tools...',
+            showingLabel: 'Showing',
+            sim3dAnnTitle: 'WD & LWD Measurement Annotations',
+            sim3dControls: 'Lighting & Workpiece Controls',
+            sim3dExport: 'Export 3D Image (PNG)',
+            sim3dGap: 'Gap Upper \u2194 Lower',
+            sim3dLedBlue: 'Blue LED (470nm)',
+            sim3dLedGreen: 'Green LED (525nm)',
+            sim3dLedRed: 'Red LED (630nm)',
+            sim3dLedWhite: 'White LED (6500K)',
+            sim3dLedYellow: 'Yellow LED (590nm)',
+            sim3dLensFa: 'Standard FA Lens',
+            sim3dLensSeries: 'Lens Series',
+            sim3dLensTele: 'Telecentric Lens',
+            sim3dLight2Color: 'Light 2 Color (Lower)',
+            sim3dLight2Type: 'Light 2 Type (Lower)',
+            sim3dLightBacklight: 'Backlight',
+            sim3dLightBar: 'Bar Light (Dual Side)',
+            sim3dLightCoaxial: 'Coaxial Light',
+            sim3dLightDome: 'Dome Light (Diffuse Dome)',
+            sim3dLightRing: 'Ring Light (Angle Ring)',
+            sim3dLightRingFlat: 'Ring Flat Light',
+            sim3dLightSquare: 'Square Bar Light (BA4)',
+            sim3dLightType: 'Light Source Type',
+            sim3dLwdDesc: 'Light face to workpiece',
+            sim3dLwdInput: 'A \u2013 Light WD (LWD - mm)',
+            sim3dLwdLbl: 'A \u2013 Light Working Distance (LWD):',
+            sim3dMoveTipA: 'Tip: pick "Light 1 \u2013 Upper" or "Light 2 \u2013 Lower" in',
+            sim3dMoveTipB: '(or click a light in 3D) to move each light independently.',
+            sim3dNumLights: 'Number of Lights',
+            sim3dOffsetX: 'Horizontal Offset (X):',
+            sim3dOffsetY: 'Vertical Offset (Y):',
+            sim3dOffsetZ: 'Depth Offset (Z):',
+            sim3dOneLight: '1 Light',
+            sim3dReset: 'Reset',
+            sim3dRotY: 'Y-Axis Rotation:',
+            sim3dScale: 'Target Scale (Size):',
+            sim3dSelectedLbl: 'Selected:',
+            sim3dShow: 'Show',
+            sim3dShowCone: 'Optical Ray Cone & FOV Plane',
+            sim3dShowGizmo: '3D Navigation Gizmo (RGB)',
+            sim3dShowRulers: 'Bounding Rulers (WD, FOV, Ext)',
+            sim3dSpecAcc: 'Accuracy:',
+            sim3dSpecExt: 'Ext Ring:',
+            sim3dSpecFov: 'Field of View:',
+            sim3dSpecLens: 'Lens:',
+            sim3dSpecSensor: 'Sensor:',
+            sim3dSpecTitle: 'Configuration Specifications',
+            sim3dSpecWd: 'Working Dist:',
+            sim3dStudioIllum: 'Studio Illumination',
+            sim3dSubtitle: 'Interactive 3D Rig: Camera + Lens + Extension Ring + Light + FOV Cone',
+            sim3dSwap: 'Swap Upper / Lower',
+            sim3dTargetCamera: 'Camera & Lens Assembly',
+            sim3dTargetLight1: 'Lighting Assembly',
+            sim3dTargetLight2: 'Light 2 \u2013 Lower',
+            sim3dTargetWorkpiece: 'Workpiece / Product Specimen',
+            sim3dTheme: '3D Environment Theme',
+            sim3dThemeCyber: 'Dark Cyber',
+            sim3dThemeNeutral: 'Neutral Studio',
+            sim3dThemeWhite: 'Clean White',
+            sim3dTitle: '3D CONCEPT SIMULATION',
+            sim3dTransformTarget: 'Transform Target',
+            sim3dTransformTitle: '3D Target Transform & Gizmo',
+            sim3dTwoLights: '2 Lights (Upper / Lower)',
+            sim3dUpdateLabels: 'Update Measurement Labels',
+            sim3dViewFront: 'Front View',
+            sim3dViewIso: '3D Isometric',
+            sim3dViewSide: 'Side View',
+            sim3dViewTop: 'Top View',
+            sim3dWavelength: 'Wavelength & Color',
+            sim3dWdDesc: 'Lens face to workpiece',
+            sim3dWdInput: 'B \u2013 Working Distance (WD - mm)',
+            sim3dWdLbl: 'B \u2013 Working Distance (WD):',
+            sim3dWorkpiece: 'Workpiece Specimen',
+            sim3dWpBottle: 'Bottle Container',
+            sim3dWpCnc: 'CNC Metal Block',
+            sim3dWpGrid: 'Calibration Grid',
+            sim3dWpPcb: 'PCB Board',
+            spectrumVisible: 'visible light',
+            statCameras: 'Cameras',
+            statLenses: 'Lenses',
+            statusActive: 'Active',
+            statusLocked: 'Locked',
+            tagPending: 'Pending',
+            teleCalcBtn: 'Calculate',
+            teleCalcMode: 'Calculation Mode',
+            teleCameraType: 'Camera Type',
+            teleFormula: 'FOV = Sensor Size / Magnification',
+            teleLensParams: 'Tele Lens Parameters',
+            teleLensType: 'Lens Type',
+            teleLensesTab: 'Telecentric Lenses',
+            teleMagnification: 'Magnification (\u03b2)',
+            teleRecFindBtn: 'Find 2 Tele Hardware Options',
+            teleRecPrompt: 'Enter FOV and Accuracy to see Telecentric recommendations',
+            teleRecTitle: 'Recommended Tele Hardware Options',
+            teleSensorSize: 'Sensor Size (W\u00d7H)',
+            teleWorkingDistance: 'Working Distance',
+            themeDark: 'Dark',
+            themeLight: 'Light',
+            themeMidnight: 'Midnight',
+            themeMode: 'Theme Mode',
+            themeOcean: 'Ocean',
+            themeSystem: 'System',
+            themeWarm: 'Warm',
+            toastNoSensorDimsFmt: 'Camera {0} has no W \u00d7 H sensor size. Add it from Edit camera.',
+            toastNoSensorFovFmt: 'Camera {0} has no sensor size, so the FOV cannot be computed.',
+            toastSpectrumBlockFmt: 'Cannot pair: lens {0} is for {1}, while camera {2} is {3}.',
+            toastSpectrumDropFmt: '{0} is a {1} lens and cannot be used with a {2} camera \u2014 it has been deselected.',
+            toastStorageFull: 'Could not save: browser storage is full. Remove some uploaded images.',
+            toastTelePairFmt: 'Lens {0} ({1}) cannot be paired with camera {2} ({3}).',
+            ttAccuracyRule: 'Convention used by this app: measurable accuracy = 3 \u00d7 pixel size (an edge or feature needs at least 3 px to be detected reliably).',
+            ttClearLog: 'Clear the whole log',
+            ttDeleteUser: 'Delete account',
+            ttEditUser: 'Edit name / email / password',
+            ttExportLogCsv: 'Export the log as CSV',
+            ttGizmoRotate: 'Rotate',
+            ttGizmoScale: 'Scale / Size',
+            ttGizmoToggle: 'Toggle RGB Navigation Gizmo',
+            ttGizmoTranslate: 'Translate',
+            ttLightBacklight: 'Backlight \u2014 dimensional measurement, hole inspection, outer profile',
+            ttLightBar1: 'One LED bar at an angle from one side \u2014 strong shadows, surface texture and height',
+            ttLightBar2: 'Two LED bars facing each other \u2014 still angled, but no dark side left',
+            ttLightBarSquare: 'Four LED bars in a square frame \u2014 angled light evenly from all four sides',
+            ttLightCoaxial: 'Coaxial light through a beam splitter \u2014 mirror surfaces, laser etching, shiny barcodes',
+            ttLightDome: 'Diffuse dome \u2014 curved, glossy, strongly reflective surfaces',
+            ttLightNone: 'Ordinary room light \u2014 a baseline for comparison only',
+            ttLightRing45: 'LED ring tilted 45\u00b0 \u2014 even light that still brings out edges',
+            ttLightRingFlat: 'LED ring firing straight down (0\u00b0 from the optical axis) \u2014 general inspection',
+            ttLightRingLow: 'Low angle LED ring, 90\u00b0 (grazing the surface) \u2014 scratches, raised edges, embossed text',
+            ttNeedsApproval: 'This section needs Admin approval',
+            ttQuickSearch: 'Quick search (Ctrl+K)',
+            ttResetCamView: 'Reset Camera View',
+            ttSampleGlossy: 'Glossy plastic part with a curved, glare-prone surface',
+            ttSampleMech: 'Machined part with holes and a toothed outline',
+            ttSampleMetal: 'Polished metal plate with scratches and a laser-etched code',
+            ttSamplePcb: 'PCB: matt green mask, IC packages, shiny tin solder',
+            ttSettings: 'Settings (Admin)',
+            ttTheme: 'Theme',
+            ttToggleSidebar: 'Collapse / expand the sidebar',
+            ttWlBlue: 'Blue LED, 470 nm',
+            ttWlGreen: 'Green LED, 525 nm',
+            ttWlRed: 'Red LED, 630 nm',
+            ttWlWhite: 'White LED, 6500K',
+            userEditEmail: 'Email',
+            userEditResetHint: '(leave blank to keep it)',
+            userEditResetPwd: 'Reset password',
+            userEditSave: 'Save changes',
+            userEditSubtitle: 'Update display name, username or email',
+            userEditTitle: 'Edit account',
+            userEditUsername: 'Username',
+            usersColAccount: 'Account / Email',
+            usersColCalc: 'Calculator',
+            usersColCrud: 'Add/Edit/Delete',
+            usersColExt: 'EXT Rings',
+            usersColLab: 'Vision Lab',
+            usersColRole: 'Role',
+            usersColStatus: 'Status',
+            usersEmpty: 'No accounts yet',
+            usersEmptyFiltered: 'No accounts match this filter.',
+            usersFilterAll: 'All',
+            usersFilterLocked: 'Locked',
+            usersFilterPending: 'Pending',
+            usersFilterUnlocked: 'Unlocked',
+            usersPageSubtitle: 'Approve access requests, grant or revoke permissions per section, and follow the access log',
+            usersPageTitle: 'User Management & Permissions',
+            usersTabList: 'Accounts',
+            usersTabLog: 'Access log'
+        },
+        vi: {
+            accountLabelFmt: 'T\u00e0i kho\u1ea3n: {0} ({1})',
+            addCameraBtn: 'Th\u00eam Camera',
+            addLensBtn: 'Th\u00eam Lens',
+            alertPickCamLens: 'Vui l\u00f2ng ch\u1ecdn c\u1ea3 Camera v\u00e0 \u1ed0ng k\u00ednh Telecentric (ho\u1eb7c nh\u1eadp \u0111\u1ed9 ph\u00f3ng \u0111\u1ea1i \u03b2) tr\u01b0\u1edbc khi t\u00ednh!',
+            alertPickCamerasDelete: 'Vui l\u00f2ng t\u00edch ch\u1ecdn camera c\u1ea7n x\u00f3a.',
+            alertPickOneCamera: 'Vui l\u00f2ng t\u00edch ch\u1ecdn 1 camera \u0111\u1ec3 s\u1eeda.',
+            authConfirmPassword: 'X\u00e1c nh\u1eadn m\u1eadt kh\u1ea9u',
+            authDemoAccounts: 'T\u00e0i kho\u1ea3n ki\u1ec3m th\u1eed:',
+            authEmailOrUser: 'Email ho\u1eb7c T\u00ean \u0111\u0103ng nh\u1eadp',
+            authFullName: 'H\u1ecd v\u00e0 t\u00ean',
+            authHeadingRegister: '\u0110\u0103ng k\u00fd t\u00e0i kho\u1ea3n (Free)',
+            authPassword: 'M\u1eadt kh\u1ea9u',
+            authSubmit: '\u0110\u0103ng nh\u1eadp',
+            authSubmitRegister: 'T\u1ea1o t\u00e0i kho\u1ea3n Free',
+            authSubtitle: 'VISION SYSTEM \u00b7 Ph\u00e2n quy\u1ec1n theo t\u00e0i kho\u1ea3n',
+            authTabLogin: '\u0110\u0103ng nh\u1eadp',
+            authTabRegister: '\u0110\u0103ng k\u00fd (Free)',
+            authTitle: '\u0110\u0103ng nh\u1eadp h\u1ec7 th\u1ed1ng',
+            btnApproveQuick: 'Duy\u1ec7t nhanh',
+            btnLock: 'Kh\u00f3a',
+            btnUnlock: 'M\u1edf kh\u00f3a',
+            calcAdapterRing: 'V\u00f2ng n\u1ed1i (EXT)',
+            calcCameraModel: 'Model Camera',
+            calcCameraSpecs: 'Th\u00f4ng s\u1ed1 Camera',
+            calcDof: '\u0110\u1ed9 s\u00e2u tr\u01b0\u1eddng \u1ea3nh (DOF)',
+            calcFocalLength: 'Ti\u00eau c\u1ef1',
+            calcFovCalc: 'T\u00ednh tr\u01b0\u1eddng nh\u00ecn (FOV)',
+            calcFovHeight: 'Chi\u1ec1u cao FOV (mm)',
+            calcFovWidth: 'Chi\u1ec1u r\u1ed9ng FOV (mm)',
+            calcLensModel: 'Model \u1ed1ng k\u00ednh',
+            calcLensSpecs: 'Th\u00f4ng s\u1ed1 \u1ed1ng k\u00ednh',
+            calcMaxImageCircle: 'V\u00f2ng \u1ea3nh t\u1ed1i \u0111a',
+            calcPixelSizeLbl: 'K\u00edch th\u01b0\u1edbc \u0111i\u1ec3m \u1ea3nh:',
+            calcPixelSizeMm: 'K\u00edch th\u01b0\u1edbc \u0111i\u1ec3m \u1ea3nh (mm/px)',
+            calcResolutionLbl: '\u0110\u1ed9 ph\u00e2n gi\u1ea3i:',
+            calcRingLength: 'Chi\u1ec1u d\u00e0i (mm)',
+            calcSensorDims: 'K\u00edch th\u01b0\u1edbc c\u1ea3m bi\u1ebfn (W \u00d7 H)',
+            calcSubtitle: 'T\u00ednh to\u00e1n tr\u01b0\u1eddng nh\u00ecn (FOV), kho\u1ea3ng c\u00e1ch l\u00e0m vi\u1ec7c (WD) v\u00e0 \u0111\u1ed9 ch\u00ednh x\u00e1c theo th\u00f4ng s\u1ed1 Camera & Lens',
+            calcTitle: 'T\u00ednh To\u00e1n Quang H\u1ecdc',
+            calcView3D: 'Xem & Xu\u1ea5t m\u00f4 ph\u1ecfng 3D Concept',
+            calcVisionAccuracy: '\u0110\u1ed9 ch\u00ednh x\u00e1c Vision (mm) = 3 \u00d7 Pixel Size',
+            calcWorkingDistance: 'Kho\u1ea3ng c\u00e1ch l\u00e0m vi\u1ec7c (mm)',
+            camCatalogSubtitle: 'Danh m\u1ee5c camera c\u00f4ng nghi\u1ec7p Machine Vision',
+            camCatalogTitle: 'Danh M\u1ee5c Camera',
+            camerasUnit: 'camera',
+            cmdGroupCams: 'Camera (B\u1ea5m \u0111\u1ec3 t\u00ednh to\u00e1n / xem)',
+            cmdGroupLenses: '\u1ed0ng k\u00ednh (Lens)',
+            cmdGroupNav: '\u0110i\u1ec1u h\u01b0\u1edbng',
+            cmdHintNav: '\u2191\u2193 Di chuy\u1ec3n \u00b7 Enter M\u1edf',
+            cmdLoadedFmt: '\u0110\u00e3 n\u1ea1p {0} v\u00e0o T\u00ednh To\u00e1n Vision',
+            cmdMetaCatalog: 'Danh m\u1ee5c',
+            cmdMetaExt: 'Extension Tube',
+            cmdMetaLab: 'Vision Lab',
+            cmdMetaOptics: 'Quang h\u1ecdc',
+            cmdNoResults: 'Kh\u00f4ng t\u00ecm th\u1ea5y k\u1ebft qu\u1ea3 ph\u00f9 h\u1ee3p',
+            cmdUsersPage: 'Qu\u1ea3n l\u00fd t\u00e0i kho\u1ea3n & L\u1ecbch s\u1eed',
+            colActions: 'Thao t\u00e1c',
+            colBrand: 'H\u00e3ng',
+            colCamModel: 'Model Camera',
+            colDimensions: 'W \u00d7 H (mm)',
+            colFocalLength: 'Ti\u00eau c\u1ef1',
+            colFpsShutter: 'FPS / M\u00e0n tr\u1eadp',
+            colImage: 'H\u00ecnh \u1ea3nh',
+            colIndex: 'STT',
+            colInterface: 'Giao ti\u1ebfp',
+            colMagnification: 'Ph\u00f3ng \u0111\u1ea1i (\u03b2)',
+            colMaxSensor: 'C\u1ea3m bi\u1ebfn t\u1ed1i \u0111a',
+            colMount: 'Ng\u00e0m',
+            colPixelSize: 'Pixel (\u00b5m)',
+            colProductModel: 'Model \u1ed0ng K\u00ednh',
+            colResolution: '\u0110\u1ed9 ph\u00e2n gi\u1ea3i',
+            colResolutionClass: '\u0110\u1ed9 ph\u00e2n gi\u1ea3i',
+            colSensorSize: 'C\u1ea3m bi\u1ebfn',
+            colShutter: 'M\u00e0n tr\u1eadp',
+            colWorkingDistance: 'Kho\u1ea3ng c\u00e1ch l\u00e0m vi\u1ec7c (WD)',
+            commonClose: '\u0110\u00f3ng',
+            confirmClearLog: 'X\u00e1c nh\u1eadn x\u00f3a to\u00e0n b\u1ed9 l\u1ecbch s\u1eed truy c\u1eadp?',
+            confirmDeleteCamerasFmt: 'X\u00e1c nh\u1eadn x\u00f3a {0} camera \u0111\u00e3 ch\u1ecdn?',
+            confirmDeleteUserFmt: 'X\u00e1c nh\u1eadn x\u00f3a t\u00e0i kho\u1ea3n "{0}" ({1})?',
+            convBlue: 'K\u00eanh lam',
+            convConverted: '\u0110\u00c3 CHUY\u1ec2N (MONO)',
+            convDownload: 'T\u1ea3i \u1ea3nh v\u1ec1',
+            convGreen: 'K\u00eanh l\u1ee5c',
+            convHsiH: 'HSI \u2014 S\u1eafc m\u00e0u (H)',
+            convHsiI: 'HSI \u2014 \u0110\u1ed9 s\u00e1ng (I)',
+            convHsiS: 'HSI \u2014 \u0110\u1ed9 b\u00e3o h\u00f2a (S)',
+            convInputImage: '\u1ea2nh \u0111\u1ea7u v\u00e0o',
+            convIntensity: 'C\u01b0\u1eddng \u0111\u1ed9 s\u00e1ng (Intensity)',
+            convMode: 'Ch\u1ebf \u0111\u1ed9 chuy\u1ec3n \u0111\u1ed5i',
+            convNoImage: 'Ch\u01b0a c\u00f3 \u1ea3nh',
+            convOriginal: '\u1ea2NH G\u1ed0C',
+            convRed: 'K\u00eanh \u0111\u1ecf',
+            convSelectImage: 'Ch\u1ecdn \u1ea3nh m\u00e0u',
+            convWaiting: '\u0110ang ch\u1edd chuy\u1ec3n \u0111\u1ed5i...',
+            crudBrand: 'H\u00e3ng / Nh\u00f3m',
+            crudCamModel: 'Model Camera *',
+            crudCancel: 'H\u1ee7y',
+            crudDims: 'K\u00edch th\u01b0\u1edbc W \u00d7 H (mm)',
+            crudFaLensModel: 'Model \u1ed1ng k\u00ednh FA *',
+            crudFocalLength: 'Ti\u00eau c\u1ef1 *',
+            crudFpsShutter: 'FPS / M\u00e0n tr\u1eadp',
+            crudInterface: 'Giao ti\u1ebfp',
+            crudMagnification: '\u0110\u1ed9 ph\u00f3ng \u0111\u1ea1i (\u03b2)',
+            crudMaxSensor: 'C\u1ea3m bi\u1ebfn t\u1ed1i \u0111a / V\u00f2ng \u1ea3nh *',
+            crudMount: 'Ng\u00e0m',
+            crudOpt: '(t\u00f9y ch\u1ecdn)',
+            crudOptional: '(t\u00f9y ch\u1ecdn)',
+            crudPixelSize: 'K\u00edch th\u01b0\u1edbc \u0111i\u1ec3m \u1ea3nh (\u00b5m)',
+            crudProductImage: 'H\u00ecnh \u1ea3nh s\u1ea3n ph\u1ea9m',
+            crudRemoveImage: 'X\u00f3a \u1ea3nh',
+            crudResolution: '\u0110\u1ed9 ph\u00e2n gi\u1ea3i (W \u00d7 H) *',
+            crudSave: 'L\u01b0u',
+            crudSensorSize: 'K\u00edch th\u01b0\u1edbc c\u1ea3m bi\u1ebfn *',
+            crudTeleLensModel: 'Model \u1ed1ng k\u00ednh Telecentric *',
+            crudTeleWd: 'Kho\u1ea3ng c\u00e1ch l\u00e0m vi\u1ec7c (WD) *',
+            crudUploadImage: 'T\u1ea3i \u1ea3nh l\u00ean',
+            dataManagement: 'Qu\u1ea3n L\u00fd D\u1eef Li\u1ec7u',
+            deleteSelectedBtn: 'X\u00f3a \u0111\u00e3 ch\u1ecdn',
+            demoUserName: 'K\u1ef9 s\u01b0 Demo',
+            dofAnd: ' v\u00e0 ',
+            dofMissingAperture: 'kh\u1ea9u \u0111\u1ed9 \u1ed1ng k\u00ednh',
+            dofMissingFmt: 'thi\u1ebfu {0}',
+            dofMissingPixel: 'k\u00edch th\u01b0\u1edbc \u0111i\u1ec3m \u1ea3nh camera',
+            editSelectedBtn: 'S\u1eeda',
+            errAccountExists: 'Email / T\u00ean \u0111\u0103ng nh\u1eadp n\u00e0y \u0111\u00e3 t\u1ed3n t\u1ea1i.',
+            errAccountLocked: 'T\u00e0i kho\u1ea3n n\u00e0y \u0111\u00e3 b\u1ecb Admin kh\u00f3a. Vui l\u00f2ng li\u00ean h\u1ec7 qu\u1ea3n tr\u1ecb vi\u00ean.',
+            errCurrentPassWrong: 'M\u1eadt kh\u1ea9u hi\u1ec7n t\u1ea1i kh\u00f4ng \u0111\u00fang.',
+            errFillNameUserEmail: 'Vui l\u00f2ng nh\u1eadp \u0111\u1ea7y \u0111\u1ee7 H\u1ecd t\u00ean, T\u00ean \u0111\u0103ng nh\u1eadp v\u00e0 Email.',
+            errFillUserPass: 'Vui l\u00f2ng nh\u1eadp \u0111\u1ea7y \u0111\u1ee7 t\u00e0i kho\u1ea3n v\u00e0 m\u1eadt kh\u1ea9u.',
+            errImageFailed: 'Kh\u00f4ng x\u1eed l\u00fd \u0111\u01b0\u1ee3c \u1ea3nh.',
+            errNewPassMin6: 'M\u1eadt kh\u1ea9u m\u1edbi ph\u1ea3i c\u00f3 t\u1ed1i thi\u1ec3u 6 k\u00fd t\u1ef1.',
+            errNewPassMismatch: 'X\u00e1c nh\u1eadn m\u1eadt kh\u1ea9u m\u1edbi kh\u00f4ng kh\u1edbp.',
+            errNoDeletePerm: 'B\u1ea1n ch\u01b0a c\u00f3 quy\u1ec1n X\u00f3a d\u1eef li\u1ec7u. Vui l\u00f2ng li\u00ean h\u1ec7 Admin.',
+            errNoWritePerm: 'B\u1ea1n ch\u01b0a c\u00f3 quy\u1ec1n Th\u00eam / S\u1eeda d\u1eef li\u1ec7u. Vui l\u00f2ng li\u00ean h\u1ec7 Admin.',
+            errNotImage: 'T\u1ec7p n\u00e0y kh\u00f4ng ph\u1ea3i \u1ea3nh h\u1ee3p l\u1ec7.',
+            errPassMin6: 'M\u1eadt kh\u1ea9u ph\u1ea3i c\u00f3 t\u1ed1i thi\u1ec3u 6 k\u00fd t\u1ef1.',
+            errPassMismatch: 'M\u1eadt kh\u1ea9u x\u00e1c nh\u1eadn kh\u00f4ng kh\u1edbp.',
+            errPickImageFile: 'Vui l\u00f2ng ch\u1ecdn t\u1ec7p \u1ea3nh (PNG, JPG, WebP, GIF).',
+            errReadFile: 'Kh\u00f4ng \u0111\u1ecdc \u0111\u01b0\u1ee3c t\u1ec7p.',
+            errUserEmailTaken: 'T\u00ean \u0111\u0103ng nh\u1eadp ho\u1eb7c Email \u0111\u00e3 \u0111\u01b0\u1ee3c d\u00f9ng b\u1edfi t\u00e0i kho\u1ea3n kh\u00e1c.',
+            errWrongCredentials: 'Sai t\u00e0i kho\u1ea3n ho\u1eb7c m\u1eadt kh\u1ea9u.',
+            exportData: 'Xu\u1ea5t D\u1eef Li\u1ec7u',
+            extBrand: 'H\u00e3ng / Nh\u00e0 s\u1ea3n xu\u1ea5t \u1ed1ng k\u00ednh',
+            extChartComputar: 'B\u1ea3ng tra Computar',
+            extChartHik5: 'B\u1ea3ng tra HIK (5MP)',
+            extChartHik6: 'B\u1ea3ng tra HIK (6MP)',
+            extChartPreview: 'Xem tr\u01b0\u1edbc b\u1ea3ng tra',
+            extChartTip: 'M\u1eb9o: B\u1ea5m th\u1eb3ng v\u00e0o \u00f4 b\u1ea5t k\u1ef3 trong b\u1ea3ng b\u00ean d\u01b0\u1edbi \u0111\u1ec3 t\u1ef1 ch\u1ecdn v\u00e0 t\u00ednh!',
+            extEditValue: 'S\u1eeda gi\u00e1 tr\u1ecb (Admin)',
+            extHelpCombo: 'D\u1ea1ng 1;2 ho\u1eb7c 5;6;7 ngh\u0129a l\u00e0 gh\u00e9p nhi\u1ec1u v\u00f2ng v\u1edbi nhau.',
+            extHelpComboLbl: 'Gh\u00e9p nhi\u1ec1u v\u00f2ng (HIK):',
+            extHelpExc: '"not have ext" ngh\u0129a l\u00e0 kh\u00f4ng c\u00f3 v\u00f2ng n\u1ed1i n\u00e0o d\u00f9ng \u0111\u01b0\u1ee3c, c\u00f2n "EXT problem" ngh\u0129a l\u00e0 c\u00f3 v\u1ea5n \u0111\u1ec1 t\u01b0\u01a1ng th\u00edch.',
+            extHelpExcLbl: 'Tr\u01b0\u1eddng h\u1ee3p ngo\u1ea1i l\u1ec7:',
+            extHelpGrey: 'L\u00e0 kho\u1ea3ng c\u00e1ch l\u00e0m vi\u1ec7c (WD) m\u00e0 \u1ed1ng k\u00ednh \u0111\u00f3 kh\u00f4ng h\u1ed7 tr\u1ee3.',
+            extHelpGreyLbl: '\u00d4 m\u00e0u x\u00e1m:',
+            extHelpSizes: 'C\u00e1c s\u1ed1 nh\u01b0 0.5, 5, 10, 15 l\u00e0 \u0111\u1ed9 d\u00e0y v\u00f2ng, t\u00ednh b\u1eb1ng mm.',
+            extHelpSizesLbl: '\u0110\u1ed9 d\u00e0y v\u00f2ng n\u1ed1i:',
+            extHelpTitle: 'C\u00e1ch \u0111\u1ecdc b\u1ea3ng tra',
+            extParams: 'Th\u00f4ng s\u1ed1',
+            extResult: 'K\u1ebft qu\u1ea3 t\u00ednh',
+            extSelectPrompt: 'Ch\u1ecdn th\u00f4ng s\u1ed1 \u0111\u1ec3 t\u00ednh',
+            extSelectorTitle: 'B\u1ed9 ch\u1ecdn v\u00f2ng n\u1ed1i EXT',
+            extSubtitle: 'T\u00ednh \u0111\u1ed9 d\u00e0y v\u00f2ng n\u1ed1i theo WD v\u00e0 h\u00e3ng/d\u00f2ng \u1ed1ng k\u00ednh',
+            extTitle: 'T\u00ednh V\u00f2ng N\u1ed1i (EXT)',
+            extTubeSize: '\u0110\u1ed9 d\u00e0y v\u00f2ng n\u1ed1i',
+            extView3D: 'Xem & Xu\u1ea5t m\u00f4 ph\u1ecfng 3D v\u00f2ng n\u1ed1i',
+            extWd: 'Kho\u1ea3ng c\u00e1ch l\u00e0m vi\u1ec7c (WD - mm)',
+            calcTabFa: '\u1ed0ng k\u00ednh FA',
+            calcTabTele: '\u1ed0ng k\u00ednh Telecentric',
+            faLensesTab: '\u1ed0ng k\u00ednh FA',
+            filterAllSensors: 'T\u1ea5t c\u1ea3 c\u1ea3m bi\u1ebfn',
+            fovAtPart: 'FOV t\u1ea1i m\u1eb7t chi ti\u1ebft',
+            fovAtPartFmt: 'FOV t\u1ea1i m\u1eb7t tr\u00ean chi ti\u1ebft (\u0111\u00e3 co {0}% so v\u1edbi FOV thi\u1ebft k\u1ebf \u1edf m\u1eb7t b\u00e0n)',
+            hintFullList: 'Hi\u1ec3n th\u1ecb to\u00e0n b\u1ed9 danh s\u00e1ch (c\u1ea3m bi\u1ebfn camera l\u1edbn h\u01a1n chu\u1ea9n lens)',
+            imgProcessing: '\u0110ang x\u1eed l\u00fd \u1ea3nh\u2026',
+            imgTooBigFmt: '\u1ea2nh sau khi n\u00e9n v\u1eabn {0} KB, v\u01b0\u1ee3t gi\u1edbi h\u1ea1n {1} KB. H\u00e3y d\u00f9ng \u1ea3nh \u0111\u01a1n gi\u1ea3n h\u01a1n, ho\u1eb7c l\u01b0u \u1ea3nh v\u00e0o th\u01b0 m\u1ee5c images/ r\u1ed3i nh\u1eadp \u0111\u01b0\u1eddng d\u1eabn b\u00ean d\u01b0\u1edbi.',
+            imgUploadedFmt: '\u0110\u00e3 t\u1ea3i \u1ea3nh l\u00ean \u2014 {0}\u00d7{1}, {2} KB.',
+            imgUsingUploaded: '\u0110ang d\u00f9ng \u1ea3nh \u0111\u00e3 t\u1ea3i l\u00ean.',
+            importData: 'Nh\u1eadp D\u1eef Li\u1ec7u',
+            labAdjustments: '\u0110i\u1ec1u ch\u1ec9nh',
+            labAppTip: 'G\u1ee3i \u00fd \u1ee9ng d\u1ee5ng:',
+            labClearTexture: 'B\u1ecf texture \u0111\u00e3 t\u1ea3i',
+            labIntensity: 'C\u01b0\u1eddng \u0111\u1ed9',
+            labLightSource: 'Ngu\u1ed3n s\u00e1ng',
+            labMonoMode: 'Mono / IR Mode \u2014 c\u1ea3m bi\u1ebfn \u0111en tr\u1eafng',
+            labSampleGlossy: 'V\u1eadt cong b\u00f3ng',
+            labSampleMech: 'Chi ti\u1ebft c\u01a1 kh\u00ed',
+            labSampleMetal: 'T\u1ea5m kim lo\u1ea1i',
+            labSampleObject: 'V\u1eadt m\u1eabu',
+            labSamplePcb: 'Bo m\u1ea1ch PCB',
+            labSubtitle: 'M\u00f4 ph\u1ecfng chi\u1ebfu s\u00e1ng v\u00e0 c\u00f4ng c\u1ee5 x\u1eed l\u00fd \u1ea3nh',
+            labTabConverter: 'Chuy\u1ec3n \u0111\u1ed5i \u1ea3nh',
+            labTabLighting: 'M\u00f4 ph\u1ecfng chi\u1ebfu s\u00e1ng',
+            labTipPlaceholder: 'Ch\u1ecdn m\u1ed9t ngu\u1ed3n s\u00e1ng \u0111\u1ec3 xem \u1ee9ng d\u1ee5ng ph\u00f9 h\u1ee3p.',
+            labTitle: 'Ph\u00f2ng Th\u1eed Vision',
+            labToastTexture: '\u0110\u00e3 d\u00e1n texture l\u00ean b\u1ec1 m\u1eb7t ph\u1eb3ng.',
+            labUploadTexture: 'T\u1ea3i texture 2D',
+            labViewCamera: 'Camera View (2D nh\u00ecn t\u1eeb tr\u00ean)',
+            labViewHintCamera: '\u1ea2nh \u0111\u00fang nh\u01b0 camera vision nh\u00ecn t\u1eeb tr\u00ean xu\u1ed1ng.',
+            labViewHintSetup: 'K\u00e9o chu\u1ed9t \u0111\u1ec3 xoay, l\u0103n \u0111\u1ec3 ph\u00f3ng to \u2014 xem v\u1ecb tr\u00ed v\u00e0 g\u00f3c chi\u1ebfu c\u1ee7a \u0111\u00e8n.',
+            labViewSetup: '3D Setup View (xoay t\u1ef1 do)',
+            labWavelength: 'M\u00e0u s\u00e1ng / B\u01b0\u1edbc s\u00f3ng',
+            labWebglFallback: 'Tr\u00ecnh duy\u1ec7t kh\u00f4ng kh\u1edfi t\u1ea1o \u0111\u01b0\u1ee3c WebGL n\u00ean kh\u00f4ng ch\u1ea1y \u0111\u01b0\u1ee3c m\u00f4 ph\u1ecfng 3D.',
+            labWlBlue: 'Lam 470nm',
+            labWlGreen: 'L\u1ee5c 525nm',
+            labWlRed: '\u0110\u1ecf 630nm',
+            labWlWhite: 'Tr\u1eafng',
+            lensCatalogSubtitle: 'Danh m\u1ee5c \u1ed1ng k\u00ednh c\u00f4ng nghi\u1ec7p FA v\u00e0 Telecentric',
+            lensCatalogTitle: 'Danh M\u1ee5c Lens',
+            lensesUnit: '\u1ed1ng k\u00ednh',
+            lockedDesc: 'T\u00ednh n\u0103ng n\u00e0y c\u1ea7n \u0111\u01b0\u1ee3c Admin ph\u00ea duy\u1ec7t. Vui l\u00f2ng li\u00ean h\u1ec7 Admin \u0111\u1ec3 m\u1edf quy\u1ec1n truy c\u1eadp.',
+            lockedLoginBtn: '\u0110\u0103ng nh\u1eadp / \u0110\u0103ng k\u00fd',
+            lockedPending: 'B\u1ea1n \u0111\u00e3 g\u1eedi y\u00eau c\u1ea7u m\u1edf quy\u1ec1n. \u0110ang ch\u1edd Admin ph\u00ea duy\u1ec7t.',
+            lockedRequestBtn: 'G\u1eedi y\u00eau c\u1ea7u m\u1edf quy\u1ec1n',
+            lockedRequestSent: '\u0110\u00e3 g\u1eedi y\u00eau c\u1ea7u m\u1edf quy\u1ec1n th\u00e0nh c\u00f4ng! Admin s\u1ebd th\u1ea5y y\u00eau c\u1ea7u c\u1ee7a b\u1ea1n trong trang Qu\u1ea3n l\u00fd t\u00e0i kho\u1ea3n.',
+            lockedTitle: 'T\u00ednh n\u0103ng \u0111ang b\u1ecb kh\u00f3a',
+            lockedTitleFmt: 'M\u1ee5c "{0}" \u0111ang b\u1ecb kh\u00f3a',
+            logClear: 'X\u00f3a l\u1ecbch s\u1eed',
+            logColAccount: 'T\u00e0i kho\u1ea3n',
+            logColAction: 'H\u00e0nh \u0111\u1ed9ng',
+            logColDetail: 'Chi ti\u1ebft ho\u1ea1t \u0111\u1ed9ng',
+            logColModule: 'Ph\u00e2n h\u1ec7',
+            logColTime: 'Th\u1eddi gian',
+            logDeniedAccess: 'Th\u1eed truy c\u1eadp ph\u00e2n h\u1ec7 ch\u01b0a \u0111\u01b0\u1ee3c c\u1ea5p quy\u1ec1n',
+            logEmpty: 'Ch\u01b0a c\u00f3 l\u1ecbch s\u1eed truy c\u1eadp',
+            logEmptyFiltered: 'Ch\u01b0a c\u00f3 l\u1ecbch s\u1eed truy c\u1eadp n\u00e0o ph\u00f9 h\u1ee3p.',
+            logExportCsv: 'Xu\u1ea5t CSV',
+            logFaFovToWdFmt: 'T\u00ednh FA FOV \u2192 WD ({0} / {1})',
+            logFaWdToFovFmt: 'T\u00ednh FA WD \u2192 FOV ({0} / {1})',
+            logFilterCalc: 'T\u00ednh to\u00e1n',
+            logFilterLocked: 'B\u1ecb kh\u00f3a / Y\u00eau c\u1ea7u',
+            logFilterLogin: '\u0110\u0103ng nh\u1eadp',
+            logFilterView: 'Xem ph\u00e2n h\u1ec7',
+            logGuest: 'Kh\u00e1ch (ch\u01b0a \u0111\u0103ng nh\u1eadp)',
+            logOpen3dExtFmt: 'M\u1edf m\u00f4 ph\u1ecfng 3D EXT ({0})',
+            logOpen3dFaFmt: 'M\u1edf m\u00f4 ph\u1ecfng 3D FA ({0})',
+            logOpen3dTele: 'M\u1edf m\u00f4 ph\u1ecfng 3D Telecentric',
+            logOpenedFmt: 'M\u1edf xem ph\u00e2n h\u1ec7 {0}',
+            logPickCameraFmt: 'Ch\u1ecdn camera {0} t\u1eeb danh m\u1ee5c \u0111\u1ec3 t\u00ednh to\u00e1n',
+            logRecFa: 'Ch\u1ea1y g\u1ee3i \u00fd ph\u1ea7n c\u1ee9ng FA',
+            logRecTele: 'Ch\u1ea1y g\u1ee3i \u00fd ph\u1ea7n c\u1ee9ng Telecentric',
+            logRegistered: '\u0110\u0103ng k\u00fd t\u00e0i kho\u1ea3n m\u1edbi (Free) & \u0111\u0103ng nh\u1eadp',
+            logRequestAccess: 'G\u1eedi y\u00eau c\u1ea7u m\u1edf quy\u1ec1n truy c\u1eadp',
+            logSignedIn: '\u0110\u0103ng nh\u1eadp th\u00e0nh c\u00f4ng',
+            logSignedOut: '\u0110\u0103ng xu\u1ea5t kh\u1ecfi h\u1ec7 th\u1ed1ng',
+            logTeleFovFmt: 'T\u00ednh Telecentric FOV ({0} / {1})',
+            logTypeCalc: 'T\u00ednh to\u00e1n',
+            logTypeDenied: 'B\u1ecb kh\u00f3a',
+            logTypeLogin: '\u0110\u0103ng nh\u1eadp',
+            logTypeLogout: '\u0110\u0103ng xu\u1ea5t',
+            logTypeRegister: '\u0110\u0103ng k\u00fd',
+            logTypeView: 'Xem',
+            loggedInAdmin: '\u0110\u00e3 \u0111\u0103ng nh\u1eadp (Admin) - B\u1ea5m \u0111\u1ec3 \u0111\u0103ng xu\u1ea5t',
+            loginRequired: 'C\u1ea7n \u0111\u0103ng nh\u1eadp \u0111\u1ec3 s\u1eed d\u1ee5ng m\u1ee5c n\u00e0y',
+            logoutConfirm: 'B\u1ea1n c\u00f3 ch\u1eafc ch\u1eafn mu\u1ed1n \u0111\u0103ng xu\u1ea5t kh\u00f4ng?',
+            modAnalytics: 'T\u00ednh To\u00e1n Vision',
+            modCameras: 'Camera',
+            modExtCalc: 'V\u00f2ng N\u1ed1i (EXT)',
+            modLenses: 'Lens',
+            modSystem: 'H\u1ec7 th\u1ed1ng',
+            modUsers: 'Qu\u1ea3n l\u00fd t\u00e0i kho\u1ea3n',
+            modVisionLab: 'Ph\u00f2ng Th\u1eed (Vision Lab)',
+            navCalc: 'T\u00ednh To\u00e1n Vision',
+            navCameras: 'Camera',
+            navExtCalc: 'V\u00f2ng N\u1ed1i (EXT)',
+            navLenses: 'Lens',
+            navUsers: 'Qu\u1ea3n l\u00fd t\u00e0i kho\u1ea3n',
+            navVisionLab: 'Ph\u00f2ng Th\u1eed',
+            noResults: 'Kh\u00f4ng t\u00ecm th\u1ea5y k\u1ebft qu\u1ea3',
+            notLoggedIn: 'Ch\u01b0a \u0111\u0103ng nh\u1eadp - B\u1ea5m \u0111\u1ec3 \u0111\u0103ng nh\u1eadp',
+            noteBelowModFmt: 'WD {0} mm nh\u1ecf h\u01a1n kho\u1ea3ng l\u1ea5y n\u00e9t t\u1ed1i thi\u1ec3u c\u1ee7a \u1ed1ng k\u00ednh ({1} mm) \u2014 c\u1ea7n v\u00f2ng n\u1ed1i ho\u1eb7c \u0111\u1ed5i \u1ed1ng k\u00ednh.',
+            noteNearFieldFmt: 'WD ch\u1ec9 {0}\u00d7 ti\u00eau c\u1ef1. C\u00f4ng th\u1ee9c g\u1ea7n \u0111\u00fang FOV = c\u1ea3m bi\u1ebfn \u00d7 WD / f l\u1ec7ch kho\u1ea3ng {1}% \u1edf kho\u1ea3ng c\u00e1ch n\u00e0y \u2014 theo th\u1ea5u k\u00ednh m\u1ecfng FOV \u2248 {2} mm.',
+            noteWdBelowFocalFmt: 'WD ({0} mm) kh\u00f4ng l\u1edbn h\u01a1n ti\u00eau c\u1ef1 ({1} mm) \u2014 c\u1ea5u h\u00ecnh n\u00e0y kh\u00f4ng l\u1ea5y n\u00e9t \u0111\u01b0\u1ee3c.',
+            okPassChanged: '\u0110\u00e3 \u0111\u1ed5i m\u1eadt kh\u1ea9u th\u00e0nh c\u00f4ng!',
+            phAdminOrEmail: 'VD: admin ho\u1eb7c email@company.com',
+            phAutoCalculated: 'T\u1ef1 \u0111\u1ed9ng t\u00ednh',
+            phAutoFromCamera: 'T\u1ef1 \u0111i\u1ec1n t\u1eeb camera',
+            phAutoFromLens: 'T\u1ef1 \u0111i\u1ec1n t\u1eeb \u1ed1ng k\u00ednh',
+            phCmdPalette: 'G\u00f5 t\u00ean Camera, Lens ho\u1eb7c t\u00ean trang \u0111\u1ec3 nh\u1ea3y nhanh...',
+            phCurrentPassword: 'Nh\u1eadp m\u1eadt kh\u1ea9u hi\u1ec7n t\u1ea1i',
+            phEg10: 'VD: 1.0',
+            phEg110mm: 'VD: 110 mm',
+            phEg16mm: 'VD: 16 mm',
+            phEg345: 'VD: 3.45',
+            phEgDims: 'VD: 8.80 \u00d7 6.60 (\u0111\u1ec3 tr\u1ed1ng s\u1ebd t\u1ef1 t\u00ednh)',
+            phEgFps: 'VD: 24 fps \u00b7 Global',
+            phEgResolution: 'VD: 2448 \u00d7 2048',
+            phEmailEg: 'VD: luong@company.com',
+            phEnterDesiredAcc: 'Nh\u1eadp \u0111\u1ed9 ch\u00ednh x\u00e1c mong mu\u1ed1n',
+            phEnterDesiredFov: 'Nh\u1eadp FOV mong mu\u1ed1n',
+            phEnterOrResult: 'Nh\u1eadp ho\u1eb7c nh\u1eadn k\u1ebft qu\u1ea3',
+            phEnterPassword: 'Nh\u1eadp m\u1eadt kh\u1ea9u',
+            phFullName: 'Nh\u1eadp h\u1ecd v\u00e0 t\u00ean',
+            phImagePath: 'images/camera/ten-file.jpg ho\u1eb7c https://...',
+            phLogFilter: 'L\u1ecdc theo t\u00ean, email, chi ti\u1ebft...',
+            phMin6: 'T\u1ed1i thi\u1ec3u 6 k\u00fd t\u1ef1',
+            phNameEngineer: 'Nh\u1eadp h\u1ecd t\u00ean k\u1ef9 s\u01b0',
+            phNewPassword: 'Nh\u1eadp m\u1eadt kh\u1ea9u m\u1edbi',
+            phRepeatNewPassword: 'Nh\u1eadp l\u1ea1i m\u1eadt kh\u1ea9u m\u1edbi',
+            phRepeatPassword: 'Nh\u1eadp l\u1ea1i m\u1eadt kh\u1ea9u',
+            phResult: 'K\u1ebft qu\u1ea3',
+            phSearchCamera: '-- T\u00ecm Camera --',
+            phSearchLens: '-- T\u00ecm \u1ed0ng k\u00ednh --',
+            phSearchTeleLens: '-- T\u00ecm \u1ed0ng k\u00ednh Tele --',
+            phUsernameEg: 'VD: admin',
+            previewAcc: '\u0110\u1ed9 ch\u00ednh x\u00e1c',
+            previewFov: 'Tr\u01b0\u1eddng nh\u00ecn (FOV)',
+            previewLwd: 'A \u2013 Kho\u1ea3ng c\u00e1ch \u0111\u00e8n (LWD)',
+            previewOpenTab: 'M\u1edf trong tab m\u1edbi',
+            previewRedownload: 'T\u1ea3i l\u1ea1i (PNG)',
+            previewSubtitle: 'Hi\u1ec3n th\u1ecb \u1ea3nh concept 3D \u0111\u00e3 xu\u1ea5t, k\u00e8m \u0111\u1ea7y \u0111\u1ee7 ch\u00fa th\u00edch WD & LWD',
+            previewTitle: 'XEM TR\u01af\u1edaC \u1ea2NH CONCEPT \u0110\u00c3 T\u1ea2I',
+            previewWd: 'B \u2013 Kho\u1ea3ng c\u00e1ch l\u00e0m vi\u1ec7c (WD)',
+            pwdChangeSubtitle: 'C\u1eadp nh\u1eadt m\u1eadt kh\u1ea9u t\u00e0i kho\u1ea3n hi\u1ec7n t\u1ea1i',
+            pwdChangeTitle: '\u0110\u1ed5i m\u1eadt kh\u1ea9u',
+            pwdConfirmNew: 'X\u00e1c nh\u1eadn m\u1eadt kh\u1ea9u m\u1edbi',
+            pwdCurrent: 'M\u1eadt kh\u1ea9u hi\u1ec7n t\u1ea1i',
+            pwdNew: 'M\u1eadt kh\u1ea9u m\u1edbi (t\u1ed1i thi\u1ec3u 6 k\u00fd t\u1ef1)',
+            pwdSave: 'L\u01b0u m\u1eadt kh\u1ea9u m\u1edbi',
+            quickSearch: 'T\u00ecm nhanh',
+            recFindBtn: 'T\u00ecm 2 c\u1ea5u h\u00ecnh ph\u00f9 h\u1ee3p',
+            recHint: 'G\u1ee3i \u00fd s\u1ebd hi\u1ec7n \u1edf \u0111\u00e2y theo y\u00eau c\u1ea7u b\u1ea1n nh\u1eadp',
+            recPrompt: 'Nh\u1eadp WD, FOV v\u00e0 \u0111\u1ed9 ch\u00ednh x\u00e1c \u0111\u1ec3 xem g\u1ee3i \u00fd',
+            recTitle: 'G\u1ee3i \u00fd c\u1ea5u h\u00ecnh ph\u1ea7n c\u1ee9ng',
+            recWdOffFmt: 'WD th\u1ef1c t\u1ebf l\u1ec7ch {0}% so v\u1edbi WD b\u1ea1n y\u00eau c\u1ea7u \u2014 ki\u1ec3m tra l\u1ea1i kho\u1ea3ng l\u1eafp \u0111\u1eb7t.',
+            recVariants: 'Bi\u1ebfn th\u1ec3 c\u00f9ng th\u00f4ng s\u1ed1',
+            roleGuest: 'Kh\u00e1ch',
+            roleLocked: 'B\u1ecb kh\u00f3a',
+            roleUnlocked: '\u0110\u00e3 m\u1edf kh\u00f3a',
+            searchGeneric: 'T\u00ecm ki\u1ebfm...',
+            searchLenses: 'T\u00ecm ki\u1ebfm \u1ed1ng k\u00ednh...',
+            searchPlaceholder: 'T\u00ecm ki\u1ebfm camera...',
+            searchTools: 'T\u00ecm ki\u1ebfm c\u00f4ng c\u1ee5...',
+            showingLabel: 'Hi\u1ec3n th\u1ecb',
+            sim3dAnnTitle: 'Ch\u00fa th\u00edch \u0111o WD & LWD',
+            sim3dControls: '\u0110i\u1ec1u khi\u1ec3n \u0111\u00e8n & ph\u00f4i',
+            sim3dExport: 'Xu\u1ea5t \u1ea3nh 3D (PNG)',
+            sim3dGap: 'Kho\u1ea3ng h\u1edf tr\u00ean \u2194 d\u01b0\u1edbi',
+            sim3dLedBlue: 'LED lam (470nm)',
+            sim3dLedGreen: 'LED l\u1ee5c (525nm)',
+            sim3dLedRed: 'LED \u0111\u1ecf (630nm)',
+            sim3dLedWhite: 'LED tr\u1eafng (6500K)',
+            sim3dLedYellow: 'LED v\u00e0ng (590nm)',
+            sim3dLensFa: '\u1ed0ng k\u00ednh FA ti\u00eau chu\u1ea9n',
+            sim3dLensSeries: 'D\u00f2ng \u1ed1ng k\u00ednh',
+            sim3dLensTele: '\u1ed0ng k\u00ednh Telecentric',
+            sim3dLight2Color: 'M\u00e0u \u0111\u00e8n 2 (d\u01b0\u1edbi)',
+            sim3dLight2Type: 'Lo\u1ea1i \u0111\u00e8n 2 (d\u01b0\u1edbi)',
+            sim3dLightBacklight: '\u0110\u00e8n n\u1ec1n',
+            sim3dLightBar: '\u0110\u00e8n thanh (hai b\u00ean)',
+            sim3dLightCoaxial: '\u0110\u00e8n \u0111\u1ed3ng tr\u1ee5c',
+            sim3dLightDome: '\u0110\u00e8n v\u00f2m khu\u1ebfch t\u00e1n',
+            sim3dLightRing: '\u0110\u00e8n v\u00f2ng (g\u00f3c nghi\u00eang)',
+            sim3dLightRingFlat: '\u0110\u00e8n v\u00f2ng ph\u1eb3ng',
+            sim3dLightSquare: '\u0110\u00e8n vu\u00f4ng 4 thanh (BA4)',
+            sim3dLightType: 'Lo\u1ea1i ngu\u1ed3n s\u00e1ng',
+            sim3dLwdDesc: 'T\u1eeb m\u1eb7t \u0111\u00e8n t\u1edbi ph\u00f4i',
+            sim3dLwdInput: 'A \u2013 Kho\u1ea3ng c\u00e1ch \u0111\u00e8n (LWD - mm)',
+            sim3dLwdLbl: 'A \u2013 Kho\u1ea3ng c\u00e1ch \u0111\u00e8n (LWD):',
+            sim3dMoveTipA: 'M\u1eb9o: ch\u1ecdn "\u0110\u00e8n 1 \u2013 Tr\u00ean" ho\u1eb7c "\u0110\u00e8n 2 \u2013 D\u01b0\u1edbi" \u1edf',
+            sim3dMoveTipB: '(ho\u1eb7c b\u1ea5m v\u00e0o \u0111\u00e8n trong 3D) \u0111\u1ec3 di chuy\u1ec3n t\u1eebng \u0111\u00e8n ri\u00eang.',
+            sim3dNumLights: 'S\u1ed1 l\u01b0\u1ee3ng \u0111\u00e8n',
+            sim3dOffsetX: 'D\u1ecbch ngang (X):',
+            sim3dOffsetY: 'D\u1ecbch theo chi\u1ec1u cao (Y):',
+            sim3dOffsetZ: 'D\u1ecbch theo chi\u1ec1u s\u00e2u (Z):',
+            sim3dOneLight: '1 \u0111\u00e8n',
+            sim3dReset: '\u0110\u1eb7t l\u1ea1i',
+            sim3dRotY: 'Xoay quanh tr\u1ee5c Y:',
+            sim3dScale: 'T\u1ec9 l\u1ec7 \u0111\u1ed1i t\u01b0\u1ee3ng (k\u00edch th\u01b0\u1edbc):',
+            sim3dSelectedLbl: '\u0110ang ch\u1ecdn:',
+            sim3dShow: 'Hi\u1ec7n',
+            sim3dShowCone: 'Ch\u00f3p tia quang & m\u1eb7t ph\u1eb3ng FOV',
+            sim3dShowGizmo: 'Gizmo \u0111i\u1ec1u h\u01b0\u1edbng 3D (RGB)',
+            sim3dShowRulers: 'Th\u01b0\u1edbc \u0111o bao (WD, FOV, Ext)',
+            sim3dSpecAcc: '\u0110\u1ed9 ch\u00ednh x\u00e1c:',
+            sim3dSpecExt: 'V\u00f2ng n\u1ed1i:',
+            sim3dSpecFov: 'Tr\u01b0\u1eddng nh\u00ecn:',
+            sim3dSpecLens: '\u1ed0ng k\u00ednh:',
+            sim3dSpecSensor: 'C\u1ea3m bi\u1ebfn:',
+            sim3dSpecTitle: 'Th\u00f4ng s\u1ed1 c\u1ea5u h\u00ecnh',
+            sim3dSpecWd: 'Kho\u1ea3ng c\u00e1ch:',
+            sim3dStudioIllum: '\u0110\u1ed9 s\u00e1ng studio',
+            sim3dSubtitle: 'D\u00e0n 3D t\u01b0\u01a1ng t\u00e1c: Camera + \u1ed0ng k\u00ednh + V\u00f2ng n\u1ed1i + \u0110\u00e8n + Ch\u00f3p FOV',
+            sim3dSwap: '\u0110\u1ed5i ch\u1ed7 tr\u00ean / d\u01b0\u1edbi',
+            sim3dTargetCamera: 'C\u1ee5m Camera & \u1ed0ng k\u00ednh',
+            sim3dTargetLight1: 'C\u1ee5m \u0111\u00e8n',
+            sim3dTargetLight2: '\u0110\u00e8n 2 \u2013 D\u01b0\u1edbi',
+            sim3dTargetWorkpiece: 'Ph\u00f4i / S\u1ea3n ph\u1ea9m',
+            sim3dTheme: 'Ch\u1ee7 \u0111\u1ec1 m\u00f4i tr\u01b0\u1eddng 3D',
+            sim3dThemeCyber: 'T\u1ed1i ki\u1ec3u Cyber',
+            sim3dThemeNeutral: 'Studio trung t\u00ednh',
+            sim3dThemeWhite: 'Tr\u1eafng s\u1ea1ch',
+            sim3dTitle: 'M\u00d4 PH\u1eceNG 3D CONCEPT',
+            sim3dTransformTarget: '\u0110\u1ed1i t\u01b0\u1ee3ng bi\u1ebfn \u0111\u1ed5i',
+            sim3dTransformTitle: 'Bi\u1ebfn \u0111\u1ed5i \u0111\u1ed1i t\u01b0\u1ee3ng 3D & Gizmo',
+            sim3dTwoLights: '2 \u0111\u00e8n (tr\u00ean / d\u01b0\u1edbi)',
+            sim3dUpdateLabels: 'C\u1eadp nh\u1eadt nh\u00e3n \u0111o',
+            sim3dViewFront: 'Nh\u00ecn t\u1eeb tr\u01b0\u1edbc',
+            sim3dViewIso: 'G\u00f3c nghi\u00eang 3D',
+            sim3dViewSide: 'Nh\u00ecn t\u1eeb b\u00ean',
+            sim3dViewTop: 'Nh\u00ecn t\u1eeb tr\u00ean',
+            sim3dWavelength: 'B\u01b0\u1edbc s\u00f3ng & m\u00e0u',
+            sim3dWdDesc: 'T\u1eeb m\u1eb7t \u1ed1ng k\u00ednh t\u1edbi ph\u00f4i',
+            sim3dWdInput: 'B \u2013 Kho\u1ea3ng c\u00e1ch l\u00e0m vi\u1ec7c (WD - mm)',
+            sim3dWdLbl: 'B \u2013 Kho\u1ea3ng c\u00e1ch l\u00e0m vi\u1ec7c (WD):',
+            sim3dWorkpiece: 'Ph\u00f4i s\u1ea3n ph\u1ea9m',
+            sim3dWpBottle: 'Chai / l\u1ecd',
+            sim3dWpCnc: 'Kh\u1ed1i kim lo\u1ea1i CNC',
+            sim3dWpGrid: 'B\u1ea3ng hi\u1ec7u chu\u1ea9n',
+            sim3dWpPcb: 'Bo m\u1ea1ch PCB',
+            spectrumVisible: '\u00e1nh s\u00e1ng kh\u1ea3 ki\u1ebfn',
+            statCameras: 'Camera',
+            statLenses: 'Lens',
+            statusActive: 'Ho\u1ea1t \u0111\u1ed9ng',
+            statusLocked: 'B\u1ecb kh\u00f3a',
+            tagPending: 'Ch\u1edd duy\u1ec7t',
+            teleCalcBtn: 'T\u00ednh to\u00e1n',
+            teleCalcMode: 'Ch\u1ebf \u0111\u1ed9 t\u00ednh',
+            teleCameraType: 'Lo\u1ea1i camera',
+            teleFormula: 'FOV = K\u00edch th\u01b0\u1edbc c\u1ea3m bi\u1ebfn / \u0110\u1ed9 ph\u00f3ng \u0111\u1ea1i',
+            teleLensParams: 'Th\u00f4ng s\u1ed1 \u1ed1ng k\u00ednh Telecentric',
+            teleLensType: 'Lo\u1ea1i \u1ed1ng k\u00ednh',
+            teleLensesTab: '\u1ed0ng k\u00ednh Telecentric',
+            teleMagnification: '\u0110\u1ed9 ph\u00f3ng \u0111\u1ea1i (\u03b2)',
+            teleRecFindBtn: 'T\u00ecm 2 c\u1ea5u h\u00ecnh Telecentric',
+            teleRecPrompt: 'Nh\u1eadp FOV v\u00e0 \u0111\u1ed9 ch\u00ednh x\u00e1c \u0111\u1ec3 xem g\u1ee3i \u00fd Telecentric',
+            teleRecTitle: 'G\u1ee3i \u00fd c\u1ea5u h\u00ecnh Telecentric',
+            teleSensorSize: 'K\u00edch th\u01b0\u1edbc c\u1ea3m bi\u1ebfn (W\u00d7H)',
+            teleWorkingDistance: 'Kho\u1ea3ng c\u00e1ch l\u00e0m vi\u1ec7c',
+            themeDark: 'T\u1ed1i \u00b7 Dark',
+            themeLight: 'S\u00e1ng \u00b7 Light',
+            themeMidnight: 'T\u1ed1i s\u00e2u \u00b7 Midnight',
+            themeMode: 'Giao Di\u1ec7n',
+            themeOcean: 'Xanh k\u1ef9 thu\u1eadt \u00b7 Ocean',
+            themeSystem: 'Theo m\u00e1y \u00b7 System',
+            themeWarm: 'D\u1ecbu m\u1eaft \u00b7 Warm',
+            toastNoSensorDimsFmt: 'Camera {0} ch\u01b0a c\u00f3 k\u00edch th\u01b0\u1edbc c\u1ea3m bi\u1ebfn W \u00d7 H. H\u00e3y b\u1ed5 sung trong m\u1ee5c S\u1eeda camera.',
+            toastNoSensorFovFmt: 'Camera {0} ch\u01b0a c\u00f3 k\u00edch th\u01b0\u1edbc c\u1ea3m bi\u1ebfn \u2014 kh\u00f4ng t\u00ednh \u0111\u01b0\u1ee3c FOV.',
+            toastSpectrumBlockFmt: 'Kh\u00f4ng gh\u00e9p \u0111\u01b0\u1ee3c: \u1ed1ng k\u00ednh {0} d\u00f9ng cho {1}, c\u00f2n camera {2} l\u00e0 {3}.',
+            toastSpectrumDropFmt: '{0} l\u00e0 \u1ed1ng k\u00ednh {1}, kh\u00f4ng d\u00f9ng \u0111\u01b0\u1ee3c v\u1edbi camera {2} \u2014 \u0111\u00e3 b\u1ecf ch\u1ecdn.',
+            toastStorageFull: 'Kh\u00f4ng l\u01b0u \u0111\u01b0\u1ee3c: b\u1ed9 nh\u1edb tr\u00ecnh duy\u1ec7t \u0111\u00e3 \u0111\u1ea7y. H\u00e3y x\u00f3a b\u1edbt \u1ea3nh \u0111\u00e3 t\u1ea3i l\u00ean.',
+            toastTelePairFmt: '\u1ed0ng k\u00ednh {0} ({1}) kh\u00f4ng gh\u00e9p \u0111\u01b0\u1ee3c v\u1edbi camera {2} ({3}).',
+            ttAccuracyRule: 'Quy \u01b0\u1edbc c\u1ee7a app: \u0111\u1ed9 ch\u00ednh x\u00e1c \u0111o \u0111\u01b0\u1ee3c = 3 \u00d7 k\u00edch th\u01b0\u1edbc 1 pixel (c\u1ea7n t\u1ed1i thi\u1ec3u 3 px \u0111\u1ec3 ph\u00e1t hi\u1ec7n \u1ed5n \u0111\u1ecbnh m\u1ed9t c\u1ea1nh/\u0111\u1eb7c tr\u01b0ng).',
+            ttClearLog: 'X\u00f3a to\u00e0n b\u1ed9 l\u1ecbch s\u1eed',
+            ttDeleteUser: 'X\u00f3a t\u00e0i kho\u1ea3n',
+            ttEditUser: 'S\u1eeda t\u00ean / Email / M\u1eadt kh\u1ea9u',
+            ttExportLogCsv: 'Xu\u1ea5t l\u1ecbch s\u1eed ra CSV',
+            ttGizmoRotate: 'Xoay (Rotate)',
+            ttGizmoScale: 'T\u1ec9 l\u1ec7 / K\u00edch th\u01b0\u1edbc (Scale)',
+            ttGizmoToggle: 'B\u1eadt/t\u1eaft gizmo \u0111i\u1ec1u h\u01b0\u1edbng RGB',
+            ttGizmoTranslate: 'Di chuy\u1ec3n (Translate)',
+            ttLightBacklight: '\u0110\u00e8n n\u1ec1n \u2014 \u0111o k\u00edch th\u01b0\u1edbc, soi l\u1ed7, bi\u00ean d\u1ea1ng ngo\u00e0i',
+            ttLightBar1: 'M\u1ed9t thanh LED chi\u1ebfu xi\u00ean t\u1eeb m\u1ed9t ph\u00eda \u2014 b\u00f3ng \u0111\u1ed5 m\u1ea1nh, n\u1ed5i v\u00e2n v\u00e0 chi\u1ec1u cao',
+            ttLightBar2: 'Hai thanh LED \u0111\u1ed1i x\u1ee9ng hai b\u00ean \u2014 v\u1eabn xi\u00ean nh\u01b0ng h\u1ebft v\u00f9ng t\u1ed1i m\u1ed9t ph\u00eda',
+            ttLightBarSquare: 'B\u1ed1n thanh LED gh\u00e9p vu\u00f4ng quanh v\u1eadt \u2014 chi\u1ebfu xi\u00ean \u0111\u1ec1u t\u1eeb b\u1ed1n ph\u00eda',
+            ttLightCoaxial: '\u0110\u00e8n \u0111\u1ed3ng tr\u1ee5c qua k\u00ednh b\u00e1n m\u1ea1 \u2014 b\u1ec1 m\u1eb7t g\u01b0\u01a1ng, kh\u1eafc laser, m\u00e3 v\u1ea1ch b\u00f3ng',
+            ttLightDome: '\u0110\u00e8n v\u00f2m khu\u1ebfch t\u00e1n \u2014 b\u1ec1 m\u1eb7t cong, b\u00f3ng, ph\u1ea3n x\u1ea1 m\u1ea1nh',
+            ttLightNone: '\u00c1nh s\u00e1ng ph\u00f2ng th\u00f4ng th\u01b0\u1eddng \u2014 ch\u1ec9 d\u00f9ng l\u00e0m m\u1ed1c so s\u00e1nh',
+            ttLightRing45: 'V\u00f2ng LED nghi\u00eang 45\u00b0 \u2014 v\u1eeba s\u00e1ng \u0111\u1ec1u v\u1eeba l\u00e0m n\u1ed5i bi\u00ean d\u1ea1ng',
+            ttLightRingFlat: 'V\u00f2ng LED chi\u1ebfu th\u1eb3ng xu\u1ed1ng (0\u00b0 so v\u1edbi tr\u1ee5c quang) \u2014 ki\u1ec3m tra t\u1ed5ng qu\u00e1t',
+            ttLightRingLow: 'V\u00f2ng LED g\u00f3c th\u1ea5p 90\u00b0 (chi\u1ebfu s\u01b0\u1ee3t m\u1eb7t v\u1eadt) \u2014 v\u1ebft x\u01b0\u1edbc, g\u1edd n\u1ed5i, ch\u1eef d\u1eadp',
+            ttNeedsApproval: 'T\u00ednh n\u0103ng c\u1ea7n Admin ph\u00ea duy\u1ec7t',
+            ttQuickSearch: 'T\u00ecm ki\u1ebfm nhanh (Ctrl+K)',
+            ttResetCamView: '\u0110\u1eb7t l\u1ea1i g\u00f3c nh\u00ecn camera',
+            ttSampleGlossy: 'Linh ki\u1ec7n nh\u1ef1a b\u00f3ng, b\u1ec1 m\u1eb7t cong d\u1ec5 ch\u00f3i',
+            ttSampleMech: 'Linh ki\u1ec7n c\u01a1 kh\u00ed \u0111\u1ee5c l\u1ed7, bi\u00ean d\u1ea1ng r\u0103ng c\u01b0a',
+            ttSampleMetal: 'T\u1ea5m kim lo\u1ea1i b\u00f3ng, c\u00f3 v\u1ebft x\u01b0\u1edbc v\u00e0 m\u00e3 kh\u1eafc laser',
+            ttSamplePcb: 'Bo m\u1ea1ch: n\u1ec1n xanh nh\u00e1m, chip IC, m\u1ed1i h\u00e0n thi\u1ebfc b\u00f3ng',
+            ttSettings: 'C\u00e0i \u0111\u1eb7t (Admin)',
+            ttTheme: 'Giao di\u1ec7n / Theme',
+            ttToggleSidebar: 'Thu g\u1ecdn / M\u1edf r\u1ed9ng menu b\u00ean tr\u00e1i',
+            ttWlBlue: 'LED lam 470 nm',
+            ttWlGreen: 'LED l\u1ee5c 525 nm',
+            ttWlRed: 'LED \u0111\u1ecf 630 nm',
+            ttWlWhite: 'LED tr\u1eafng 6500K',
+            userEditEmail: 'Email',
+            userEditResetHint: '(\u0111\u1ec3 tr\u1ed1ng n\u1ebfu gi\u1eef nguy\u00ean)',
+            userEditResetPwd: '\u0110\u1eb7t l\u1ea1i m\u1eadt kh\u1ea9u m\u1edbi',
+            userEditSave: 'L\u01b0u thay \u0111\u1ed5i',
+            userEditSubtitle: 'C\u1eadp nh\u1eadt t\u00ean hi\u1ec3n th\u1ecb, t\u00ean \u0111\u0103ng nh\u1eadp ho\u1eb7c email',
+            userEditTitle: 'Ch\u1ec9nh s\u1eeda t\u00e0i kho\u1ea3n',
+            userEditUsername: 'T\u00ean \u0111\u0103ng nh\u1eadp',
+            usersColAccount: 'T\u00e0i kho\u1ea3n / Email',
+            usersColCalc: 'T\u00ednh To\u00e1n',
+            usersColCrud: 'Th\u00eam/S\u1eeda/X\u00f3a',
+            usersColExt: 'V\u00f2ng N\u1ed1i (EXT)',
+            usersColLab: 'Ph\u00f2ng Th\u1eed',
+            usersColRole: 'Vai tr\u00f2',
+            usersColStatus: 'Tr\u1ea1ng th\u00e1i',
+            usersEmpty: 'Kh\u00f4ng c\u00f3 t\u00e0i kho\u1ea3n n\u00e0o',
+            usersEmptyFiltered: 'Kh\u00f4ng c\u00f3 t\u00e0i kho\u1ea3n n\u00e0o trong b\u1ed9 l\u1ecdc n\u00e0y.',
+            usersFilterAll: 'T\u1ea5t c\u1ea3',
+            usersFilterLocked: 'B\u1ecb kh\u00f3a',
+            usersFilterPending: 'Ch\u1edd duy\u1ec7t',
+            usersFilterUnlocked: '\u0110\u00e3 m\u1edf kh\u00f3a',
+            usersPageSubtitle: 'Ph\u00ea duy\u1ec7t y\u00eau c\u1ea7u m\u1edf quy\u1ec1n, b\u1eadt/t\u1eaft quy\u1ec1n theo ph\u00e2n h\u1ec7 v\u00e0 theo d\u00f5i l\u1ecbch s\u1eed truy c\u1eadp',
+            usersPageTitle: 'Qu\u1ea3n L\u00fd T\u00e0i Kho\u1ea3n & Ph\u00e2n Quy\u1ec1n',
+            usersTabList: 'Danh s\u00e1ch t\u00e0i kho\u1ea3n',
+            usersTabLog: 'L\u1ecbch s\u1eed truy c\u1eadp'
+        }
+    };
     const selectedCameraModels = new Set();
 
     function getCameraDimensions(cam) {
-        return cam.dimensions || sensorDimensionsMap[cam.sensorSize] || 'N/A';
+        if (cam.dimensions) return cam.dimensions;
+        // 51 of the 398 catalogue rows carry no `dimensions` - mostly the 'V4'/'V5'
+        // reruns of a camera whose fully specified sibling sits a line or two away.
+        // The nominal-format map is a last resort only: for the MV-CS200 (5472 px of
+        // 2.4 um = 13.13 mm) it answers 12.80 mm, and that 2.5% error was enough to
+        // hand the stub row a better match score than the real camera. Inherit from a
+        // sibling with the same pixel grid and the same sensor format first.
+        const twin = cameraData.find(c => c !== cam && c.dimensions
+            && c.resolution === cam.resolution && c.sensorSize === cam.sensorSize);
+        if (twin) return twin.dimensions;
+        return sensorDimensionsMap[cam.sensorSize] || 'N/A';
     }
 
     function getCameraPixelSizeNumber(cam) {
@@ -758,8 +2510,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 const model = cb.dataset.model;
                 if (checked) selectedCameraModels.add(model);
                 else selectedCameraModels.delete(model);
-                const tr = cb.closest('tr');
-                if (tr) tr.classList.toggle('selected-row', checked);
+                const rowEl = cb.closest('tr');
+                if (rowEl) rowEl.classList.toggle('selected-row', checked);
             });
             updateBulkCameraActions();
         });
@@ -777,7 +2529,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         switchTab('analytics');
         if (currentUser) {
-            logUserActivity('calc', 'Tính Toán Vision', `Chọn camera ${cam.model} từ danh mục để tính toán`);
+            logUserActivity('calc', 'analytics', trf('logPickCameraFmt', cam.model));
         }
 
         const faCamInput = document.getElementById('calc-camera-type');
@@ -860,7 +2612,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!sel) return;
         const prev = sel.value || 'all';
         const uniqueSensors = Array.from(new Set(cameraData.map(c => c.sensorSize).filter(Boolean)));
-        sel.innerHTML = `<option value="all">Tất cả cảm biến (${cameraData.length})</option>` +
+        sel.innerHTML = `<option value="all">${tr('filterAllSensors')} (${cameraData.length})</option>` +
             uniqueSensors.map(s => `<option value="${s.replace(/"/g, '&quot;')}">${s}</option>`).join('');
         sel.value = uniqueSensors.includes(prev) ? prev : 'all';
         cameraSensorFilterVal = sel.value;
@@ -912,6 +2664,19 @@ document.addEventListener('DOMContentLoaded', () => {
         return (p[0] > 0 && p[1] > 0) ? Math.sqrt(p[0] * p[0] + p[1] * p[1]) : 0;
     }
 
+    // Cameras outside the visible band need matching optics: a normal lens blocks UV
+    // and a visible-light lens is not corrected for SWIR, so the band is flagged in the table.
+    function cameraSpectrumBadge(cam) {
+        const sp = (cam && cam.spectrum) ? String(cam.spectrum) : '';
+        if (!sp || /^visible$/i.test(sp)) return '';
+        const isUV = /UV/i.test(sp);
+        const label = isUV ? 'UV' : 'SWIR';
+        const title = isUV
+            ? 'C\u1ea3m bi\u1ebfn UV (~200-400nm) \u2014 c\u1ea7n \u1ed1ng k\u00ednh th\u1ea1ch anh truy\u1ec1n UV v\u00e0 ngu\u1ed3n s\u00e1ng UV; k\u00ednh th\u01b0\u1eddng ch\u1eb7n h\u1ebft tia UV.'
+            : 'C\u1ea3m bi\u1ebfn nh\u1ea1y SWIR (~900-1700nm) \u2014 c\u1ea7n \u1ed1ng k\u00ednh hi\u1ec7u ch\u1ec9nh SWIR; \u1ed1ng k\u00ednh \u00e1nh s\u00e1ng kh\u1ea3 ki\u1ebfn s\u1ebd b\u1ecb l\u1ec7ch ti\u00eau.';
+        return `<span class="spectrum-badge" title="${title}">${label}</span>`;
+    }
+
     function renderTable(data) {
         tbody.innerHTML = '';
 
@@ -927,6 +2692,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (cameraSortKey === 'resolution') return (getCameraResolutionPixels(a) - getCameraResolutionPixels(b)) * mult;
                 if (cameraSortKey === 'sensorSize') return (getCameraSensorDiagForSort(a) - getCameraSensorDiagForSort(b)) * mult;
                 if (cameraSortKey === 'pixelSize') return ((getCameraPixelSizeNumber(a) || 0) - (getCameraPixelSizeNumber(b) || 0)) * mult;
+                if (cameraSortKey === 'shutter') return (a.shutter || '\uffff').localeCompare(b.shutter || '\uffff') * mult;
                 return 0;
             });
         }
@@ -956,11 +2722,24 @@ document.addEventListener('DOMContentLoaded', () => {
                     <input type="checkbox" class="row-checkbox camera-row-cb" data-model="${cam.model.replace(/"/g, '&quot;')}" ${isChecked ? 'checked' : ''} aria-label="Chọn ${cam.model}">
                 </td>
                 <td class="numeric"><span class="num-cell">${start + index + 1}</span></td>
-                <td><span class="model-name font-mono">${cam.model}</span></td>
+                <td>
+                    <span class="lens-thumb lens-thumb--sm${cam.image ? '' : ' is--empty'}" title="${cam.model}">
+                        ${cam.image
+                            ? `<img class="lens-thumb-img" src="${cam.image}" alt="${cam.model}" loading="lazy"
+                                    onerror="this.closest('.lens-thumb').classList.add('is--empty'); this.remove();">`
+                            : ''}<i data-lucide="camera" class="lens-thumb-fallback"></i>
+                    </span>
+                </td>
+                <td><span class="model-name font-mono">${cam.model}</span>${cam.colorMode
+                    ? `<span class="color-badge color-badge--${cam.colorMode.toLowerCase()}">${cam.colorMode}</span>`
+                    : ''}${cameraSpectrumBadge(cam)}</td>
                 <td class="numeric"><span class="num-cell">${cam.resolution || '—'}</span></td>
                 <td><span class="sensor-badge font-mono">${cam.sensorSize || '—'}</span></td>
                 <td class="numeric"><span class="num-cell">${dimensions}</span></td>
                 <td class="numeric"><span class="num-cell">${pixelLabel}</span></td>
+                <td>${cam.shutter
+                    ? `<span class="shutter-badge shutter-badge--${cam.shutter.toLowerCase()}">${cam.shutter}</span>`
+                    : '<span class="spec-muted">—</span>'}</td>
                 <td style="text-align: center;">
                     <div class="row-action-btns">
                         <button type="button" class="row-action-btn row-btn-calc" title="${calcTooltip}" aria-label="${calcTooltip}"><i data-lucide="calculator"></i></button>
@@ -991,13 +2770,24 @@ document.addEventListener('DOMContentLoaded', () => {
             const editBtn = row.querySelector('.row-btn-edit');
             const delBtn = row.querySelector('.row-btn-delete');
             if (calcBtn) calcBtn.addEventListener('click', (e) => { e.stopPropagation(); useCameraInCalculator(cam); });
+            if (cam.image) {
+                const thumbEl = row.querySelector('.lens-thumb');
+                if (thumbEl) thumbEl.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (!thumbEl.classList.contains('is--empty')) openLensImagePreview(cam);
+                });
+            }
             if (editBtn) editBtn.addEventListener('click', (e) => { e.stopPropagation(); openProductCrudModal('camera', 'edit', cam.model); });
             if (delBtn) delBtn.addEventListener('click', (e) => { e.stopPropagation(); deleteProductByModel('camera', cam.model); });
             tbody.appendChild(row);
         });
 
-        showingCount.textContent = viewData.length;
-        totalCount.textContent = cameraData.length;
+        // Mirror the lens catalogs: show the visible range once the list is paged,
+        // against the number of rows the current brand tab / filter actually matches.
+        showingCount.textContent = viewData.length > itemsPerPage
+            ? `${(currentPage - 1) * itemsPerPage + 1}-${Math.min(currentPage * itemsPerPage, viewData.length)}`
+            : String(viewData.length);
+        totalCount.textContent = viewData.length;
         updateSidebarDataCounts();
         updateBulkCameraActions();
         renderPagination(viewData.length);
@@ -1068,14 +2858,26 @@ document.addEventListener('DOMContentLoaded', () => {
         currentFilteredData = cameraData.filter(cam =>
             cam.model.toLowerCase().includes(query) ||
             (cam.sensorSize && cam.sensorSize.toLowerCase().includes(query)) ||
-            (cam.resolution && cam.resolution.toLowerCase().includes(query))
+            (cam.resolution && cam.resolution.toLowerCase().includes(query)) ||
+            (cam.colorMode && cam.colorMode.toLowerCase().includes(query)) ||
+            (cam.interface && cam.interface.toLowerCase().includes(query)) ||
+            (cam.shutter && cam.shutter.toLowerCase().includes(query)) ||
+            (cam.sensor && cam.sensor.toLowerCase().includes(query)) ||
+            (cam.series && cam.series.toLowerCase().includes(query)) ||
+            (cam.spectrum && cam.spectrum.toLowerCase().includes(query))
         );
         currentPage = 1;
         renderTable(currentFilteredData);
 
+        // A new query restarts both lens catalogs at page 1
+        resetLensPage('fa');
+        resetLensPage('tele');
+
         // Filter FA Lenses
         const filteredFALenses = lensData.filter(lens =>
             lens.model.toLowerCase().includes(query) ||
+            (lens.brand || '').toLowerCase().includes(query) ||
+            (lens.resolution || '').toLowerCase().includes(query) ||
             lens.focalLength.toLowerCase().includes(query) ||
             lens.imageSize.toLowerCase().includes(query)
         );
@@ -1084,7 +2886,11 @@ document.addEventListener('DOMContentLoaded', () => {
         // Filter Tele Lenses
         const filteredTeleLenses = teleLensData.filter(lens =>
             lens.model.toLowerCase().includes(query) ||
+            (lens.brand || '').toLowerCase().includes(query) ||
             lens.sensorSize.toLowerCase().includes(query) ||
+            String(getTeleLensMag(lens)).toLowerCase().includes(query) ||
+            (lens.spectrum || '').toLowerCase().includes(query) ||
+            (lens.resolution || '').toLowerCase().includes(query) ||
             lens.workingDistance.toLowerCase().includes(query)
         );
         renderTeleTable(filteredTeleLenses);
@@ -1135,12 +2941,12 @@ document.addEventListener('DOMContentLoaded', () => {
         if (el) el.textContent = accessLogs.length;
     }
 
-    function logUserActivity(type, moduleName, detail, overrideUser = null) {
+    function logUserActivity(type, moduleId, detail, overrideUser = null) {
         const u = overrideUser || currentUser;
         // Deduplicate rapid repeated view logs for the exact same module within 3s
         if (type === 'view') {
             const now = Date.now();
-            const key = `${u ? u.id : 'guest'}::${moduleName}`;
+            const key = `${u ? u.id : 'guest'}::${moduleId}`;
             if (key === lastLoggedViewKey && now - lastLoggedViewTs < 3000) return;
             lastLoggedViewKey = key;
             lastLoggedViewTs = now;
@@ -1150,7 +2956,7 @@ document.addEventListener('DOMContentLoaded', () => {
             id: 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
             timestamp: new Date().toISOString(),
             userId: u ? u.id : 'guest',
-            userName: u ? (u.name || u.username) : 'Khách (Chưa đăng nhập)',
+            userName: u ? (u.name || u.username) : '',
             userEmail: u ? (u.email || u.username) : '—',
             userRole: u ? u.role : 'guest',
             type,
@@ -1257,7 +3063,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 id: 'usr_free_demo',
                 username: 'demo',
                 email: 'demo@vision.local',
-                name: 'Kỹ sư Demo',
+                // Only used the first time the app seeds its accounts.
+                name: tr('demoUserName'),
                 role: 'free',
                 status: 'active',
                 passwordHash: hashPassword('123456'),
@@ -1371,24 +3178,22 @@ document.addEventListener('DOMContentLoaded', () => {
     const userAvatarTrigger = document.getElementById('user-avatar-trigger');
     const mobileLoginBtn = document.getElementById('mobile-login-btn');
 
-    const MODULE_DISPLAY_NAMES = {
-        cameras: 'Camera',
-        lenses: 'Lens',
-        analytics: 'Tính Toán Vision',
-        'ext-calc': 'Vòng Nối (EXT)',
-        'vision-lab': 'Phòng Thử (Vision Lab)',
-        users: 'Quản lý tài khoản'
+    // Module ids map to dictionary keys, so the name follows the language switch.
+    const MODULE_NAME_KEYS = {
+        cameras: 'modCameras', lenses: 'modLenses', analytics: 'modAnalytics',
+        'ext-calc': 'modExtCalc', 'vision-lab': 'modVisionLab', users: 'modUsers'
     };
+    const moduleName = (id) => MODULE_NAME_KEYS[id] ? tr(MODULE_NAME_KEYS[id]) : id;
 
     function showLockedModuleModal(moduleId) {
         lastLockedModuleId = moduleId || 'analytics';
         if (!lockedModal) return;
         const titleEl = document.getElementById('locked-modal-title');
         const descEl = document.getElementById('locked-modal-desc');
-        const modName = MODULE_DISPLAY_NAMES[moduleId] || moduleId;
-        if (titleEl) titleEl.textContent = `Mục "${modName}" đang bị khóa`;
+        const modName = moduleName(moduleId);
+        if (titleEl) titleEl.textContent = trf('lockedTitleFmt', modName);
         if (descEl) {
-            descEl.textContent = 'Tính năng này cần được Admin phê duyệt. Vui lòng liên hệ Admin để mở quyền truy cập.';
+            descEl.textContent = tr('lockedDesc');
         }
         if (lockedRequestStatus) {
             lockedRequestStatus.style.display = 'none';
@@ -1403,7 +3208,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     lockedRequestBtn.disabled = true;
                     lockedRequestBtn.style.opacity = '0.65';
                     if (lockedRequestStatus) {
-                        lockedRequestStatus.textContent = 'Bạn đã gửi yêu cầu mở quyền. Đang chờ Admin phê duyệt.';
+                        lockedRequestStatus.textContent = tr('lockedPending');
                         lockedRequestStatus.style.display = 'block';
                     }
                 } else {
@@ -1456,12 +3261,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 saveUsers();
                 currentUser = userRef;
                 if (lockedRequestStatus) {
-                    lockedRequestStatus.textContent = 'Đã gửi yêu cầu mở quyền thành công! Admin sẽ thấy yêu cầu của bạn trong trang Quản lý tài khoản.';
+                    lockedRequestStatus.textContent = tr('lockedRequestSent');
                     lockedRequestStatus.style.display = 'block';
                 }
                 lockedRequestBtn.disabled = true;
                 lockedRequestBtn.style.opacity = '0.65';
-                logUserActivity('denied', MODULE_DISPLAY_NAMES[lastLockedModuleId] || lastLockedModuleId, 'Gửi yêu cầu mở quyền truy cập');
+                logUserActivity('denied', lastLockedModuleId, tr('logRequestAccess'));
                 updateProtectedTabsUI();
             }
         });
@@ -1471,7 +3276,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function switchTab(targetTabId) {
         if (!canAccessModule(currentUser, targetTabId)) {
             if (currentUser) {
-                logUserActivity('denied', MODULE_DISPLAY_NAMES[targetTabId] || targetTabId, 'Thử truy cập phân hệ chưa được cấp quyền');
+                logUserActivity('denied', targetTabId, tr('logDeniedAccess'));
             }
             showLockedModuleModal(targetTabId);
             return false;
@@ -1488,11 +3293,17 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
 
+        // A hidden panel measures zero, so the catalog offsets can only be taken
+        // once its panel is the one on screen.
+        if (targetTabId === 'cameras' || targetTabId === 'lenses') {
+            requestAnimationFrame(updateStickyTabsTop);
+        }
+
         if (targetTabId === 'users') {
             renderUsersTable();
             renderAccessLogsTable();
         } else if (currentUser) {
-            logUserActivity('view', MODULE_DISPLAY_NAMES[targetTabId] || targetTabId, `Mở xem phân hệ ${MODULE_DISPLAY_NAMES[targetTabId] || targetTabId}`);
+            logUserActivity('view', targetTabId, trf('logOpenedFmt', moduleName(targetTabId)));
         }
 
         const searchInput = document.getElementById('search-input');
@@ -1533,102 +3344,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
     // ===== LANGUAGE / I18N SYSTEM =====
-    const translations = {
-        en: {
-            navCameras: "Cameras",
-            navLenses: "Lenses",
-            navCalc: "Vision Calc",
-            navExtCalc: "EXT Rings",
-            navVisionLab: "Vision Lab",
-            themeMode: "Theme Mode",
-            dataManagement: "Data Management",
-            exportData: "Export Data",
-            importData: "Import Data",
-            searchPlaceholder: "Search cameras...",
-            searchLenses: "Search lenses...",
-            searchTools: "Search tools...",
-            searchGeneric: "Search...",
-            loginRequired: "Login required to enable this section",
-            notLoggedIn: "Not Logged In - Click to Log In",
-            loggedInAdmin: "Logged In (Admin) - Click to Log Out",
-            logoutConfirm: "Are you sure you want to log out?",
-            camCatalogTitle: "Camera Catalog",
-            camCatalogSubtitle: "Comprehensive catalog of industrial vision cameras",
-            lensCatalogTitle: "Lens Catalog",
-            lensCatalogSubtitle: "Fixed Aperture (FA) and Telecentric Industrial Lens catalog",
-            calcTitle: "Vision Calculator",
-            calcSubtitle: "Calculate Field of View (FOV) and accuracy based on lens and camera specifications",
-            addCameraBtn: "Add Camera",
-            addLensBtn: "Add Lens",
-            editSelectedBtn: "Edit",
-            deleteSelectedBtn: "Delete selected",
-            faLensesTab: "FA Lenses",
-            teleLensesTab: "Telecentric Lenses",
-            colCamModel: "Camera Model",
-            colProductModel: "Lens Model",
-            colResolution: "Resolution",
-            colSensorSize: "Sensor Size",
-            colDimensions: "W × H (mm)",
-            colPixelSize: "Pixel (µm)",
-            colFpsShutter: "FPS / Shutter",
-            colInterface: "Interface",
-            colMount: "Mount",
-            colFocalLength: "Focal Length",
-            colMaxSensor: "Max Sensor Format",
-            colWorkingDistance: "Working Distance (WD)",
-            colActions: "Actions",
-            showingLabel: "Showing",
-            camerasUnit: "cameras",
-            lensesUnit: "lenses"
-        },
-        vi: {
-            navCameras: "Camera",
-            navLenses: "Lens",
-            navCalc: "Tính Toán Vision",
-            navExtCalc: "Vòng Nối (EXT)",
-            navVisionLab: "Phòng Thử",
-            themeMode: "Giao Diện",
-            dataManagement: "Quản Lý Dữ Liệu",
-            exportData: "Xuất Dữ Liệu",
-            importData: "Nhập Dữ Liệu",
-            searchPlaceholder: "Tìm kiếm camera...",
-            searchLenses: "Tìm kiếm ống kính...",
-            searchTools: "Tìm kiếm công cụ...",
-            searchGeneric: "Tìm kiếm...",
-            loginRequired: "Cần đăng nhập để sử dụng mục này",
-            notLoggedIn: "Chưa đăng nhập - Bấm để đăng nhập",
-            loggedInAdmin: "Đã đăng nhập (Admin) - Bấm để đăng xuất",
-            logoutConfirm: "Bạn có chắc chắn muốn đăng xuất không?",
-            camCatalogTitle: "Danh Mục Camera",
-            camCatalogSubtitle: "Danh mục camera công nghiệp Machine Vision",
-            lensCatalogTitle: "Danh Mục Lens",
-            lensCatalogSubtitle: "Danh mục ống kính công nghiệp FA và Telecentric",
-            calcTitle: "Tính Toán Quang Học",
-            calcSubtitle: "Tính toán trường nhìn (FOV), khoảng cách làm việc (WD) và độ chính xác theo thông số Camera & Lens",
-            addCameraBtn: "Thêm Camera",
-            addLensBtn: "Thêm Lens",
-            editSelectedBtn: "Sửa",
-            deleteSelectedBtn: "Xóa đã chọn",
-            faLensesTab: "Ống kính FA",
-            teleLensesTab: "Ống kính Telecentric",
-            colCamModel: "Model Camera",
-            colProductModel: "Model Ống Kính",
-            colResolution: "Độ phân giải",
-            colSensorSize: "Cảm biến",
-            colDimensions: "W × H (mm)",
-            colPixelSize: "Pixel (µm)",
-            colFpsShutter: "FPS / Shutter",
-            colInterface: "Giao tiếp",
-            colMount: "Ngàm",
-            colFocalLength: "Tiêu cự",
-            colMaxSensor: "Cảm biến tối đa",
-            colWorkingDistance: "Khoảng cách làm việc (WD)",
-            colActions: "Thao tác",
-            showingLabel: "Hiển thị",
-            camerasUnit: "camera",
-            lensesUnit: "ống kính"
-        }
-    };
 
     const LANG_FLAGS_SVG = {
         vi: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 20" width="22" height="15" style="border-radius: 2px; box-shadow: 0 0 0 1px rgba(255,255,255,0.2);">
@@ -1646,6 +3361,42 @@ document.addEventListener('DOMContentLoaded', () => {
                 </g>
              </svg>`
     };
+
+    // One place to ask for a translated string from code that builds UI at
+    // runtime. Falls back to the key so a missing entry is visible, not silent.
+    function tr(key, fallback) {
+        const dict = translations[currentLang] || translations.vi;
+        if (dict && dict[key]) return dict[key];
+        if (fallback !== undefined) return fallback;
+        const vi = translations.vi;
+        return (vi && vi[key]) ? vi[key] : key;
+    }
+    const isEN = () => currentLang === 'en';
+    // tr() with {0}, {1}... placeholders filled in order.
+    function trf(key) {
+        const args = Array.prototype.slice.call(arguments, 1);
+        return String(tr(key)).replace(/\{(\d+)\}/g, (m, i) => (args[i] !== undefined ? args[i] : m));
+    }
+
+    function setI18nText(el, val) {
+        const textNodes = [];
+        el.childNodes.forEach(n => { if (n.nodeType === 3 && n.textContent.trim()) textNodes.push(n); });
+        if (textNodes.length === 0) {
+            if (el.children.length === 0) el.textContent = val;
+            else el.appendChild(document.createTextNode(val));
+            return;
+        }
+        const n = textNodes[0];
+        // Keep the whitespace that separated the text from a sibling icon.
+        const lead = (n.textContent.match(/^\s*/) || [''])[0];
+        const tail = (n.textContent.match(/\s*$/) || [''])[0];
+        n.textContent = lead + val + tail;
+        for (let i = 1; i < textNodes.length; i++) textNodes[i].textContent = '';
+    }
+
+    // Panels built by JS re-render themselves when the language changes.
+    const langListeners = [];
+    function onLanguageChange(fn) { langListeners.push(fn); }
 
     function updateLanguageUI() {
         const langFlagIcon = document.getElementById('lang-flag-icon');
@@ -1667,17 +3418,29 @@ document.addEventListener('DOMContentLoaded', () => {
         const navCalc = document.querySelector('.nav-item[data-tab="analytics"] span');
         const navExt = document.querySelector('.nav-item[data-tab="ext-calc"] span');
         const navLab = document.querySelector('.nav-item[data-tab="vision-lab"] span');
+        const navUsers = document.querySelector('.nav-item[data-tab="users"] span');
 
         if (navCam) navCam.textContent = t.navCameras;
         if (navLens) navLens.textContent = t.navLenses;
         if (navCalc) navCalc.textContent = t.navCalc;
         if (navExt) navExt.textContent = t.navExtCalc;
         if (navLab) navLab.textContent = t.navVisionLab;
+        if (navUsers) navUsers.textContent = t.navUsers;
 
-        // Declarative data-i18n elements
+        // Declarative elements. Only the element's own text nodes are rewritten,
+        // so an icon or a nested <b> inside a button survives the switch.
         document.querySelectorAll('[data-i18n]').forEach(el => {
             const key = el.getAttribute('data-i18n');
-            if (key && t[key]) el.textContent = t[key];
+            if (!key || !t[key]) return;
+            setI18nText(el, t[key]);
+        });
+        document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+            const key = el.getAttribute('data-i18n-placeholder');
+            if (key && t[key]) el.placeholder = t[key];
+        });
+        document.querySelectorAll('[data-i18n-title]').forEach(el => {
+            const key = el.getAttribute('data-i18n-title');
+            if (key && t[key]) el.title = t[key];
         });
 
         // Search input placeholder based on active tab
@@ -1706,6 +3469,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (currentFilteredData && currentFilteredData.length > 0) {
             renderTable(currentFilteredData);
         }
+        langListeners.forEach(fn => { try { fn(); } catch (e) { console.error(e); } });
     }
 
     function toggleLanguage() {
@@ -1722,12 +3486,12 @@ document.addEventListener('DOMContentLoaded', () => {
     updateLanguageUI();
 
     function getUserRoleBadgeInfo(user) {
-        if (!user) return { label: 'Khách', cls: 'role-free' };
-        if (user.status === 'locked') return { label: 'Bị khóa', cls: 'role-locked' };
+        if (!user) return { label: tr('roleGuest'), cls: 'role-free' };
+        if (user.status === 'locked') return { label: tr('roleLocked'), cls: 'role-locked' };
         if (user.role === 'admin') return { label: 'Admin', cls: 'role-admin' };
         const p = user.permissions || {};
         if (user.role === 'member' || p.analytics || p.extCalc || p.visionLab || p.dataCrud) {
-            return { label: 'Đã mở khóa', cls: 'role-member' };
+            return { label: tr('roleUnlocked'), cls: 'role-member' };
         }
         return { label: 'Free', cls: 'role-free' };
     }
@@ -1770,20 +3534,18 @@ document.addEventListener('DOMContentLoaded', () => {
             if (changePassTrigger) changePassTrigger.style.display = 'inline-flex';
             if (lockBtn) {
                 lockBtn.classList.remove('primary');
-                lockBtn.title = t.loggedInAdmin;
+                lockBtn.title = currentLang === 'vi' ? 'Đăng xuất' : 'Log Out';
             }
             if (lockIcon) lockIcon.setAttribute('data-lucide', 'log-out');
-            if (headerAuthLabel) headerAuthLabel.textContent = currentLang === 'vi' ? 'Đăng xuất' : 'Log Out';
             if (adminControls) adminControls.style.display = isAdmin ? 'flex' : 'none';
         } else {
             if (headerPill) headerPill.style.display = 'none';
             if (changePassTrigger) changePassTrigger.style.display = 'none';
             if (lockBtn) {
                 lockBtn.classList.add('primary');
-                lockBtn.title = t.notLoggedIn;
+                lockBtn.title = currentLang === 'vi' ? 'Đăng nhập / Đăng ký' : 'Log In / Register';
             }
             if (lockIcon) lockIcon.setAttribute('data-lucide', 'log-in');
-            if (headerAuthLabel) headerAuthLabel.textContent = currentLang === 'vi' ? 'Đăng nhập' : 'Log In';
             if (adminControls) adminControls.style.display = 'none';
         }
 
@@ -1800,7 +3562,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const lockBadge = item.querySelector('.nav-lock-badge');
             if (lockBadge) lockBadge.style.display = allowed ? 'none' : 'inline-flex';
             if (!allowed) {
-                item.title = 'Tính năng cần Admin phê duyệt';
+                item.title = tr('ttNeedsApproval');
             } else {
                 item.removeAttribute('title');
             }
@@ -1845,8 +3607,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (tabReg) tabReg.classList.toggle('active', isReg);
         if (nameGrp) nameGrp.style.display = isReg ? 'block' : 'none';
         if (confirmGrp) confirmGrp.style.display = isReg ? 'block' : 'none';
-        if (heading) heading.textContent = isReg ? 'Đăng ký tài khoản (Free)' : 'Đăng nhập hệ thống';
-        if (submitLabel) submitLabel.textContent = isReg ? 'Tạo tài khoản Free' : 'Đăng nhập';
+        if (heading) heading.textContent = isReg ? tr('authHeadingRegister') : tr('authTitle');
+        if (submitLabel) submitLabel.textContent = isReg ? tr('authSubmitRegister') : tr('authSubmit');
         if (hintBox) hintBox.style.display = isReg ? 'none' : 'block';
 
         if (loginError) { loginError.textContent = ''; loginError.style.display = 'none'; }
@@ -1864,7 +3626,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (isLoggedIn) {
             if (confirm(t.logoutConfirm)) {
                 const leavingUser = currentUser;
-                logUserActivity('logout', 'Hệ thống', 'Đăng xuất khỏi hệ thống', leavingUser);
+                logUserActivity('logout', 'system', tr('logSignedOut'), leavingUser);
                 currentUser = null;
                 isLoggedIn = false;
                 currentUserRole = '';
@@ -1904,7 +3666,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const passVal = (document.getElementById('login-pass')?.value || '').trim();
 
             if (!idVal || !passVal) {
-                showErr('Vui lòng nhập đầy đủ tài khoản và mật khẩu.');
+                showErr(tr('errFillUserPass'));
                 return;
             }
 
@@ -1912,17 +3674,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 const fullName = (document.getElementById('register-name')?.value || '').trim() || idVal;
                 const confirmVal = (document.getElementById('register-confirm-pass')?.value || '').trim();
                 if (passVal.length < 6) {
-                    showErr('Mật khẩu phải có tối thiểu 6 ký tự.');
+                    showErr(tr('errPassMin6'));
                     return;
                 }
                 if (passVal !== confirmVal) {
-                    showErr('Mật khẩu xác nhận không khớp.');
+                    showErr(tr('errPassMismatch'));
                     return;
                 }
                 const lowerId = idVal.toLowerCase();
                 const exists = usersList.some(u => u.username.toLowerCase() === lowerId || u.email.toLowerCase() === lowerId);
                 if (exists) {
-                    showErr('Email / Tên đăng nhập này đã tồn tại.');
+                    showErr(tr('errAccountExists'));
                     return;
                 }
                 const newUser = {
@@ -1948,7 +3710,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 saveUsers();
                 currentUser = newUser;
                 saveSession(newUser);
-                logUserActivity('register', 'Hệ thống', 'Đăng ký tài khoản mới (Free) & đăng nhập', newUser);
+                logUserActivity('register', 'system', tr('logRegistered'), newUser);
                 loginForm.reset();
                 if (loginModal) loginModal.style.display = 'none';
                 updateProtectedTabsUI();
@@ -1958,16 +3720,16 @@ document.addEventListener('DOMContentLoaded', () => {
                     u.username.toLowerCase() === lowerId || u.email.toLowerCase() === lowerId
                 );
                 if (!found || found.passwordHash !== hashPassword(passVal)) {
-                    showErr('Sai tài khoản hoặc mật khẩu.');
+                    showErr(tr('errWrongCredentials'));
                     return;
                 }
                 if (found.status === 'locked') {
-                    showErr('Tài khoản này đã bị Admin khóa. Vui lòng liên hệ quản trị viên.');
+                    showErr(tr('errAccountLocked'));
                     return;
                 }
                 currentUser = found;
                 saveSession(found);
-                logUserActivity('login', 'Hệ thống', 'Đăng nhập thành công', found);
+                logUserActivity('login', 'system', tr('logSignedIn'), found);
                 loginForm.reset();
                 if (loginModal) loginModal.style.display = 'none';
                 updateProtectedTabsUI();
@@ -1985,7 +3747,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const lbl = document.getElementById('change-pass-user-label');
             const err = document.getElementById('cp-error');
             const ok = document.getElementById('cp-success');
-            if (lbl) lbl.textContent = `Tài khoản: ${currentUser.name} (${currentUser.username})`;
+            if (lbl) lbl.textContent = trf('accountLabelFmt', currentUser.name, currentUser.username);
             if (err) { err.textContent = ''; err.style.display = 'none'; }
             if (ok) { ok.textContent = ''; ok.style.display = 'none'; }
             if (changePassForm) changePassForm.reset();
@@ -2013,15 +3775,15 @@ document.addEventListener('DOMContentLoaded', () => {
             if (ok) ok.style.display = 'none';
 
             if (currentUser.passwordHash !== hashPassword(cur)) {
-                if (err) { err.textContent = 'Mật khẩu hiện tại không đúng.'; err.style.display = 'block'; }
+                if (err) { err.textContent = tr('errCurrentPassWrong'); err.style.display = 'block'; }
                 return;
             }
             if (nw.length < 6) {
-                if (err) { err.textContent = 'Mật khẩu mới phải có tối thiểu 6 ký tự.'; err.style.display = 'block'; }
+                if (err) { err.textContent = tr('errNewPassMin6'); err.style.display = 'block'; }
                 return;
             }
             if (nw !== cf) {
-                if (err) { err.textContent = 'Xác nhận mật khẩu mới không khớp.'; err.style.display = 'block'; }
+                if (err) { err.textContent = tr('errNewPassMismatch'); err.style.display = 'block'; }
                 return;
             }
             const userRef = usersList.find(u => u.id === currentUser.id);
@@ -2029,7 +3791,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 userRef.passwordHash = hashPassword(nw);
                 saveUsers();
                 currentUser = userRef;
-                if (ok) { ok.textContent = 'Đã đổi mật khẩu thành công!'; ok.style.display = 'block'; }
+                if (ok) { ok.textContent = tr('okPassChanged'); ok.style.display = 'block'; }
                 changePassForm.reset();
                 setTimeout(closeChangePassModal, 900);
             }
@@ -2061,7 +3823,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         if (filtered.length === 0) {
-            usersTbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding: 1.5rem; color: var(--text-secondary);">Không có tài khoản nào trong bộ lọc này.</td></tr>`;
+            usersTbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding: 1.5rem; color: var(--text-secondary);">${tr('usersEmptyFiltered')}</td></tr>`;
             return;
         }
 
@@ -2070,14 +3832,14 @@ document.addEventListener('DOMContentLoaded', () => {
             const p = u.permissions || {};
             const isAdminRow = u.role === 'admin';
             const badge = getUserRoleBadgeInfo(u);
-            const reqModsText = (u.requestedModules || []).map(m => MODULE_DISPLAY_NAMES[m] || m).join(', ');
+            const reqModsText = (u.requestedModules || []).map(m => moduleName(m)).join(', ');
 
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
+            const rowEl = document.createElement('tr');
+            rowEl.innerHTML = `
                 <td>
                     <div style="font-weight: 600; color: var(--text-primary);">${u.name || u.username}</div>
                     <div style="font-size: 0.76rem; color: var(--text-secondary);" class="font-mono">${u.email || u.username}</div>
-                    ${u.pendingApproval ? `<span class="pending-request-tag">⏳ Chờ duyệt${reqModsText ? ': ' + reqModsText : ''}</span>` : ''}
+                    ${u.pendingApproval ? `<span class="pending-request-tag">⏳ ${tr('tagPending')}${reqModsText ? ': ' + reqModsText : ''}</span>` : ''}
                 </td>
                 <td>
                     <select class="user-role-select" data-uid="${u.id}" ${isPrimaryAdmin ? 'disabled' : ''}>
@@ -2087,7 +3849,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     </select>
                 </td>
                 <td>
-                    <span class="role-pill ${badge.cls}">${u.status === 'locked' ? 'Bị khóa' : 'Hoạt động'}</span>
+                    <span class="role-pill ${badge.cls}">${u.status === 'locked' ? tr('statusLocked') : tr('statusActive')}</span>
                 </td>
                 <td style="text-align: center;">
                     <label class="perm-toggle"><input type="checkbox" checked disabled><span class="perm-slider"></span></label>
@@ -2118,14 +3880,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 </td>
                 <td style="text-align: center;">
                     <div class="row-action-btns">
-                        ${u.pendingApproval && !isAdminRow ? `<button type="button" class="btn-approve-quick" data-uid="${u.id}">Duyệt nhanh</button>` : ''}
-                        <button type="button" class="row-action-btn row-btn-edit btn-edit-user" data-uid="${u.id}" title="Sửa tên / Email / Mật khẩu"><i data-lucide="edit-2"></i></button>
-                        ${!isPrimaryAdmin ? `<button type="button" class="btn-status-toggle" data-uid="${u.id}">${u.status === 'locked' ? 'Mở khóa' : 'Khóa'}</button>` : ''}
-                        ${!isPrimaryAdmin ? `<button type="button" class="row-action-btn row-btn-delete btn-delete-user" data-uid="${u.id}" title="Xóa tài khoản"><i data-lucide="trash-2"></i></button>` : ''}
+                        ${u.pendingApproval && !isAdminRow ? `<button type="button" class="btn-approve-quick" data-uid="${u.id}">${tr('btnApproveQuick')}</button>` : ''}
+                        <button type="button" class="row-action-btn row-btn-edit btn-edit-user" data-uid="${u.id}" title="${tr('ttEditUser')}"><i data-lucide="edit-2"></i></button>
+                        ${!isPrimaryAdmin ? `<button type="button" class="btn-status-toggle" data-uid="${u.id}">${u.status === 'locked' ? tr('btnUnlock') : tr('btnLock')}</button>` : ''}
+                        ${!isPrimaryAdmin ? `<button type="button" class="row-action-btn row-btn-delete btn-delete-user" data-uid="${u.id}" title="${tr('ttDeleteUser')}"><i data-lucide="trash-2"></i></button>` : ''}
                     </div>
                 </td>
             `;
-            usersTbody.appendChild(tr);
+            usersTbody.appendChild(rowEl);
         });
 
         // Edit user buttons
@@ -2142,7 +3904,7 @@ document.addEventListener('DOMContentLoaded', () => {
             btn.addEventListener('click', () => {
                 const u = usersList.find(x => x.id === btn.dataset.uid);
                 if (!u || u.id === 'usr_admin_default' || (currentUser && u.id === currentUser.id)) return;
-                if (!confirm(`Xác nhận xóa tài khoản "${u.name || u.username}" (${u.email})?`)) return;
+                if (!confirm(trf('confirmDeleteUserFmt', u.name || u.username, u.email))) return;
                 usersList = usersList.filter(x => x.id !== u.id);
                 saveUsers();
                 updatePendingBadge();
@@ -2272,11 +4034,11 @@ document.addEventListener('DOMContentLoaded', () => {
             };
 
             if (!name || !username || !email) {
-                showErr('Vui lòng nhập đầy đủ Họ tên, Tên đăng nhập và Email.');
+                showErr(tr('errFillNameUserEmail'));
                 return;
             }
             if (newPass && newPass.length < 6) {
-                showErr('Mật khẩu mới phải có tối thiểu 6 ký tự.');
+                showErr(tr('errNewPassMin6'));
                 return;
             }
             const dup = usersList.some(x =>
@@ -2284,7 +4046,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 (x.username.toLowerCase() === username.toLowerCase() || x.email.toLowerCase() === email.toLowerCase())
             );
             if (dup) {
-                showErr('Tên đăng nhập hoặc Email đã được dùng bởi tài khoản khác.');
+                showErr(tr('errUserEmailTaken'));
                 return;
             }
 
@@ -2315,14 +4077,25 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (e) { return iso || '—'; }
     }
 
-    const LOG_TYPE_META = {
-        login:    { label: 'Đăng nhập', cls: 'log-type-login' },
-        logout:   { label: 'Đăng xuất', cls: 'log-type-logout' },
-        register: { label: 'Đăng ký',   cls: 'log-type-register' },
-        view:     { label: 'Xem',       cls: 'log-type-view' },
-        calc:     { label: 'Tính toán', cls: 'log-type-calc' },
-        denied:   { label: 'Bị khóa',   cls: 'log-type-denied' }
+    // A function, not a const object: the labels have to follow the language
+    // switch, and a const would freeze whatever language was active at load.
+    const LOG_TYPE_CLS = {
+        login: 'log-type-login', logout: 'log-type-logout', register: 'log-type-register',
+        view: 'log-type-view', calc: 'log-type-calc', denied: 'log-type-denied'
     };
+    const LOG_TYPE_KEYS = {
+        login: 'logTypeLogin', logout: 'logTypeLogout', register: 'logTypeRegister',
+        view: 'logTypeView', calc: 'logTypeCalc', denied: 'logTypeDenied'
+    };
+    const logTypeMeta = (type) => LOG_TYPE_KEYS[type]
+        ? { label: tr(LOG_TYPE_KEYS[type]), cls: LOG_TYPE_CLS[type] }
+        : null;
+
+    onLanguageChange(() => {
+        // Both admin tables write their own cells, so they have to redraw.
+        if (typeof renderUsersTable === 'function') renderUsersTable();
+        if (typeof renderAccessLogsTable === 'function') renderAccessLogsTable();
+    });
 
     function renderAccessLogsTable() {
         if (!canAccessModule(currentUser, 'users')) return;
@@ -2345,29 +4118,29 @@ document.addEventListener('DOMContentLoaded', () => {
 
         logsTbody.innerHTML = '';
         if (filtered.length === 0) {
-            logsTbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding: 1.5rem; color: var(--text-secondary);">Chưa có lịch sử truy cập nào phù hợp.</td></tr>`;
+            logsTbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding: 1.5rem; color: var(--text-secondary);">${tr('logEmptyFiltered')}</td></tr>`;
             return;
         }
 
         filtered.forEach(item => {
-            const meta = LOG_TYPE_META[item.type] || { label: item.type, cls: 'log-type-view' };
-            const roleLabel = item.userRole === 'admin' ? 'Admin' : (item.userRole === 'member' ? 'Member' : (item.userRole === 'free' ? 'Free' : 'Khách'));
+            const meta = logTypeMeta(item.type) || { label: item.type, cls: 'log-type-view' };
+            const roleLabel = item.userRole === 'admin' ? 'Admin' : (item.userRole === 'member' ? 'Member' : (item.userRole === 'free' ? 'Free' : tr('roleGuest')));
             const roleCls = item.userRole === 'admin' ? 'role-admin' : (item.userRole === 'member' ? 'role-member' : 'role-free');
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
+            const rowEl = document.createElement('tr');
+            rowEl.innerHTML = `
                 <td class="numeric"><span class="num-cell" style="font-size:0.78rem;">${formatLogTime(item.timestamp)}</span></td>
                 <td>
                     <div style="display:flex; align-items:center; gap:0.45rem;">
-                        <span style="font-weight:600; color:var(--text-primary);">${item.userName}</span>
+                        <span style="font-weight:600; color:var(--text-primary);">${item.userName || tr('logGuest')}</span>
                         <span class="role-pill ${roleCls}">${roleLabel}</span>
                     </div>
                     <div class="font-mono" style="font-size:0.74rem; color:var(--text-secondary);">${item.userEmail}</div>
                 </td>
                 <td><span class="log-type-badge ${meta.cls}">${meta.label}</span></td>
-                <td><span style="font-weight:500; color:var(--text-primary);">${item.module}</span></td>
+                <td><span style="font-weight:500; color:var(--text-primary);">${moduleName(item.module)}</span></td>
                 <td style="white-space:normal; max-width:340px; color:var(--text-secondary); font-size:0.82rem;">${item.detail}</td>
             `;
-            logsTbody.appendChild(tr);
+            logsTbody.appendChild(rowEl);
         });
     }
 
@@ -2403,7 +4176,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (clearLogsBtn) {
         clearLogsBtn.addEventListener('click', () => {
             if (!canAccessModule(currentUser, 'users')) return;
-            if (!confirm('Xác nhận xóa toàn bộ lịch sử truy cập?')) return;
+            if (!confirm(tr('confirmClearLog'))) return;
             accessLogs = [];
             saveAccessLogs();
             renderAccessLogsTable();
@@ -2433,20 +4206,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Track optical calculation actions automatically
     const calcTrackBindings = [
-        { id: 'calc-fov-btn', mod: 'Tính Toán Vision', detail: () => `Tính FA WD → FOV (${document.getElementById('calc-camera-type')?.value || '—'} / ${document.getElementById('calc-lens-type')?.value || '—'})` },
-        { id: 'calc-wd-btn', mod: 'Tính Toán Vision', detail: () => `Tính FA FOV → WD (${document.getElementById('calc-camera-type')?.value || '—'} / ${document.getElementById('calc-lens-type')?.value || '—'})` },
-        { id: 'calculate-recommendation-btn', mod: 'Tính Toán Vision', detail: () => 'Chạy gợi ý phần cứng FA' },
-        { id: 'show-fa-3d-btn', mod: 'Tính Toán Vision', detail: () => `Mở mô phỏng 3D FA (${document.getElementById('calc-camera-type')?.value || '—'})` },
-        { id: 'tele-calc-fov-btn', mod: 'Tính Toán Vision', detail: () => `Tính Telecentric FOV (${document.getElementById('tele-calc-camera-type')?.value || '—'} / ${document.getElementById('tele-calc-lens-type')?.value || '—'})` },
-        { id: 'tele-calculate-recommendation-btn', mod: 'Tính Toán Vision', detail: () => 'Chạy gợi ý phần cứng Telecentric' },
-        { id: 'show-tele-3d-btn', mod: 'Tính Toán Vision', detail: () => 'Mở mô phỏng 3D Telecentric' },
-        { id: 'show-ext-3d-btn', mod: 'Vòng Nối (EXT)', detail: () => `Mở mô phỏng 3D EXT (${document.getElementById('ext-lens-select')?.value || '—'})` }
+        { id: 'calc-fov-btn', mod: 'analytics', detail: () => trf('logFaWdToFovFmt', document.getElementById('calc-camera-type')?.value || '\u2014', document.getElementById('calc-lens-type')?.value || '\u2014') },
+        { id: 'calc-wd-btn', mod: 'analytics', detail: () => trf('logFaFovToWdFmt', document.getElementById('calc-camera-type')?.value || '\u2014', document.getElementById('calc-lens-type')?.value || '\u2014') },
+        { id: 'calculate-recommendation-btn', mod: 'analytics', detail: () => tr('logRecFa') },
+        { id: 'show-fa-3d-btn', mod: 'analytics', detail: () => trf('logOpen3dFaFmt', document.getElementById('calc-camera-type')?.value || '\u2014') },
+        { id: 'tele-calc-fov-btn', mod: 'analytics', detail: () => trf('logTeleFovFmt', document.getElementById('tele-calc-camera-type')?.value || '\u2014', document.getElementById('tele-calc-lens-type')?.value || '\u2014') },
+        { id: 'tele-calculate-recommendation-btn', mod: 'analytics', detail: () => tr('logRecTele') },
+        { id: 'show-tele-3d-btn', mod: 'analytics', detail: () => tr('logOpen3dTele') },
+        { id: 'show-ext-3d-btn', mod: 'ext-calc', detail: () => trf('logOpen3dExtFmt', document.getElementById('ext-lens-select')?.value || '\u2014') }
     ];
     calcTrackBindings.forEach(b => {
         const el = document.getElementById(b.id);
         if (el) {
             el.addEventListener('click', () => {
-                if (currentUser && canAccessModule(currentUser, b.mod === 'Vòng Nối (EXT)' ? 'ext-calc' : 'analytics')) {
+                if (currentUser && canAccessModule(currentUser, b.mod)) {
                     logUserActivity('calc', b.mod, b.detail());
                 }
             });
@@ -2516,13 +4289,36 @@ document.addEventListener('DOMContentLoaded', () => {
                 const faContent = document.getElementById('lens-fa-content');
                 const teleContent = document.getElementById('lens-tele-content');
 
+                // Both page strips live on the tab row now, so only the active
+                // category's may be on screen.
+                const faPages = document.getElementById('lens-pagination-container');
+                const telePages = document.getElementById('tele-pagination-container');
+
                 if (lensCategory === 'fa') {
                     faContent.style.display = 'block';
                     teleContent.style.display = 'none';
+                    if (faPages) faPages.style.display = 'flex';
+                    if (telePages) telePages.style.display = 'none';
                 } else if (lensCategory === 'tele') {
                     faContent.style.display = 'none';
                     teleContent.style.display = 'block';
+                    if (faPages) faPages.style.display = 'none';
+                    if (telePages) telePages.style.display = 'flex';
                 }
+            } else if (btn.dataset.calcLens) {
+                // FA / Telecentric calculator panes. Display only - both engines keep
+                // their own inputs, their own buttons and their own result grids, and
+                // nothing is recalculated on a switch.
+                document.querySelectorAll('.inner-tab-btn[data-calc-lens]').forEach(b => {
+                    const on = b.dataset.calcLens === btn.dataset.calcLens;
+                    b.classList.toggle('active', on);
+                    b.setAttribute('aria-selected', on ? 'true' : 'false');
+                });
+                const isFa = btn.dataset.calcLens === 'fa';
+                const paneFa = document.getElementById('calc-fa-content');
+                const paneTele = document.getElementById('calc-tele-content');
+                if (paneFa) paneFa.style.display = isFa ? 'block' : 'none';
+                if (paneTele) paneTele.style.display = isFa ? 'none' : 'block';
             } else if (btn.dataset.visionTool) {
                 // Vision Lab tools
                 const visionBtns = document.querySelectorAll('.inner-tab-btn[data-vision-tool]');
@@ -2543,7 +4339,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     // Sync processed image from Lighting Sim if available
                     const convCanvas = document.getElementById('conv-source-canvas');
                     const convSourcePlaceholder = document.getElementById('conv-source-placeholder');
-                    // Use the internal processingCanvas which contains the processed image
+                    // Grab the frame the lighting rig is showing right now
+                    if (typeof window.__visionLabCapture === 'function') window.__visionLabCapture();
                     if (processingCanvas && processingCanvas.width > 0 && processingCanvas.height > 0 && convCanvas) {
                         const ctx = convCanvas.getContext('2d');
                         convCanvas.width = processingCanvas.width;
@@ -2710,14 +4507,14 @@ document.addEventListener('DOMContentLoaded', () => {
             ).slice(0, 60);
 
             if (filtered.length === 0) {
-                results.innerHTML = '<div class="search-select-item">Không tìm thấy kết quả</div>';
+                results.innerHTML = '<div class="search-select-item">' + tr('noResults') + '</div>';
                 return;
             }
 
             if (usedFallbackAll) {
                 const hint = document.createElement('div');
                 hint.className = 'search-select-hint';
-                hint.textContent = 'Hiển thị toàn bộ danh sách (cảm biến camera lớn hơn chuẩn lens)';
+                hint.textContent = tr('hintFullList');
                 results.appendChild(hint);
             }
 
@@ -2742,6 +4539,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // === Camera-Lens FA Resolution Compatibility ===
     // Track currently selected camera MP for FA calculator
     let faSelectedCameraMP = null;
+    let faSelectedCamera = null;
 
     /**
      * Returns the allowed lens MP range [min, max] for a given camera megapixel count.
@@ -2764,9 +4562,121 @@ document.addEventListener('DOMContentLoaded', () => {
      */
     function isLensCompatibleWithCameraMP(lens, cameraMP) {
         if (cameraMP === null || cameraMP === undefined) return true;
-        const lensMP = getMPFromModel(lens.model);
+        const lensMP = getLensMP(lens);
         const [minMP, maxMP] = getAllowedLensMPRange(cameraMP);
         return lensMP >= minMP && lensMP <= maxMP;
+    }
+
+    // ===== SPECTRUM / DEPTH OF FIELD / NEAR-FIELD HELPERS =====
+
+    // 'Visible', 'UV', 'SWIR' - everything the catalog does not mark is visible light.
+    function spectrumBand(item) {
+        const raw = String((item && item.spectrum) || '').trim();
+        if (!raw) return 'VIS';
+        if (/UV/i.test(raw)) return 'UV';
+        if (/SWIR|NIR|infrared/i.test(raw)) return 'SWIR';
+        return 'VIS';
+    }
+
+    /**
+     * A UV sensor behind ordinary glass, or a SWIR lens on a visible-light camera,
+     * produces no usable image at all - this is not a tolerance, it is a dead rig.
+     * 'Visible + SWIR' lenses and cameras work in both bands, so they pair with either.
+     */
+    function isSpectrumCompatible(cam, lens) {
+        if (!cam || !lens) return true;
+        const dual = (x) => /visible\s*\+\s*swir/i.test(String((x && x.spectrum) || ''));
+        if (dual(cam) || dual(lens)) return true;
+        return spectrumBand(cam) === spectrumBand(lens);
+    }
+
+    function spectrumLabel(band) {
+        return band === 'UV' ? 'UV' : (band === 'SWIR' ? 'SWIR' : tr('spectrumVisible'));
+    }
+
+    const parseMicrons = (str) => {
+        const m = String(str || '').match(/([\d.]+)/);
+        return m ? parseFloat(m[1]) : 0;
+    };
+
+    const parseFNumber = (str) => {
+        const m = String(str || '').match(/F\s*\/?\s*([\d.]+)/i);
+        return m ? parseFloat(m[1]) : 0;
+    };
+
+    /**
+     * Total depth of field for a fixed-focus lens:
+     *   DOF = 2 * N * c * (1 + m) / m^2
+     * with N the f-number, c the circle of confusion (one pixel pitch here, the
+     * usual machine-vision choice) and m the magnification.
+     */
+    function computeDepthOfField(magnification, fNumber, cocMm) {
+        if (!(magnification > 0) || !(fNumber > 0) || !(cocMm > 0)) return null;
+        return (2 * fNumber * cocMm * (1 + magnification)) / (magnification * magnification);
+    }
+
+    function setCalcNote(text, show) {
+        const el = document.getElementById('calc-nearfield-note');
+        if (!el) return;
+        el.textContent = text || '';
+        el.style.display = show ? 'block' : 'none';
+    }
+
+    // FOV = sensor * WD / f is the far-field shortcut every vendor calculator uses.
+    // It drifts once WD approaches the focal length, so say so and show the exact
+    // thin-lens figure rather than quietly being wrong.
+    let nearFieldNote = '';
+    function warnIfNearField(focalLength, workingDistance, sensorWidth, fovApprox) {
+        nearFieldNote = '';
+        if (!(focalLength > 0) || !(workingDistance > 0) || !(sensorWidth > 0)) return;
+        if (workingDistance <= focalLength) {
+            nearFieldNote = trf('noteWdBelowFocalFmt', workingDistance.toFixed(0), focalLength);
+            return;
+        }
+        if (workingDistance >= focalLength * 10) return;
+        const exact = sensorWidth * (workingDistance - focalLength) / focalLength;
+        const diff = Math.abs(fovApprox - exact) / exact * 100;
+        nearFieldNote = trf('noteNearFieldFmt',
+            (workingDistance / focalLength).toFixed(1), diff.toFixed(0), exact.toFixed(2));
+    }
+
+    // Depth of field, minimum-object-distance and near-field notes for the FA calculator.
+    function updateFaDerivedReadouts() {
+        const dofRow = document.getElementById('calc-dof-row');
+        const dofVal = document.getElementById('calc-dof-value');
+        const focalLength = parseFloat(String(calcFocalLength.value).replace(/[^\d.]/g, ''));
+        const sensorParts = String(calcSensorSize.value).split(/[×xX]/).map(v => parseFloat(v.trim()));
+        const sensorWidth = sensorParts[0] || 0;
+        const fovWidth = parseFloat(calcFovWidth.value) || 0;
+        const wd = parseFloat(calcWorkingDistance.value) || 0;
+
+        const notes = [];
+        if (nearFieldNote) notes.push(nearFieldNote);
+
+        // Minimum object distance from the catalog
+        const mod = parseFloat(String(calcFocalLength.dataset.mod || '').replace(/[^\d.]/g, ''));
+        if (mod > 0 && wd > 0 && wd < mod) {
+            notes.push(trf('noteBelowModFmt', wd.toFixed(0), mod.toFixed(0)));
+        }
+
+        if (dofRow && dofVal) {
+            const mag = (sensorWidth > 0 && fovWidth > 0) ? sensorWidth / fovWidth : 0;
+            const fNum = parseFNumber(calcFocalLength.dataset.aperture);
+            const coc = parseMicrons(calcCameraType.dataset.pixelUm) / 1000;
+            const dof = computeDepthOfField(mag, fNum, coc);
+            if (dof) {
+                dofVal.textContent = `${dof.toFixed(2)} mm  (F${fNum}, β=${mag.toFixed(3)}, CoC ${(coc * 1000).toFixed(2)} µm)`;
+                dofRow.style.display = 'flex';
+            } else {
+                const missing = [];
+                if (!fNum) missing.push(tr('dofMissingAperture'));
+                if (!coc) missing.push(tr('dofMissingPixel'));
+                dofVal.textContent = missing.length ? trf('dofMissingFmt', missing.join(tr('dofAnd'))) : '—';
+                dofRow.style.display = (focalLength > 0) ? 'flex' : 'none';
+            }
+        }
+
+        setCalcNote(notes.join(' '), notes.length > 0);
     }
 
     // Initialize Searchable Selects for FA Calculator
@@ -2774,13 +4684,27 @@ document.addEventListener('DOMContentLoaded', () => {
     initSearchableSelect('calc-lens-type', 'calc-lens-results', () => lensData, (lens) => {
         calcFocalLength.value = lens.focalLength || '';
         calcImageSize.value = lens.imageSize || '';
+        // Needed for depth of field and for the minimum-object-distance check
+        calcFocalLength.dataset.aperture = lens.aperture || '';
+        calcFocalLength.dataset.mod = lens.workingDistance || '';
+        calcFocalLength.dataset.spectrum = lens.spectrum || '';
         syncRingToWD();
-    }, (lens) => isLensCompatibleWithCameraMP(lens, faSelectedCameraMP));
+        updateFaDerivedReadouts();
+    }, (lens) => isLensCompatibleWithCameraMP(lens, faSelectedCameraMP) && isSpectrumCompatible(faSelectedCamera, lens));
 
     initSearchableSelect('calc-camera-type', 'calc-camera-results', () => cameraData, (cam) => {
         const dimensions = getCameraDimensions(cam);
         calcSensorSize.value = dimensions;
         calcCameraType.dataset.currentRes = cam.resolution || '';
+        // Fall back to sensor size / resolution when the row has no pixelSize field,
+        // so the DOF readout works for every camera in the catalog.
+        const pxNum = (typeof getCameraPixelSizeNumber === 'function') ? getCameraPixelSizeNumber(cam) : 0;
+        calcCameraType.dataset.pixelUm = cam.pixelSize || (pxNum ? pxNum.toFixed(3) + ' µm' : '');
+        calcCameraType.dataset.spectrum = cam.spectrum || '';
+        faSelectedCamera = cam;
+        if (dimensions === 'N/A') {
+            showToast(trf('toastNoSensorDimsFmt', cam.model), 'error', 5000);
+        }
 
         const specBar = document.getElementById('calc-camera-spec-bar');
         const specRes = document.getElementById('calc-spec-res');
@@ -2791,9 +4715,12 @@ document.addEventListener('DOMContentLoaded', () => {
             if (specPixel) specPixel.textContent = getCameraPixelSizeLabel(cam);
         }
 
-        // Update selected camera MP and clear lens selection if incompatible
-        const resParts = cam.resolution.split('×').map(s => parseInt(s.trim()));
-        faSelectedCameraMP = (resParts[0] * resParts[1]) / 1000000;
+        // Update selected camera MP and clear lens selection if incompatible.
+        // Accept 'x' as well as '×' so a camera typed in by hand still parses.
+        const resParts = String(cam.resolution || '').split(/[×xX]/).map(s => parseInt(s.trim(), 10));
+        faSelectedCameraMP = (resParts[0] > 0 && resParts[1] > 0)
+            ? (resParts[0] * resParts[1]) / 1000000
+            : (parseFloat(cam.mp) || 0);
 
         // Clear current lens selection since compatibility may have changed
         const calcLensType = document.getElementById('calc-lens-type');
@@ -2801,13 +4728,22 @@ document.addEventListener('DOMContentLoaded', () => {
             const currentLensModel = calcLensType.value;
             if (currentLensModel) {
                 const currentLens = lensData.find(l => l.model === currentLensModel);
-                if (currentLens && !isLensCompatibleWithCameraMP(currentLens, faSelectedCameraMP)) {
+                const badMP = currentLens && !isLensCompatibleWithCameraMP(currentLens, faSelectedCameraMP);
+                const badBand = currentLens && !isSpectrumCompatible(cam, currentLens);
+                if (badMP || badBand) {
+                    if (badBand) {
+                        showToast(trf('toastSpectrumDropFmt', currentLens.model,
+                            spectrumLabel(spectrumBand(currentLens)), spectrumLabel(spectrumBand(cam))), 'error', 6000);
+                    }
                     calcLensType.value = '';
                     calcFocalLength.value = '';
                     calcImageSize.value = '';
+                    calcFocalLength.dataset.aperture = '';
+                    calcFocalLength.dataset.mod = '';
                 }
             }
         }
+        updateFaDerivedReadouts();
     });
 
     // Calculate FOV from Working Distance (WD → FOV)
@@ -2819,7 +4755,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Get sensor dimensions
             const sensorStr = calcSensorSize.value;
-            const sensorParts = sensorStr.split('×').map(s => parseFloat(s.trim()));
+            const sensorParts = sensorStr.split(/[×xX]/).map(s => parseFloat(s.trim()));
             const sensorWidth = sensorParts[0] || 0;
             const sensorHeight = sensorParts[1] || 0;
 
@@ -2836,33 +4772,34 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            let fovWidth, fovHeight;
-
             if (useAdapterRing && useAdapterRing.checked) {
-                // STRICT HIK CHART: Magnification is defined by M = L / f
                 const ringLength = parseFloat(calcRingLength.value) || 0;
                 if (ringLength <= 0) {
                     alert('Please select an Extension Ring length from the lookup chart!');
                     return;
                 }
-                const mag = ringLength / focalLength;
-                fovWidth = sensorWidth / mag;
-                fovHeight = sensorHeight / mag;
-            } else {
-                // Standard Approximation: FOV = (SensorSize * WD) / f
-                fovWidth = (sensorWidth * workingDistance) / focalLength;
-                fovHeight = (sensorHeight * workingDistance) / focalLength;
             }
+
+            // The extension ring's only job is to set the working distance, which the
+            // manufacturer chart supplies. Once WD is known the field of view follows
+            // the same relation with or without a ring, so both modes agree and
+            // FOV -> WD -> FOV round-trips. (The old ring branch used M = L/f, which
+            // only holds for a lens focused at infinity and made the FOV grow when a
+            // ring was fitted - backwards, since a ring always magnifies.)
+            const fovWidth = (sensorWidth * workingDistance) / focalLength;
+            const fovHeight = (sensorHeight * workingDistance) / focalLength;
+            warnIfNearField(focalLength, workingDistance, sensorWidth, fovWidth);
 
             calcFovWidth.value = fovWidth.toFixed(2);
             calcFovHeight.value = fovHeight.toFixed(2) + ' mm';
 
             // Calculate Pixel Size and Vision Error
             const resStr = calcCameraType.dataset.currentRes || '';
-            const resWidth = parseInt(resStr.split('×')[0]) || 1;
+            const resWidth = parseInt((resStr.split(/[×xX]/)[0] || '').trim(), 10) || 1;
             const pixelSizeVal = fovWidth / resWidth;
             calcPixelSize.value = pixelSizeVal.toFixed(4);
             calcVisionError.value = (pixelSizeVal * 3).toFixed(4);
+            updateFaDerivedReadouts();
 
             if (typeof lucide !== 'undefined') lucide.createIcons();
         });
@@ -2878,7 +4815,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Get sensor dimensions
             const sensorStr = calcSensorSize.value;
-            const sensorParts = sensorStr.split('×').map(s => parseFloat(s.trim()));
+            const sensorParts = sensorStr.split(/[×xX]/).map(s => parseFloat(s.trim()));
             const sensorWidth = sensorParts[0] || 0;
             const sensorHeight = sensorParts[1] || 0;
 
@@ -2895,18 +4832,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            let workingDistance, fovHeight;
-
-            if (useAdapterRing && useAdapterRing.checked) {
-                // WD = f * (SensorWidth / FOV + 1)
-                const mag = sensorWidth / fovWidth;
-                workingDistance = focalLength * (1 + 1 / mag);
-                fovHeight = sensorHeight / mag;
-            } else {
-                // Standard Approximation: WD = (FOV * f) / SensorSize
-                workingDistance = (fovWidth * focalLength) / sensorWidth;
-                fovHeight = (sensorHeight * workingDistance) / focalLength;
-            }
+            // Exact inverse of the WD -> FOV direction, in both modes.
+            const workingDistance = (fovWidth * focalLength) / sensorWidth;
+            const fovHeight = (sensorHeight * workingDistance) / focalLength;
+            warnIfNearField(focalLength, workingDistance, sensorWidth, fovWidth);
 
             calcWorkingDistance.value = workingDistance.toFixed(1);
             calcFovHeight.value = fovHeight.toFixed(2) + ' mm';
@@ -2918,10 +4847,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Calculate Pixel Size and Vision Error
             const resStr = calcCameraType.dataset.currentRes || '';
-            const resWidth = parseInt(resStr.split('×')[0]) || 1;
+            const resWidth = parseInt((resStr.split(/[×xX]/)[0] || '').trim(), 10) || 1;
             const pixelSizeVal = fovWidth / resWidth;
             calcPixelSize.value = pixelSizeVal.toFixed(4);
             calcVisionError.value = (pixelSizeVal * 3).toFixed(4);
+            updateFaDerivedReadouts();
 
             if (typeof lucide !== 'undefined') lucide.createIcons();
         });
@@ -2936,7 +4866,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Diagonal (mm) of a camera sensor, from its dimensions string or sensor-size map
     function getCameraSensorDiagonal(cam) {
         if (!cam) return null;
-        const dimStr = cam.dimensions || sensorDimensionsMap[cam.sensorSize] || '';
+        const dimStr = getCameraDimensions(cam);
         const p = dimStr.split(/[×xX]/).map(s => parseFloat(s.trim()));
         if (p.length >= 2 && p[0] > 0 && p[1] > 0) return Math.sqrt(p[0] * p[0] + p[1] * p[1]);
         return null;
@@ -2944,10 +4874,30 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Image-circle diagonal (mm) a telecentric lens can cover, from its format
     function getTeleLensImageCircle(lens) {
-        const s = (lens.sensorSize || '').replace(/\s/g, '');
+        // Preferred: the catalog states the image circle directly (25 MP Myutron models)
+        if (typeof lens.imageCircle === 'number' && lens.imageCircle > 0) return lens.imageCircle;
+
+        const raw = (lens.sensorSize || '');
+        // Same value written into sensorSize, e.g. "Ø 18.1 mm" (rows cached before imageCircle existed)
+        const dia = raw.match(/\u00d8\s*([\d.]+)\s*mm/);
+        if (dia) {
+            const v = parseFloat(dia[1]);
+            if (v > 0) return v;
+        }
+
+        const s = raw.replace(/\s/g, '').replace(',', '.');
+        // Explicit values for the three legacy Computar formats
         if (s.startsWith('1.1')) return 17.6;
         if (s.startsWith('2/3')) return 11;
         if (s.startsWith('1"') || s === '1') return 16;
+        // Derive from the shared sensor table (covers 1/1.8", 1/2.5", 4/3", ...)
+        const dims = sensorDimensionsMap[s];
+        if (dims) {
+            const p = dims.split(/[×xX]/).map(v => parseFloat(v.trim()));
+            if (p.length >= 2 && p[0] > 0 && p[1] > 0) {
+                return Math.sqrt(p[0] * p[0] + p[1] * p[1]);
+            }
+        }
         return null;
     }
 
@@ -2955,6 +4905,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // (Fallback to MP rule only when the camera diagonal is unknown.)
     function isTeleLensCompatibleWithCameraMP(lens, cameraMP, cam) {
         const camera = cam || teleSelectedCamera;
+        // A SWIR lens on a visible-light camera (or the reverse) forms no usable
+        // image at all, so rule the pair out before anything else.
+        if (!isSpectrumCompatible(camera, lens)) return false;
         const diag = getCameraSensorDiagonal(camera);
         const circle = getTeleLensImageCircle(lens);
         if (diag !== null) {
@@ -3011,13 +4964,31 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const mag = getTeleLensMag(lens);
         teleCalcMagnification.value = mag;
+        // The list deliberately shows every lens, so say it out loud when the pair
+        // cannot form an image at all.
+        if (teleSelectedCamera && !isSpectrumCompatible(teleSelectedCamera, lens)) {
+            showToast(trf('toastSpectrumBlockFmt', lens.model, spectrumLabel(spectrumBand(lens)),
+                teleSelectedCamera.model, spectrumLabel(spectrumBand(teleSelectedCamera))), 'error', 6000);
+        }
     });
 
     initSearchableSelect('tele-calc-camera-type', 'tele-calc-camera-results', () => cameraData, (cam) => {
         teleSelectedCamera = cam;
-        const dimensions = cam.dimensions || sensorDimensionsMap[cam.sensorSize] || 'N/A';
+        const dimensions = getCameraDimensions(cam);
         teleCalcSensorSize.value = dimensions;
         teleCalcCameraType.dataset.currentRes = cam.resolution || '';
+        if (dimensions === 'N/A') {
+            showToast(trf('toastNoSensorFovFmt', cam.model), 'warning', 5000);
+        }
+        // Re-check the lens already in the box against the new camera's band.
+        const curTeleLens = teleCalcLensType ? teleLensData.find(l => l.model === teleCalcLensType.value) : null;
+        if (curTeleLens && !isSpectrumCompatible(cam, curTeleLens)) {
+            showToast(trf('toastTelePairFmt', curTeleLens.model, spectrumLabel(spectrumBand(curTeleLens)),
+                cam.model, spectrumLabel(spectrumBand(cam))), 'error', 6000);
+            teleCalcLensType.value = '';
+            if (teleCalcMagnification) teleCalcMagnification.value = '';
+            if (teleCalcWdRange) teleCalcWdRange.value = '';
+        }
 
         const resParts = cam.resolution.split(/[×xX]/).map(s => parseInt(s.trim(), 10));
         teleSelectedCameraMP = (resParts[0] * resParts[1]) / 1000000;
@@ -3044,7 +5015,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const sensorHeight = sensorParts[1] || 0;
 
             if (!mag || !sensorWidth || !sensorHeight) {
-                alert('Vui lòng chọn cả Camera và Ống kính Telecentric (hoặc nhập độ phóng đại β) trước khi tính!');
+                alert(tr('alertPickCamLens'));
                 return;
             }
 
@@ -3072,6 +5043,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Helper to extract Megapixel resolution from model name (e.g., -6MPE, -10MP, -25MP)
     // Moved before first usage (used by compatibility functions above)
+    /**
+     * Megapixel class of a lens. The MaxxVision catalogs state it explicitly
+     * (lens.mp), so only fall back to guessing from the model name for older
+     * rows that predate that field.
+     */
+    function getLensMP(lens) {
+        if (lens && typeof lens.mp === 'number' && lens.mp > 0) return lens.mp;
+        return getMPFromModel((lens && lens.model) || '');
+    }
+
     function getMPFromModel(model) {
         const match = model.match(/-(\d+)MP/);
         if (match) return parseInt(match[1]);
@@ -3127,13 +5108,13 @@ document.addEventListener('DOMContentLoaded', () => {
             let recommendations = [];
 
             cameraData.forEach(cam => {
-                const resParts = cam.resolution.split('×').map(s => parseInt(s.trim()));
+                const resParts = String(cam.resolution || '').split(/[×xX]/).map(s => parseInt(s.trim(), 10));
                 const resW = resParts[0];
                 const resH = resParts[1];
 
                 if (resW >= requiredResWidth * 0.8) {
-                    const sensorStr = cam.dimensions || sensorDimensionsMap[cam.sensorSize] || '0 × 0';
-                    const sensorParts = sensorStr.split('×').map(s => parseFloat(s.trim()));
+                    const sensorStr = getCameraDimensions(cam);
+                    const sensorParts = sensorStr.split(/[×xX]/).map(s => parseFloat(s.trim()));
                     const sW = sensorParts[0];
                     const sH = sensorParts[1];
 
@@ -3158,7 +5139,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             }
 
                             const diff = Math.abs(lensMag - recMag);
-                            const lensMP = getMPFromModel(lens.model);
+                            const lensMP = getLensMP(lens);
                             const resMatch = true; // Telecentric matching rules are already strictly enforced above
 
                             if (diff < minMagDiff) {
@@ -3193,8 +5174,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             });
 
-            // Lexicographical sorting: Prioritize closest accuracy first, then closest FOV
+            // Option 1 is the closest match, so it must be the card with the highest
+            // score on screen: sort by the very number the card prints. Accuracy
+            // already carries 90% of that score; |d accuracy| then |d FOV| only
+            // break exact ties.
             recommendations.sort((a, b) => {
+                if (Math.abs(b.score - a.score) > 0.0001) {
+                    return b.score - a.score;
+                }
                 const aAccDiff = Math.abs(a.actualAcc - desiredAcc);
                 const bAccDiff = Math.abs(b.actualAcc - desiredAcc);
                 if (Math.abs(aAccDiff - bAccDiff) > 0.00001) {
@@ -3204,7 +5191,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const bFovDiff = Math.abs(b.actualFov - desiredFov);
                 return aFovDiff - bFovDiff; // Smaller difference is better (ascending)
             });
-            const top2 = recommendations.slice(0, 2);
+            const top2 = pickDistinctOptions(recommendations, 2);
 
             if (top2.length > 0) {
                 renderTeleRecommendations(top2);
@@ -3212,6 +5199,44 @@ document.addEventListener('DOMContentLoaded', () => {
                 teleRecGrid.innerHTML = '<div class="recommendation-card placeholder"><p>No matching Telecentric hardware configuration found.</p></div>';
             }
         });
+    }
+
+    // Option 1 and Option 2 have to be genuinely different hardware. The catalogue
+    // carries plenty of cameras that are optically identical twins - mono/colour
+    // pairs (GM/GC), or one sensor sold as two product lines (BAS/PRO) - so a plain
+    // "take the top two by score" printed the same configuration twice. Collapse
+    // every entry that resolves to the same optics (same lens model, same pixel
+    // grid, same sensor dimensions) into one card, keep the best-scoring camera of
+    // the group as its representative, and list the rest as variants so nothing is
+    // hidden from the engineer.
+    function optionIdentity(rec) {
+        // Nominal sensor format, not the millimetre dimensions: a handful of catalogue
+        // rows (e.g. 'MV-CS200-10GM V5') omit `dimensions` and fall back to the generic
+        // format map, which disagrees with the explicit figure on the sibling row and
+        // would otherwise pass the same physical sensor off as a second option.
+        const res = String(rec.camera.resolution || '').replace(/\s+/g, '');
+        const fmt = String(rec.camera.sensorSize || '').replace(/\s+/g, '');
+        return [rec.lens.model, res, fmt].join('|');
+    }
+
+    function pickDistinctOptions(recs, count) {
+        // recs must already be sorted best-first: the first entry of each group is
+        // therefore its best, and the groups come out in representative-score order.
+        const groups = new Map();
+        recs.forEach(rec => {
+            const key = optionIdentity(rec);
+            const g = groups.get(key);
+            if (!g) {
+                groups.set(key, { best: rec, variants: [] });
+            } else if (g.variants.length < 4
+                    && rec.camera.model !== g.best.camera.model
+                    && g.variants.indexOf(rec.camera.model) === -1) {
+                g.variants.push(rec.camera.model);
+            }
+        });
+        return Array.from(groups.values())
+            .slice(0, count)
+            .map(g => Object.assign({}, g.best, { variants: g.variants }));
     }
 
     function renderTeleRecommendations(recs) {
@@ -3238,6 +5263,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <p>Res: ${rec.lens.mp}MP | Mag: ${rec.lens.mag}x | WD: ${rec.lens.workingDistance}</p>
                     </div>
                 </div>
+                ${rec.variants && rec.variants.length ? `<p class="rec-variants"><i data-lucide="copy"></i> ${tr('recVariants')}: ${rec.variants.join(', ')}</p>` : ''}
                 <div class="rec-stats">
                     <div class="rec-stat">
                         <span class="rec-stat-label">Actual FOV</span>
@@ -3261,15 +5287,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 btn3d.addEventListener('click', () => {
                     const wdRange = rec.lens.workingDistance || '100';
                     const wdVal = parseFloat(wdRange.replace(/[^\d.]/g, '')) || 100;
+                    // Keep the 3D rig's aspect ratio honest: take it from the sensor,
+                    // not from a hard-coded 4:3.
+                    const tDims = String(getCameraDimensions(rec.camera)).split(/[×xX]/).map(v => parseFloat(v.trim()));
+                    const tAspect = (tDims[0] > 0 && tDims[1] > 0) ? tDims[1] / tDims[0] : 0.75;
                     open3DConceptModal({
                         cameraName: rec.camera.model,
-                        sensorSize: rec.camera.sensorSize,
+                        sensorSize: getCameraDimensions(rec.camera),
                         lensName: rec.lens.model + ' (Telecentric)',
                         focalLength: 'β=' + (rec.lens.mag || '1.0') + 'x',
                         extensionLength: 0,
                         workingDistance: wdVal,
                         fovWidth: rec.actualFov,
-                        fovHeight: rec.actualFov * 0.75,
+                        fovHeight: rec.actualFov * tAspect,
                         pixelSize: rec.actualAcc / 3,
                         isTelecentric: true
                     });
@@ -3310,12 +5340,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 else renderTable(cameraData);
             }
         } else if (type === 'fa') {
+            resetLensPage('fa');
             if (searchInput && searchInput.value.trim()) {
                 searchInput.dispatchEvent(new Event('input'));
             } else {
                 renderLensTable(lensData);
             }
         } else if (type === 'tele') {
+            resetLensPage('tele');
             if (searchInput && searchInput.value.trim()) {
                 searchInput.dispatchEvent(new Event('input'));
             } else {
@@ -3336,9 +5368,117 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // Editing must not silently drop catalog data the form never shows
+    // (image, sensor model, shutter, spectrum, aperture, ...). Fields the form
+    // DOES show are authoritative, so clearing one actually clears it.
+    function applyProductEdit(existing, newItem, formOptionalKeys) {
+        const merged = Object.assign({}, existing, newItem);
+        formOptionalKeys.forEach(key => {
+            if (!(key in newItem)) delete merged[key];
+        });
+        return merged;
+    }
+
+    // ===== PRODUCT IMAGE PICKER (CRUD modal) =====
+    const CRUD_IMAGE_MAX_PX = 480;              // table thumb is 52px, lightbox ~300px
+    const CRUD_IMAGE_MAX_BYTES = 180 * 1024;    // keeps localStorage well inside quota
+    let crudImageData = '';                     // data: URL once an admin uploads a file
+
+    const crudImageEls = () => ({
+        box: document.getElementById('crud-product-image-preview'),
+        img: document.getElementById('crud-product-image-img'),
+        path: document.getElementById('crud-product-image-path'),
+        file: document.getElementById('crud-product-image-file'),
+        hint: document.getElementById('crud-product-image-hint')
+    });
+
+    function setCrudImageHint(text, kind) {
+        const { hint } = crudImageEls();
+        if (!hint) return;
+        hint.textContent = text || '';
+        hint.classList.toggle('is--error', kind === 'error');
+        hint.classList.toggle('is--warn', kind === 'warn');
+    }
+
+    function refreshCrudImagePreview() {
+        const { box, img, path } = crudImageEls();
+        if (!box || !img) return;
+        const src = crudImageData || (path ? path.value.trim() : '');
+        if (path) path.disabled = !!crudImageData;
+        if (!src) {
+            img.removeAttribute('src');
+            box.classList.add('is--empty');
+            return;
+        }
+        img.onerror = () => box.classList.add('is--empty');
+        img.onload = () => box.classList.remove('is--empty');
+        img.src = src;
+    }
+
+    function resetCrudImage(value) {
+        const { path, file } = crudImageEls();
+        const val = value || '';
+        crudImageData = /^data:image\//i.test(val) ? val : '';
+        if (path) path.value = crudImageData ? '' : val;
+        if (file) file.value = '';
+        setCrudImageHint(crudImageData ? tr('imgUsingUploaded') : '');
+        refreshCrudImagePreview();
+    }
+
+    function currentCrudImageValue() {
+        const { path } = crudImageEls();
+        return crudImageData || (path ? path.value.trim() : '');
+    }
+
+    const dataUrlBytes = (url) => {
+        const i = url.indexOf(',');
+        return i < 0 ? url.length : Math.ceil((url.length - i - 1) * 0.75);
+    };
+
+    // Shrink in the browser: the app has no server, so the picture is stored
+    // inline and has to stay small enough for localStorage.
+    function downscaleImageFile(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onerror = () => reject(new Error(tr('errReadFile')));
+            reader.onload = () => {
+                const im = new Image();
+                im.onerror = () => reject(new Error(tr('errNotImage')));
+                im.onload = () => {
+                    const scale = Math.min(1, CRUD_IMAGE_MAX_PX / Math.max(im.width, im.height));
+                    const w = Math.max(1, Math.round(im.width * scale));
+                    const h = Math.max(1, Math.round(im.height * scale));
+
+                    const cv = document.createElement('canvas');
+                    cv.width = w; cv.height = h;
+                    cv.getContext('2d').drawImage(im, 0, 0, w, h);
+                    const png = cv.toDataURL('image/png');
+
+                    const cv2 = document.createElement('canvas');
+                    cv2.width = w; cv2.height = h;
+                    const c2 = cv2.getContext('2d');
+                    c2.fillStyle = '#ffffff';
+                    c2.fillRect(0, 0, w, h);
+                    c2.drawImage(im, 0, 0, w, h);
+                    const jpg = cv2.toDataURL('image/jpeg', 0.85);
+
+                    // Keep transparency when the source had it and PNG stays small;
+                    // otherwise take whichever encoding is smaller.
+                    const alphaSource = /png|webp|gif/i.test(file.type || '');
+                    const pick = (alphaSource && dataUrlBytes(png) <= CRUD_IMAGE_MAX_BYTES)
+                        ? png
+                        : (png.length <= jpg.length ? png : jpg);
+                    resolve({ dataUrl: pick, bytes: dataUrlBytes(pick), w, h });
+                };
+                im.src = reader.result;
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
     function openProductCrudModal(type, mode, targetModel = null) {
         if (!canPerformAction(currentUser, mode === 'edit' ? 'edit' : 'create')) {
-            alert('Bạn chưa có quyền Thêm / Sửa dữ liệu. Vui lòng liên hệ Admin.');
+            alert(tr('errNoWritePerm'));
             return;
         }
         if (!crudModal) return;
@@ -3380,17 +5520,20 @@ document.addEventListener('DOMContentLoaded', () => {
             if (fpsEl) fpsEl.value = item && item.fpsShutter ? item.fpsShutter : '';
             if (ifEl) ifEl.value = item && item.interface ? item.interface : '';
             if (mntEl) mntEl.value = item && item.mount ? item.mount : '';
+            resetCrudImage(item ? item.image : '');
         } else if (type === 'fa') {
             const item = mode === 'edit' ? lensData.find(l => l.model === targetModel) : null;
             document.getElementById('crud-fa-model').value = item ? item.model : '';
             document.getElementById('crud-fa-focal').value = item ? (item.focalLength || '') : '';
             document.getElementById('crud-fa-image').value = item ? (item.imageSize || '') : '';
+            resetCrudImage(item ? item.image : '');
         } else if (type === 'tele') {
             const item = mode === 'edit' ? teleLensData.find(l => l.model === targetModel) : null;
             document.getElementById('crud-tele-model').value = item ? item.model : '';
             document.getElementById('crud-tele-sensor').value = item ? (item.sensorSize || '') : '';
             document.getElementById('crud-tele-wd').value = item ? (item.workingDistance || '') : '';
             document.getElementById('crud-tele-mag').value = item ? (item.mag || getTeleLensMag(item) || '') : '';
+            resetCrudImage(item ? item.image : '');
         }
 
         crudModal.style.display = 'flex';
@@ -3400,7 +5543,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function deleteProductByModel(type, modelName) {
         if (!canPerformAction(currentUser, 'delete')) {
-            alert('Bạn chưa có quyền Xóa dữ liệu. Vui lòng liên hệ Admin.');
+            alert(tr('errNoDeletePerm'));
             return;
         }
         if (!modelName) return;
@@ -3438,6 +5581,49 @@ document.addEventListener('DOMContentLoaded', () => {
             if (e.target === crudModal) closeProductCrudModal();
         });
     }
+
+    // ----- image picker wiring -----
+    (function wireCrudImagePicker() {
+        const pickBtn = document.getElementById('crud-product-image-pick');
+        const clearBtn = document.getElementById('crud-product-image-clear');
+        const { file, path } = crudImageEls();
+        if (pickBtn && file) pickBtn.addEventListener('click', () => file.click());
+        if (clearBtn) clearBtn.addEventListener('click', () => resetCrudImage(''));
+        if (path) path.addEventListener('input', () => {
+            crudImageData = '';
+            setCrudImageHint('');
+            refreshCrudImagePreview();
+        });
+        if (file) file.addEventListener('change', () => {
+            const f = file.files && file.files[0];
+            if (!f) return;
+            if (!/^image\//i.test(f.type)) {
+                setCrudImageHint(tr('errPickImageFile'), 'error');
+                file.value = '';
+                return;
+            }
+            setCrudImageHint(tr('imgProcessing'));
+            downscaleImageFile(f).then(({ dataUrl, bytes, w, h }) => {
+                if (bytes > CRUD_IMAGE_MAX_BYTES) {
+                    crudImageData = '';
+                    file.value = '';
+                    setCrudImageHint(trf('imgTooBigFmt', Math.round(bytes / 1024),
+                        Math.round(CRUD_IMAGE_MAX_BYTES / 1024)), 'error');
+                    refreshCrudImagePreview();
+                    return;
+                }
+                crudImageData = dataUrl;
+                if (path) path.value = '';
+                setCrudImageHint(trf('imgUploadedFmt', w, h, Math.round(bytes / 1024)));
+                refreshCrudImagePreview();
+            }).catch(err => {
+                crudImageData = '';
+                file.value = '';
+                setCrudImageHint(err.message || tr('errImageFailed'), 'error');
+                refreshCrudImagePreview();
+            });
+        });
+    })();
 
     if (crudForm) {
         crudForm.addEventListener('submit', (e) => {
@@ -3482,10 +5668,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (fpsShutter) newItem.fpsShutter = fpsShutter;
                 if (iface) newItem.interface = iface;
                 if (mount) newItem.mount = mount;
+                const camImage = currentCrudImageValue();
+                if (camImage) newItem.image = camImage;
 
                 if (mode === 'edit') {
                     const idx = cameraData.findIndex(c => c.model === originalModel);
-                    if (idx !== -1) cameraData[idx] = newItem;
+                    if (idx !== -1) cameraData[idx] = applyProductEdit(cameraData[idx], newItem,
+                        ['dimensions', 'pixelSize', 'fpsShutter', 'interface', 'mount', 'image']);
                     if (originalModel && originalModel !== model) markModelDeleted('camera', originalModel);
                 } else {
                     cameraData.unshift(newItem);
@@ -3512,9 +5701,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 const newItem = { model, focalLength, imageSize };
+                const faImage = currentCrudImageValue();
+                if (faImage) newItem.image = faImage;
                 if (mode === 'edit') {
                     const idx = lensData.findIndex(l => l.model === originalModel);
-                    if (idx !== -1) lensData[idx] = newItem;
+                    // Keep catalog data the form does not expose (brand, mp, resolution, ...)
+                    if (idx !== -1) lensData[idx] = applyProductEdit(lensData[idx], newItem, ['image']);
                     if (originalModel && originalModel !== model) markModelDeleted('fa', originalModel);
                 } else {
                     lensData.unshift(newItem);
@@ -3540,9 +5732,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 const newItem = { model, sensorSize, workingDistance };
                 if (mag) newItem.mag = mag;
+                const teleImage = currentCrudImageValue();
+                if (teleImage) newItem.image = teleImage;
                 if (mode === 'edit') {
                     const idx = teleLensData.findIndex(l => l.model === originalModel);
-                    if (idx !== -1) teleLensData[idx] = newItem;
+                    // Keep catalog metadata the form does not expose (brand, aperture, spectrum, ...)
+                    if (idx !== -1) teleLensData[idx] = applyProductEdit(teleLensData[idx], newItem, ['mag', 'image']);
                     if (originalModel && originalModel !== model) markModelDeleted('tele', originalModel);
                 } else {
                     teleLensData.unshift(newItem);
@@ -3620,7 +5815,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             const selectedRow = document.querySelector('#camera-tbody tr.selected-row');
             if (!selectedRow) {
-                alert('Vui lòng tích chọn 1 camera để sửa.');
+                alert(tr('alertPickOneCamera'));
                 return;
             }
             const modelName = selectedRow.querySelector('.model-name')?.textContent;
@@ -3633,11 +5828,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const checkedModels = Array.from(selectedCameraModels);
             if (checkedModels.length > 0) {
                 if (!canPerformAction(currentUser, 'delete')) {
-                    alert('Bạn chưa có quyền Xóa dữ liệu. Vui lòng liên hệ Admin.');
+                    alert(tr('errNoDeletePerm'));
                     return;
                 }
                 const msg = currentLang === 'vi'
-                    ? `Xác nhận xóa ${checkedModels.length} camera đã chọn?`
+                    ? trf('confirmDeleteCamerasFmt', checkedModels.length)
                     : `Confirm deletion of ${checkedModels.length} selected camera(s)?`;
                 if (!confirm(msg)) return;
                 checkedModels.forEach(modelName => {
@@ -3655,7 +5850,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             const selectedRow = document.querySelector('#camera-tbody tr.selected-row');
             if (!selectedRow) {
-                alert('Vui lòng tích chọn camera cần xóa.');
+                alert(tr('alertPickCamerasDelete'));
                 return;
             }
             const modelName = selectedRow.querySelector('.model-name')?.textContent;
@@ -3710,7 +5905,9 @@ document.addEventListener('DOMContentLoaded', () => {
                             saveLensData();
                             saveTeleLensData();
 
-                            // Re-render
+                            // Re-render from page 1 (the whole dataset was replaced)
+                            resetLensPage('fa');
+                            resetLensPage('tele');
                             renderTable(cameraData);
                             renderLensTable(lensData);
                             renderTeleTable(teleLensData);
@@ -3734,396 +5931,1227 @@ document.addEventListener('DOMContentLoaded', () => {
         logoutBtn.addEventListener('click', typeof handleLogout === 'function' ? handleLogout : () => { });
     }
 
-    // ===== LIGHTING SIMULATION LOGIC =====
-    const lightUploadArea = document.getElementById('light-upload-area');
-    const lightFileInput = document.getElementById('light-file-input');
-    const lightSimImage = document.getElementById('light-sim-image');
-    const lightPreviewWrapper = document.getElementById('light-preview-wrapper');
-    const noImagePlaceholder = document.querySelector('.no-image-placeholder');
-    const lightModeButtons = document.querySelectorAll('.light-mode-btn');
-    const lightIntensity = document.getElementById('light-intensity');
-    const lightContrast = document.getElementById('light-contrast');
-    const lightThreshold = document.getElementById('light-threshold');
-    const lightEdge = document.getElementById('light-edge');
-    const thresholdContainer = document.getElementById('threshold-container');
-    const edgeContainer = document.getElementById('edge-container');
-    const lightCameraBtn = document.getElementById('light-camera-btn');
-    const cameraPreviewContainer = document.getElementById('camera-preview-container');
-    const cameraVideo = document.getElementById('camera-video');
-    const cameraCaptureBtn = document.getElementById('camera-capture-btn');
+    // ===== LIGHTING SIMULATION — REAL-TIME 3D PBR OPTICAL RIG =====
+    // Industrial vision lighting is about where the light comes from, not about
+    // filtering a photo. Each light source here is built as real geometry plus a
+    // procedural environment map, so a flat mirror face really does reflect the
+    // zenith into a top-down camera (bright under coaxial, black under dark field)
+    // and a scratch really does catch a low-angle ring. Nothing is loaded from
+    // disk: every texture is drawn into a canvas at runtime.
+    (function initLightingLab3D() {
+        const stage = document.getElementById('lab-stage');
+        const canvas3DLab = document.getElementById('light-3d-canvas');
+        const fallbackEl = document.getElementById('lab-stage-fallback');
+        if (!stage || !canvas3DLab) return;
 
-    // processingCanvas is declared at the top of DOMContentLoaded scope
-    processingCanvas = document.createElement('canvas');
-    let originalLightImageData = null;
-    let cameraStream = null;
+        if (typeof THREE === 'undefined') {
+            if (fallbackEl) fallbackEl.style.display = 'flex';
+            return;
+        }
 
-    // Handle Image Upload
-    if (lightUploadArea) {
-        lightUploadArea.addEventListener('click', () => lightFileInput.click());
-
-        lightUploadArea.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            lightUploadArea.style.borderColor = 'var(--accent)';
-        });
-
-        lightUploadArea.addEventListener('dragleave', () => {
-            lightUploadArea.style.borderColor = 'var(--glass-border)';
-        });
-
-        lightUploadArea.addEventListener('drop', (e) => {
-            e.preventDefault();
-            const file = e.dataTransfer.files[0];
-            if (file && file.type.startsWith('image/')) {
-                handleLightImage(file);
-            }
-        });
-    }
-
-    if (lightFileInput) {
-        lightFileInput.addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            if (file) handleLightImage(file);
-        });
-    }
-
-    function handleLightImage(file) {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            const img = new Image();
-            img.onload = () => {
-                lightSimImage.src = img.src;
-                lightSimImage.style.display = 'block';
-                noImagePlaceholder.style.display = 'none';
-
-                // Prepare Canvas for processing
-                processingCanvas.width = img.naturalWidth;
-                processingCanvas.height = img.naturalHeight;
-                const ctx = processingCanvas.getContext('2d');
-                ctx.drawImage(img, 0, 0);
-                originalLightImageData = ctx.getImageData(0, 0, processingCanvas.width, processingCanvas.height);
-
-                applyLightingEffects();
-            };
-            img.src = e.target.result;
+        // ---------- State ----------
+        const LAB = {
+            sample: 'metal',
+            mode: 'none',
+            wavelength: 'white',
+            intensity: 1.0,     // 0 .. 2
+            angleDeg: 45,       // elevation of the beam above the part, degrees
+            mono: false,
+            view: 'camera',
+            uploadedTexture: null
         };
-        reader.readAsDataURL(file);
-    }
 
-    // Camera Logic
-    if (lightCameraBtn) {
-        lightCameraBtn.addEventListener('click', async () => {
-            if (cameraStream) return; // Already running
+        const WAVELENGTHS = {
+            white: { hex: 0xffffff, css: '#ffffff', label: ['Tr\u1eafng 6500K', 'White 6500K'] },
+            red: { hex: 0xff2a1a, css: '#ff2a1a', label: ['\u0110\u1ecf 630nm', 'Red 630nm'] },
+            green: { hex: 0x2bff5a, css: '#2bff5a', label: ['L\u1ee5c 525nm', 'Green 525nm'] },
+            blue: { hex: 0x3a7bff, css: '#3a7bff', label: ['Lam 470nm', 'Blue 470nm'] }
+        };
 
-            try {
-                cameraStream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: 'environment' } // Prefer back camera
-                });
-                cameraVideo.srcObject = cameraStream;
-                cameraPreviewContainer.style.display = 'block';
-                lightCameraBtn.innerHTML = '<i data-lucide="camera-off"></i><span>Stop Camera</span>';
-                if (typeof lucide !== 'undefined') lucide.createIcons();
-            } catch (err) {
-                console.error("Error accessing camera:", err);
-                alert("Unable to access camera. Please verify device permissions.");
+        const LIGHT_LABEL = {
+            'none': 'Normal',
+            'coaxial': 'Coaxial',
+            'dome': 'Dome Light',
+            'ring-flat': 'Ring Flat',
+            'ring-45': 'Ring Low Angle 45°',
+            'ring-low': 'Ring Low Angle 90°',
+            'bar-1': '1 Bar Light',
+            'bar-2': '2 Bar Light',
+            'bar-square': 'Square Bar Light',
+            'backlight': 'Backlight'
+        };
+
+        // The angle slider always means one thing: the elevation of the incoming
+        // beam above the surface of the part, in degrees. That is exactly what the
+        // environment map and the fixture geometry are built from, so there is no
+        // hidden conversion anywhere. The angle printed on a real ring light is
+        // measured the other way, from the optical axis, so a catalogue "45°" ring
+        // arrives at about 45° above the surface and a "90°" low angle ring arrives
+        // almost flat. The defaults below follow that.
+        // Takes the Vietnamese or the English half of a [vi, en] pair.
+        const pickLang = (p) => Array.isArray(p) ? (isEN() ? p[1] : p[0]) : p;
+        const LBL_INCIDENCE = ['G\u00f3c t\u1edbi so v\u1edbi m\u1eb7t v\u1eadt', 'Incidence angle above the part'];
+        const LBL_GRAZING = ['G\u00f3c s\u01b0\u1ee3t so v\u1edbi m\u1eb7t v\u1eadt', 'Grazing angle above the part'];
+        const LBL_BAR = ['G\u00f3c chi\u1ebfu c\u1ee7a thanh', 'Bar aiming angle'];
+        const ANGLE_MODES = {
+            'ring-flat': { fam: 'ring-flat', label: LBL_INCIDENCE, min: 55, max: 85, def: 68 },
+            'ring-45': { fam: 'ring-45', label: LBL_INCIDENCE, min: 35, max: 58, def: 45 },
+            'ring-low': { fam: 'ring-low', label: LBL_GRAZING, min: 3, max: 25, def: 12 },
+            'bar-1': { fam: 'bar', label: LBL_BAR, min: 10, max: 75, def: 35 },
+            'bar-2': { fam: 'bar', label: LBL_BAR, min: 10, max: 75, def: 35 },
+            'bar-square': { fam: 'bar', label: LBL_BAR, min: 10, max: 75, def: 40 }
+        };
+
+        function elevDeg() {
+            return ANGLE_MODES[LAB.mode] ? LAB.angleDeg : 45;
+        }
+
+        // Ring fixtures. R is the nominal radius. The rig keeps the ring below
+        // maxY so a steep angle cannot push it up past the camera; it shrinks the
+        // radius instead, which is what a real flat ring does.
+        const RING_SPEC = {
+            'ring-flat': { R: 58, N: 14, E: 0.105, ledR: 3.0, tube: 7, minY: 25, maxY: 165 },
+            'ring-45': { R: 76, N: 14, E: 0.105, ledR: 3.0, tube: 7, minY: 12, maxY: 165 },
+            'ring-low': { R: 62, N: 18, E: 0.100, ledR: 2.6, tube: 6, minY: 4, maxY: 60, spot: true }
+        };
+
+        // Where the bars sit, as azimuth angles around the part. len 0 means the
+        // bar is sized from the radius so four of them close into a square.
+        const BAR_SPEC = {
+            'bar-1': { az: [Math.PI], lux: 3.4, len: 150, uHalf: 0.17 },
+            'bar-2': { az: [Math.PI, 0], lux: 2.4, len: 150, uHalf: 0.16 },
+            'bar-square': { az: [Math.PI, 0, Math.PI / 2, -Math.PI / 2], lux: 1.8, len: 0, uHalf: 0.13 }
+        };
+
+        // Every string is a [Vietnamese, English] pair; pickLang() takes the
+        // side that matches the language switch in the top bar.
+        const TIPS = {
+            'none': {
+                text: ['\u00c1nh s\u00e1ng ph\u00f2ng th\u00f4ng th\u01b0\u1eddng \u2014 ch\u1ec9 d\u00f9ng l\u00e0m m\u1ed1c so s\u00e1nh, h\u1ea7u nh\u01b0 kh\u00f4ng l\u00e0m n\u1ed5i l\u1ed7i.', 'Ordinary room light \u2014 a baseline for comparison; it brings out almost no defects.'],
+                pros: [['Kh\u00f4ng c\u1ea7n thi\u1ebft b\u1ecb', 'No hardware needed'], ['Th\u1ea5y \u0111\u01b0\u1ee3c m\u00e0u s\u1eafc t\u1ef1 nhi\u00ean', 'Natural colours stay visible']],
+                cons: [['T\u01b0\u01a1ng ph\u1ea3n th\u1ea5p, l\u1ed7i b\u1ec1 m\u1eb7t g\u1ea7n nh\u01b0 v\u00f4 h\u00ecnh', 'Low contrast; surface defects are nearly invisible'], ['Thay \u0111\u1ed5i theo \u00e1nh s\u00e1ng nh\u00e0 x\u01b0\u1edfng n\u00ean kh\u00f4ng l\u1eb7p l\u1ea1i \u0111\u01b0\u1ee3c', 'Varies with factory lighting, so results do not repeat']]
+            },
+            'coaxial': {
+                text: ['\u0110\u00e8n \u0111\u1ed3ng tr\u1ee5c \u2014 \u00e1nh s\u00e1ng \u0111i d\u1ecdc tr\u1ee5c camera qua k\u00ednh b\u00e1n m\u1ea1, t\u1edbi vu\u00f4ng g\u00f3c v\u1edbi m\u1eb7t v\u1eadt.', 'Coaxial light \u2014 the beam runs down the camera axis through a splitter and hits the part head-on.'],
+                pros: [['B\u1ec1 m\u1eb7t ph\u1eb3ng b\u00f3ng ph\u1ea3n chi\u1ebfu s\u00e1ng r\u1ef1c', 'A flat, glossy face reflects back bright'], ['Kh\u1eafc laser, d\u1eadp ch\u00ecm, DataMatrix tr\u00ean kim lo\u1ea1i n\u1ed5i \u0111en r\u00f5', 'Laser etching, stamped marks and DataMatrix on metal read dark and sharp'], ['Kh\u00f4ng c\u00f3 b\u00f3ng \u0111\u1ed5', 'No cast shadows']],
+                cons: [['Ch\u1ec9 hi\u1ec7u qu\u1ea3 v\u1edbi b\u1ec1 m\u1eb7t ph\u1eb3ng v\u00e0 b\u00f3ng', 'Only works on flat, glossy surfaces'], ['M\u1ea5t t\u1edbi m\u1ed9t n\u1eeda \u00e1nh s\u00e1ng qua k\u00ednh b\u00e1n m\u1ea1', 'The beam splitter throws away about half the light'], ['M\u1eb7t cong hay nghi\u00eang s\u1ebd t\u1ed1i \u0111en', 'Curved or tilted faces go black']]
+            },
+            'dome': {
+                text: ['\u0110\u00e8n v\u00f2m khu\u1ebfch t\u00e1n \u2014 \u00e1nh s\u00e1ng t\u1edbi t\u1eeb m\u1ecdi h\u01b0\u1edbng c\u1ee7a b\u00e1n c\u1ea7u, kh\u00f4ng c\u00f3 h\u01b0\u1edbng \u01b0u ti\u00ean.', 'Diffuse dome \u2014 light arrives from every direction of the hemisphere, with no preferred angle.'],
+                pros: [['Tri\u1ec7t ti\u00eau \u0111i\u1ec3m l\u00f3a tr\u00ean b\u1ec1 m\u1eb7t cong v\u00e0 m\u1ed1i h\u00e0n thi\u1ebfc', 'Kills hot spots on curved surfaces and solder joints'], ['Chi\u1ebfu \u0111\u1ec1u tr\u00ean v\u1eadt nh\u0103n, g\u1ea5p, kim lo\u1ea1i b\u00f3ng', 'Even light on wrinkled, folded or shiny metal parts'], ['\u1ed4n \u0111\u1ecbnh khi v\u1eadt l\u1ec7ch v\u1ecb tr\u00ed ho\u1eb7c xoay', 'Stable when the part shifts or rotates']],
+                cons: [['T\u01b0\u01a1ng ph\u1ea3n th\u1ea5p, kh\u00f4ng l\u00e0m n\u1ed5i v\u1ebft x\u01b0\u1edbc nh\u1ecf', 'Low contrast; fine scratches stay hidden'], ['V\u00f2m che m\u1ea5t kh\u00f4ng gian thao t\u00e1c, c\u1ea7n l\u1ed7 cho \u1ed1ng k\u00ednh', 'The dome eats working space and needs a hole for the lens'], ['Gi\u00e1 cao v\u00e0 c\u1ed3ng k\u1ec1nh nh\u1ea5t trong nh\u00f3m', 'The bulkiest and most expensive of the group']]
+            },
+            'ring-flat': {
+                text: ['\u0110\u00e8n v\u00f2ng ph\u1eb3ng \u2014 v\u00f2ng LED l\u1eafp quanh \u1ed1ng k\u00ednh, chi\u1ebfu g\u1ea7n nh\u01b0 th\u1eb3ng xu\u1ed1ng.', 'Flat ring light \u2014 an LED ring around the lens firing almost straight down.'],
+                pros: [['S\u00e1ng m\u1ea1nh, \u0111\u1ec1u, l\u1eafp nhanh v\u00e0 r\u1ebb nh\u1ea5t', 'Bright, even, quick to fit and the cheapest option'], ['H\u1ee3p ki\u1ec3m tra t\u1ed5ng qu\u00e1t, \u0111\u1ecdc k\u00fd t\u1ef1 tr\u00ean n\u1ec1n nh\u00e1m', 'Good for general inspection and reading characters on matt surfaces'], ['Th\u1ea5y \u0111\u01b0\u1ee3c m\u00e0u s\u1eafc v\u00e0 n\u1ed9i dung b\u1ec1 m\u1eb7t', 'Colour and surface content stay readable']],
+                cons: [['T\u1ea1o v\u00f2ng l\u00f3a tr\u00ean b\u1ec1 m\u1eb7t b\u00f3ng v\u00e0 m\u1ed1i h\u00e0n thi\u1ebfc', 'Leaves a ring of glare on glossy surfaces and solder'], ['D\u1ec5 ch\u00f3i \u1edf t\u00e2m \u1ea3nh v\u1edbi chi ti\u1ebft cong', 'Blows out the centre of the frame on curved parts'], ['Kh\u00f4ng l\u00e0m n\u1ed5i khuy\u1ebft t\u1eadt n\u00f4ng', 'Does not bring out shallow defects']]
+            },
+            'ring-45': {
+                text: ['\u0110\u00e8n v\u00f2ng g\u00f3c th\u1ea5p 45\u00b0 \u2014 LED nghi\u00eang 45\u00b0, n\u1eb1m gi\u1eefa Ring Flat v\u00e0 Low Angle 90\u00b0.', '45\u00b0 low angle ring \u2014 LEDs tilted 45\u00b0, halfway between a flat ring and a 90\u00b0 low angle ring.'],
+                pros: [['V\u1eeba \u0111\u1ee7 s\u00e1ng \u0111\u1ec3 \u0111\u1ecdc b\u1ec1 m\u1eb7t, v\u1eeba l\u00e0m n\u1ed5i bi\u00ean d\u1ea1ng v\u00e0 g\u1edd', 'Bright enough to read the surface while still raising edges and steps'], ['\u00cdt l\u00f3a t\u00e2m h\u01a1n Ring Flat tr\u00ean v\u1eadt h\u01a1i b\u00f3ng', 'Less central glare than a flat ring on semi-glossy parts'], ['Ph\u00f9 h\u1ee3p ki\u1ec3m tra ch\u00e2n linh ki\u1ec7n, bavia, m\u00e9p d\u1eadp', 'Suits component legs, burrs and stamped edges']],
+                cons: [['V\u1eabn c\u00f2n v\u1ec7t l\u00f3a d\u1ea1ng v\u00f2ng tr\u00ean m\u1eb7t g\u01b0\u01a1ng', 'A ring of glare still shows on mirror finishes'], ['Nh\u1ea1y v\u1edbi chi\u1ec1u cao \u0111\u1eb7t \u0111\u00e8n, ph\u1ea3i canh l\u1ea1i khi \u0111\u1ed5i v\u1eadt', 'Sensitive to mounting height; needs re-aiming for a new part'], ['Kh\u00f4ng \u0111en n\u1ec1n m\u1ea1nh nh\u01b0 g\u00f3c 90\u00b0', 'Does not darken the background as strongly as 90\u00b0']]
+            },
+            'ring-low': {
+                text: ['\u0110\u00e8n v\u00f2ng g\u00f3c th\u1ea5p 90\u00b0 (dark field) \u2014 chi\u1ebfu s\u01b0\u1ee3t g\u1ea7n song song m\u1eb7t v\u1eadt.', '90\u00b0 low angle ring (dark field) \u2014 grazing light almost parallel to the surface.'],
+                pros: [['V\u1ebft x\u01b0\u1edbc, n\u1ee9t, b\u1ee5i, g\u1edd n\u1ed5i s\u00e1ng r\u1ef1c tr\u00ean n\u1ec1n \u0111en', 'Scratches, cracks, dust and raised edges glow against a black field'], ['N\u1ed5i b\u1eadt ch\u1eef d\u1eadp n\u1ed5i v\u00e0 bi\u00ean l\u1ed7', 'Embossed text and hole edges stand out'], ['T\u01b0\u01a1ng ph\u1ea3n cao nh\u1ea5t cho khuy\u1ebft t\u1eadt n\u00f4ng', 'The highest contrast available for shallow defects']],
+                cons: [['B\u1ec1 m\u1eb7t ph\u1eb3ng th\u00e0nh \u0111en ho\u00e0n to\u00e0n, kh\u00f4ng \u0111\u1ecdc \u0111\u01b0\u1ee3c n\u1ed9i dung b\u1ec1 m\u1eb7t', 'A flat surface goes completely black, so its content is unreadable'], ['Ph\u1ea3i \u0111\u1eb7t r\u1ea5t s\u00e1t v\u1eadt, kh\u00f3 b\u1ed1 tr\u00ed tr\u00ean line', 'Must sit very close to the part, which is hard to fit on a line'], ['Nh\u1ea1y v\u1edbi dung sai chi\u1ec1u cao c\u1ee7a chi ti\u1ebft', 'Sensitive to part-height tolerance']]
+            },
+            'bar-1': {
+                text: ['M\u1ed9t thanh \u0111\u00e8n \u2014 chi\u1ebfu xi\u00ean t\u1eeb m\u1ed9t ph\u00eda, t\u1ea1o b\u00f3ng \u0111\u1ed5 c\u00f3 h\u01b0\u1edbng.', 'A single bar light \u2014 angled from one side, casting directional shadows.'],
+                pros: [['L\u00e0m n\u1ed5i v\u00e2n b\u1ec1 m\u1eb7t, chi\u1ec1u cao, \u0111\u1ed9 d\u00e0y linh ki\u1ec7n', 'Brings out surface texture, height and component thickness'], ['D\u1ec5 ch\u1ec9nh g\u00f3c theo h\u01b0\u1edbng l\u1ed7i c\u1ea7n soi', 'Easy to aim along the direction of the defect'], ['Gi\u00e1 r\u1ebb, d\u1ec5 l\u1eafp tr\u00ean b\u0103ng t\u1ea3i d\u00e0i', 'Cheap and easy to mount along a long conveyor']],
+                cons: [['Chi\u1ebfu kh\u00f4ng \u0111\u1ec1u, ph\u00eda xa \u0111\u00e8n b\u1ecb t\u1ed1i', 'Uneven light; the far side falls dark'], ['B\u00f3ng \u0111\u1ed5 c\u00f3 th\u1ec3 che m\u1ea5t l\u1ed7i n\u1eb1m khu\u1ea5t', 'Its shadow can hide a defect behind a feature'], ['K\u1ebft qu\u1ea3 \u0111\u1ed5i theo h\u01b0\u1edbng \u0111\u1eb7t v\u1eadt', 'The result changes with the part orientation']]
+            },
+            'bar-2': {
+                text: ['Hai thanh \u0111\u00e8n \u0111\u1ed1i x\u1ee9ng hai b\u00ean \u2014 v\u1eabn chi\u1ebfu xi\u00ean nh\u01b0ng b\u00f9 v\u00f9ng t\u1ed1i cho nhau.', 'Two bar lights facing each other \u2014 still angled, but each fills the other dark side.'],
+                pros: [['Gi\u1eef \u0111\u01b0\u1ee3c hi\u1ec7u \u1ee9ng n\u1ed5i kh\u1ed1i m\u00e0 \u0111\u1ec1u h\u01a1n m\u1ed9t thanh', 'Keeps the relief effect but lights more evenly than one bar'], ['H\u1ebft v\u00f9ng t\u1ed1i m\u1ed9t ph\u00eda, \u1ed5n \u0111\u1ecbnh khi v\u1eadt l\u1ec7ch tr\u00e1i ph\u1ea3i', 'No dark side left; stable when the part shifts left or right'], ['Hay d\u00f9ng soi b\u1ec1 m\u1eb7t d\u00e0i: thanh nh\u00f4m, d\u00e2y, t\u1ea5m', 'Common on long surfaces: extrusions, cable, sheet']],
+                cons: [['V\u1eabn c\u00f2n t\u1ed1i \u1edf hai c\u1ea1nh c\u00f2n l\u1ea1i', 'The other two edges are still dark'], ['Hai b\u00f3ng \u0111\u1ed5 ng\u01b0\u1ee3c nhau c\u00f3 th\u1ec3 l\u00e0m m\u1edd g\u1edd c\u1ea1n', 'Two opposing shadows can wash out a shallow step'], ['T\u1ed1n g\u1ea5p \u0111\u00f4i kh\u00f4ng gian v\u00e0 d\u00e2y', 'Twice the space and wiring']]
+            },
+            'bar-square': {
+                text: ['\u0110\u00e8n vu\u00f4ng b\u1ed1n thanh \u2014 b\u1ed1n thanh LED gh\u00e9p th\u00e0nh khung vu\u00f4ng quanh v\u1eadt.', 'Square bar light \u2014 four LED bars joined into a square frame around the part.'],
+                pros: [['Chi\u1ebfu xi\u00ean \u0111\u1ec1u t\u1eeb b\u1ed1n ph\u00eda, g\u1ea7n nh\u01b0 kh\u00f4ng c\u00f2n v\u00f9ng t\u1ed1i', 'Angled light from all four sides, with almost no dark area left'], ['Thay \u0111\u01b0\u1ee3c \u0111\u00e8n v\u00f2ng khi c\u1ea7n FOV vu\u00f4ng, r\u1ed9ng', 'Replaces a ring light when the field of view is square and wide'], ['T\u1eebng thanh t\u1eaft b\u1eadt \u0111\u01b0\u1ee3c \u0111\u1ec3 \u0111\u1ed5i h\u01b0\u1edbng chi\u1ebfu', 'Each bar can be switched off to change the lighting direction']],
+                cons: [['B\u1ed1n g\u00f3c khung v\u1eabn t\u1ed1i h\u01a1n gi\u1eefa c\u1ea1nh', 'The four corners stay darker than the middle of each side'], ['C\u1ed3ng k\u1ec1nh, chi\u1ebfm di\u1ec7n t\u00edch quanh tr\u1ea1m', 'Bulky; takes up room around the station'], ['Tr\u00ean v\u1eadt b\u00f3ng v\u1eabn th\u1ea5y b\u1ed1n v\u1ec7t l\u00f3a d\u1ea1ng thanh', 'On a glossy part you still see four bar-shaped reflections']]
+            },
+            'backlight': {
+                text: ['\u0110\u00e8n n\u1ec1n \u2014 t\u1ea5m s\u00e1ng \u0111\u1eb7t sau v\u1eadt, camera nh\u00ecn b\u00f3ng \u0111en.', 'Backlight \u2014 a lit panel behind the part; the camera sees a silhouette.'],
+                pros: [['Bi\u00ean d\u1ea1ng s\u1eafc n\u00e9t tuy\u1ec7t \u0111\u1ed1i, l\u00fd t\u01b0\u1edfng \u0111\u1ec3 \u0111o k\u00edch th\u01b0\u1edbc 2D', 'Razor-sharp outline, ideal for 2D dimensional measurement'], ['Soi l\u1ed7, soi th\u00f4ng/t\u1eafc, \u0111\u1ebfm chi ti\u1ebft', 'Checks holes, blockages and part counts'], ['K\u1ebft qu\u1ea3 \u1ed5n \u0111\u1ecbnh nh\u1ea5t, \u00edt ph\u1ee5 thu\u1ed9c b\u1ec1 m\u1eb7t', 'The most repeatable result, barely affected by the surface']],
+                cons: [['Ch\u1ec9 th\u1ea5y b\u00f3ng, ho\u00e0n to\u00e0n m\u1ea5t th\u00f4ng tin b\u1ec1 m\u1eb7t', 'Only the silhouette; all surface information is lost'], ['C\u1ea7n kh\u00f4ng gian v\u00e0 \u0111\u1ed3 g\u00e1 ph\u00eda sau v\u1eadt', 'Needs space and a fixture behind the part'], ['Kh\u00f4ng d\u00f9ng \u0111\u01b0\u1ee3c cho v\u1eadt \u0111\u1eb7t tr\u00ean m\u1eb7t b\u00e0n \u0111\u1eb7c', 'Unusable for a part lying on a solid table']]
             }
-        });
-    }
+        };
 
-    if (cameraCaptureBtn) {
-        cameraCaptureBtn.addEventListener('click', () => {
-            if (!cameraStream) return;
+        // ---------- Renderer / scene ----------
+        let renderer, scene, camOrtho, camPersp, controls, pmrem;
+        let sampleGroup, lightGroup, fixtureGroup, envRT = null;
+        let rafId = null, needsRender = true, lastW = 0, lastH = 0;
+        const disposables = [];
 
-            const tempCanvas = document.createElement('canvas');
-            tempCanvas.width = cameraVideo.videoWidth;
-            tempCanvas.height = cameraVideo.videoHeight;
-            const ctx = tempCanvas.getContext('2d');
-            ctx.drawImage(cameraVideo, 0, 0);
-
-            const dataUrl = tempCanvas.toDataURL('image/png');
-
-            // Set as current image
-            lightSimImage.src = dataUrl;
-            lightSimImage.style.display = 'block';
-            noImagePlaceholder.style.display = 'none';
-
-            // Store for processing
-            processingCanvas.width = tempCanvas.width;
-            processingCanvas.height = tempCanvas.height;
-            const pCtx = processingCanvas.getContext('2d');
-            pCtx.drawImage(tempCanvas, 0, 0);
-            originalLightImageData = pCtx.getImageData(0, 0, processingCanvas.width, processingCanvas.height);
-
-            // Cleanup camera
-            stopCamera();
-            applyLightingEffects();
-        });
-    }
-
-    function stopCamera() {
-        if (cameraStream) {
-            cameraStream.getTracks().forEach(track => track.stop());
-            cameraStream = null;
+        try {
+            renderer = new THREE.WebGLRenderer({
+                canvas: canvas3DLab, antialias: true, alpha: false,
+                preserveDrawingBuffer: true   // so the Image Converter can read the frame
+            });
+        } catch (err) {
+            console.error('Vision Lab: WebGL unavailable', err);
+            if (fallbackEl) fallbackEl.style.display = 'flex';
+            return;
         }
-        cameraPreviewContainer.style.display = 'none';
-        lightCameraBtn.innerHTML = '<i data-lucide="camera"></i><span>Take Snapshot</span>';
-        if (typeof lucide !== 'undefined') lucide.createIcons();
-    }
 
-    // Handle Light Mode Selection
-    const lightTipText = document.getElementById('light-tip-text');
-    const lightingTips = {
-        'none': 'Normal ambient lighting for general viewing.',
-        'coaxial': 'Best for flat specular surfaces, hidden engravings, or reflective barcodes.',
-        'ring-flat': 'General inspection, providing bright and even direct illumination.',
-        'darkfield': 'Highlights surface defects, scratches, dust, and embossed text.',
-        'backlight': 'Ideal for silhouetting parts, measuring dimensions, and edge detection.',
-        'dome': 'Shadow-free lighting for shiny, curved, or irregular surfaces.',
-        'bar': 'Highlights surface texture or creates shadows to show depth.',
-        'diffuse': 'Uniform soft lighting to minimize glare on moderately reflective parts.'
-    };
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.outputEncoding = THREE.sRGBEncoding;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.0;
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        // Inverse-square falloff. Without it every point light reaches the whole
+        // stage at full strength, the ring glare stops being local and the table
+        // blows out to white.
+        renderer.physicallyCorrectLights = true;
 
-    lightModeButtons.forEach(btn => {
-        btn.addEventListener('click', () => {
-            lightModeButtons.forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
+        pmrem = new THREE.PMREMGenerator(renderer);
+        pmrem.compileEquirectangularShader();
 
-            const mode = btn.dataset.light;
-            if (lightTipText) lightTipText.textContent = lightingTips[mode] || lightingTips['none'];
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x05070b);
 
-            // Apply mode class to wrapper
-            lightPreviewWrapper.className = 'preview-wrapper mode-' + mode;
-            applyLightingEffects();
-        });
-    });
+        // Camera View: what the vision camera actually records — orthographic,
+        // straight down, so there is no perspective distortion to confuse readings.
+        const FRAME_MM = 130;
+        camOrtho = new THREE.OrthographicCamera(-FRAME_MM / 2, FRAME_MM / 2, FRAME_MM / 2, -FRAME_MM / 2, 1, 2000);
+        camOrtho.position.set(0, 320, 0);
+        camOrtho.up.set(0, 0, -1);
+        camOrtho.lookAt(0, 0, 0);
 
-    // Handle Sliders
-    if (lightIntensity) lightIntensity.addEventListener('input', applyLightingEffects);
-    if (lightContrast) lightContrast.addEventListener('input', applyLightingEffects);
-    if (lightThreshold) lightThreshold.addEventListener('input', applyLightingEffects);
-    if (lightEdge) lightEdge.addEventListener('input', applyLightingEffects);
+        camPersp = new THREE.PerspectiveCamera(40, 1, 1, 3000);
+        camPersp.position.set(300, 250, 365);
 
-    function applyLightingEffects() {
-        if (!originalLightImageData) return;
+        if (typeof THREE.OrbitControls === 'function') {
+            controls = new THREE.OrbitControls(camPersp, canvas3DLab);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.08;
+            controls.target.set(0, 85, 0);
+            controls.minDistance = 120;
+            controls.maxDistance = 700;
+            controls.enabled = false;        // Camera View is the default
+            controls.update();
+        }
 
-        const mode = document.querySelector('.light-mode-btn.active').dataset.light;
-        const intensity = parseInt(lightIntensity.value) / 100; // Normalize to 0-1.5
-        const contrast = parseInt(lightContrast.value) / 100;   // Normalize to 0-2
-        const threshold = parseInt(lightThreshold.value);
-        const edgeSens = parseInt(lightEdge.value);
+        const activeCam = () => (LAB.view === 'setup' ? camPersp : camOrtho);
 
-        // Show/Hide specific sliders based on mode
-        thresholdContainer.style.display = mode === 'backlight' ? 'block' : 'none';
-        edgeContainer.style.display = mode === 'darkfield' ? 'block' : 'none';
+        // ---------- Procedural texture helpers ----------
+        function newCanvas(w, h) {
+            const c = document.createElement('canvas');
+            c.width = w; c.height = h || w;
+            return c;
+        }
 
-        const ctx = processingCanvas.getContext('2d');
-        const width = originalLightImageData.width;
-        const height = originalLightImageData.height;
-        const imageData = new ImageData(
-            new Uint8ClampedArray(originalLightImageData.data),
-            width,
-            height
-        );
-        const data = imageData.data;
-        const tempData = new Uint8ClampedArray(originalLightImageData.data);
+        function asTexture(cv, srgb, repeat) {
+            const t = new THREE.CanvasTexture(cv);
+            t.wrapS = t.wrapT = THREE.RepeatWrapping;
+            if (srgb) t.encoding = THREE.sRGBEncoding;
+            if (repeat) t.repeat.set(repeat, repeat);
+            t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+            disposables.push(t);
+            return t;
+        }
 
-        // Center point for radial calculations
-        const cx = width / 2;
-        const cy = height / 2;
-        const maxRadius = Math.sqrt(cx * cx + cy * cy);
+        // Turn a grayscale height canvas into a tangent-space normal map. Light
+        // only reveals a scratch if the scratch has a real surface slope.
+        function heightToNormal(heightCanvas, strength) {
+            const w = heightCanvas.width, h = heightCanvas.height;
+            const src = heightCanvas.getContext('2d').getImageData(0, 0, w, h).data;
+            const out = newCanvas(w, h);
+            const octx = out.getContext('2d');
+            const img = octx.createImageData(w, h);
+            const at = (x, y) => src[((((y % h) + h) % h) * w + (((x % w) + w) % w)) * 4] / 255;
+            for (let y = 0; y < h; y++) {
+                for (let x = 0; x < w; x++) {
+                    const dx = (at(x + 1, y) - at(x - 1, y)) * strength;
+                    const dy = (at(x, y + 1) - at(x, y - 1)) * strength;
+                    const nx = -dx, ny = -dy, nz = 1;
+                    const len = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+                    const i = (y * w + x) * 4;
+                    img.data[i] = (nx / len * 0.5 + 0.5) * 255;
+                    img.data[i + 1] = (ny / len * 0.5 + 0.5) * 255;
+                    img.data[i + 2] = (nz / len * 0.5 + 0.5) * 255;
+                    img.data[i + 3] = 255;
+                }
+            }
+            octx.putImageData(img, 0, 0);
+            return out;
+        }
 
-        // ===== PIXEL-LEVEL PROCESSING FOR EACH LIGHT MODE =====
-        switch (mode) {
-            case 'none': // Normal - ambient lighting with even illumination
-                for (let i = 0; i < data.length; i += 4) {
-                    for (let c = 0; c < 3; c++) {
-                        let val = data[i + c];
-                        val = ((val / 255 - 0.5) * contrast + 0.5) * 255 * intensity;
-                        data[i + c] = Math.max(0, Math.min(255, val));
+        // Deterministic pseudo-random so the sample looks identical every reload.
+        function seeded(seed) {
+            let s = seed >>> 0;
+            return () => {
+                s = (s * 1664525 + 1013904223) >>> 0;
+                return s / 4294967296;
+            };
+        }
+
+        // ---------- Sample 1: brushed metal plate, scratches + laser code ----------
+        let metalMaps = null;
+        function buildMetalMaps() {
+            if (metalMaps) return metalMaps;
+            const S = 1024;
+            const rnd = seeded(20261220);
+
+            // Height field: 0.5 = flat, darker = engraved, brighter = raised burr
+            const hc = newCanvas(S);
+            const hx = hc.getContext('2d');
+            hx.fillStyle = '#808080'; hx.fillRect(0, 0, S, S);
+
+            // Fine brushing marks along X
+            hx.lineWidth = 1;
+            for (let i = 0; i < 520; i++) {
+                const y = rnd() * S;
+                const v = 128 + (rnd() - 0.5) * 4;
+                hx.strokeStyle = `rgb(${v | 0},${v | 0},${v | 0})`;
+                hx.beginPath();
+                hx.moveTo(rnd() * S * 0.4, y);
+                hx.lineTo(rnd() * S * 0.4 + S * 0.6, y + (rnd() - 0.5) * 2);
+                hx.stroke();
+            }
+
+            // Real scratches: deep, thin, random direction
+            for (let i = 0; i < 46; i++) {
+                const x0 = rnd() * S, y0 = rnd() * S;
+                const a = rnd() * Math.PI * 2;
+                const len = 40 + rnd() * 260;
+                hx.lineWidth = 0.8 + rnd() * 2.2;
+                hx.strokeStyle = rnd() > 0.25 ? '#3a3a3a' : '#c8c8c8';
+                hx.beginPath();
+                hx.moveTo(x0, y0);
+                hx.lineTo(x0 + Math.cos(a) * len, y0 + Math.sin(a) * len);
+                hx.stroke();
+            }
+
+            // Impact dents
+            for (let i = 0; i < 7; i++) {
+                const x0 = 80 + rnd() * (S - 160), y0 = 80 + rnd() * (S - 160);
+                const r = 10 + rnd() * 26;
+                const g = hx.createRadialGradient(x0, y0, 0, x0, y0, r);
+                g.addColorStop(0, '#4a4a4a');
+                g.addColorStop(0.75, '#6e6e6e');
+                g.addColorStop(1, '#808080');
+                hx.fillStyle = g;
+                hx.beginPath(); hx.arc(x0, y0, r, 0, Math.PI * 2); hx.fill();
+            }
+
+            // Laser-etched code + 2D matrix, engraved (dark = below the surface)
+            hx.fillStyle = '#2e2e2e';
+            hx.font = 'bold 76px "Courier New", monospace';
+            hx.textAlign = 'center';
+            hx.fillText('DKV-2261-A7', S / 2, S * 0.30);
+            hx.font = 'bold 44px "Courier New", monospace';
+            hx.fillText('LOT 2026-12-20', S / 2, S * 0.38);
+            const mx = S * 0.40, my = S * 0.62, cell = 13, n = 14;
+            for (let r = 0; r < n; r++) {
+                for (let c = 0; c < n; c++) {
+                    const edge = (c === 0) || (r === n - 1);
+                    const alt = (c % 2 === 0 && r === 0) || (r % 2 === 1 && c === n - 1);
+                    if (edge || alt || rnd() > 0.52) {
+                        hx.fillRect(mx + c * cell, my + r * cell, cell - 1.2, cell - 1.2);
                     }
                 }
-                break;
+            }
 
-            case 'coaxial': // Coaxial - highlights flat surfaces, specular response
-                for (let y = 1; y < height - 1; y++) {
-                    for (let x = 1; x < width - 1; x++) {
-                        const i = (y * width + x) * 4;
+            // Albedo: steel grey, engraving slightly darker (oxide from the laser)
+            const ac = newCanvas(S);
+            const ax = ac.getContext('2d');
+            ax.fillStyle = '#b9bfc6'; ax.fillRect(0, 0, S, S);
+            ax.globalAlpha = 0.5;
+            ax.drawImage(hc, 0, 0);
+            ax.globalAlpha = 1;
 
-                        // Calculate local gradient as a proxy for surface tilt
-                        const leftGray = (tempData[i - 4] + tempData[i - 3] + tempData[i - 2]) / 3;
-                        const rightGray = (tempData[i + 4] + tempData[i + 5] + tempData[i + 6]) / 3;
-                        const topGray = (tempData[i - width * 4] + tempData[i - width * 4 + 1] + tempData[i - width * 4 + 2]) / 3;
-                        const bottomGray = (tempData[i + width * 4] + tempData[i + width * 4 + 1] + tempData[i + width * 4 + 2]) / 3;
+            // Roughness: machined steel, not an optical mirror. A true mirror would
+            // return nothing at all off-axis, which would make a 65-degree ring look
+            // the same as a 14-degree dark field. Scratches and engraving are much
+            // rougher still, so they scatter - that is what dark field sees.
+            const rc = newCanvas(S);
+            const rx = rc.getContext('2d');
+            rx.fillStyle = '#4d4d4d'; rx.fillRect(0, 0, S, S);   // 0.30 roughness
+            rx.globalCompositeOperation = 'lighten';
+            const hData = hx.getImageData(0, 0, S, S);
+            const rImg = rx.getImageData(0, 0, S, S);
+            for (let i = 0; i < hData.data.length; i += 4) {
+                const dev = Math.abs(hData.data[i] - 128) / 128;     // 0 flat .. 1 feature
+                const v = Math.min(255, 77 + dev * 170);
+                rImg.data[i] = rImg.data[i + 1] = rImg.data[i + 2] = v;
+                rImg.data[i + 3] = 255;
+            }
+            rx.globalCompositeOperation = 'source-over';
+            rx.putImageData(rImg, 0, 0);
 
-                        const gx = rightGray - leftGray;
-                        const gy = bottomGray - topGray;
-                        const gradient = Math.sqrt(gx * gx + gy * gy);
+            metalMaps = {
+                map: asTexture(ac, true),
+                normalMap: asTexture(heightToNormal(hc, 6)),
+                roughnessMap: asTexture(rc)
+            };
+            return metalMaps;
+        }
 
-                        // Physics: Flat surfaces (low gradient) reflect most light back
-                        const flatness = Math.exp(-gradient / 15);
-                        const luminance = (data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114);
+        // ---------- Sample 2: PCB ----------
+        let pcbMaps = null;
+        function buildPcbMaps() {
+            if (pcbMaps) return pcbMaps;
+            const S = 1024;
+            const rnd = seeded(77001);
 
-                        for (let c = 0; c < 3; c++) {
-                            let val = data[i + c];
-                            // Boost flat areas, darken tilted areas
-                            val = val * (0.6 + 0.8 * flatness);
-                            // Highlight already bright areas (specular)
-                            if (luminance > 200) val *= 1.2;
+            const ac = newCanvas(S); const ax = ac.getContext('2d');
+            const mc = newCanvas(S); const mx2 = mc.getContext('2d');   // metalness
+            const rc = newCanvas(S); const rx = rc.getContext('2d');    // roughness
+            const hc = newCanvas(S); const hx = hc.getContext('2d');    // height
 
-                            val = ((val / 255 - 0.5) * contrast * 1.1 + 0.5) * 255 * intensity;
-                            data[i + c] = Math.max(0, Math.min(255, val));
-                        }
-                    }
+            ax.fillStyle = '#12502f'; ax.fillRect(0, 0, S, S);          // solder mask
+            mx2.fillStyle = '#000000'; mx2.fillRect(0, 0, S, S);        // board: dielectric
+            rx.fillStyle = '#c0c0c0'; rx.fillRect(0, 0, S, S);          // board: matte
+            hx.fillStyle = '#808080'; hx.fillRect(0, 0, S, S);
+
+            // Copper traces under the mask
+            ax.strokeStyle = '#17633a'; ax.lineWidth = 7; ax.lineCap = 'round';
+            for (let i = 0; i < 70; i++) {
+                let x = rnd() * S, y = rnd() * S;
+                ax.beginPath(); ax.moveTo(x, y);
+                for (let k = 0; k < 4; k++) {
+                    if (rnd() > 0.5) x += (rnd() - 0.5) * 300; else y += (rnd() - 0.5) * 300;
+                    ax.lineTo(x, y);
                 }
-                break;
+                ax.stroke();
+            }
 
-            case 'ring-flat': // Ring Flat - Directional ring light, emphasizes detail
-                for (let y = 1; y < height - 1; y++) {
-                    for (let x = 1; x < width - 1; x++) {
-                        const i = (y * width + x) * 4;
-                        const distFromCenter = Math.sqrt((x - cx) ** 2 + (y - cy) ** 2);
-                        const falloff = 1.0 - (distFromCenter / maxRadius) * 0.2;
+            // Silkscreen
+            ax.fillStyle = '#e8eef2';
+            ax.font = 'bold 26px Arial'; ax.textAlign = 'left';
+            ['U1', 'U2', 'C14', 'R22', 'J3', 'D7'].forEach((t, i) => {
+                ax.fillText(t, 70 + (i % 3) * 320, 120 + Math.floor(i / 3) * 460);
+            });
 
-                        // Shading based on gradient (simulating ring light angle)
-                        const gx = (tempData[i + 4] - tempData[i - 4]);
-                        const gy = (tempData[i + width * 4] - tempData[i - width * 4]);
-                        const tilt = (gx + gy) * 0.15; // 45-degree effective lighting angle
+            // Solder pads: bright tin, nearly mirror — these are the glare sources
+            const pad = (x, y, r) => {
+                const g = ax.createRadialGradient(x - r * 0.3, y - r * 0.3, 0, x, y, r);
+                g.addColorStop(0, '#f6f8fa'); g.addColorStop(1, '#9aa4ad');
+                ax.fillStyle = g; ax.beginPath(); ax.arc(x, y, r, 0, Math.PI * 2); ax.fill();
 
-                        for (let c = 0; c < 3; c++) {
-                            let val = data[i + c];
-                            val += tilt * intensity * 20; // Add micro-shading
-                            val = ((val / 255 - 0.5) * contrast + 0.5) * 255 * intensity * falloff;
-                            data[i + c] = Math.max(0, Math.min(255, val));
-                        }
+                mx2.fillStyle = '#ffffff';
+                mx2.beginPath(); mx2.arc(x, y, r, 0, Math.PI * 2); mx2.fill();
+
+                rx.fillStyle = '#2b2b2b';   // ~0.17 roughness: shiny solder
+                rx.beginPath(); rx.arc(x, y, r, 0, Math.PI * 2); rx.fill();
+
+                const hg = hx.createRadialGradient(x, y, 0, x, y, r);
+                hg.addColorStop(0, '#c4c4c4'); hg.addColorStop(1, '#808080');
+                hx.fillStyle = hg; hx.beginPath(); hx.arc(x, y, r, 0, Math.PI * 2); hx.fill();
+            };
+            // Everything that must line up with a real part (IC legs, capacitor
+            // cans, the connector) is modelled in 3D below. The texture only carries
+            // loose SMD pads, so nothing here can drift out of register.
+            for (let i = 0; i < 44; i++) {
+                const px2 = 60 + rnd() * (S - 120);
+                const py2 = 60 + rnd() * (S - 120);
+                const r = 6 + rnd() * 5;
+                pad(px2, py2, r);
+                if (rnd() > 0.45) pad(px2 + r * 3.4, py2, r);   // the other end of a 2-pad passive
+            }
+
+            pcbMaps = {
+                map: asTexture(ac, true),
+                metalnessMap: asTexture(mc),
+                roughnessMap: asTexture(rc),
+                normalMap: asTexture(heightToNormal(hc, 7))
+            };
+            return pcbMaps;
+        }
+
+        // ---------- Materials & sample geometry ----------
+        function makeSample(kind) {
+            const g = new THREE.Group();
+
+            if (kind === 'metal') {
+                const m = buildMetalMaps();
+                const mat = new THREE.MeshStandardMaterial({
+                    map: m.map, normalMap: m.normalMap, roughnessMap: m.roughnessMap,
+                    metalness: 0.92, roughness: 1.0,
+                    normalScale: new THREE.Vector2(1.5, 1.5)
+                });
+                mat.envMapIntensity = 1;
+                const plate = new THREE.Mesh(new THREE.BoxGeometry(100, 6, 100, 1, 1, 1), mat);
+                plate.position.y = 3;
+                plate.castShadow = true; plate.receiveShadow = true;
+                g.add(plate);
+                g.userData.mat = [mat];
+
+            } else if (kind === 'pcb') {
+                const p = buildPcbMaps();
+                const boardMat = new THREE.MeshStandardMaterial({
+                    map: p.map, metalnessMap: p.metalnessMap, roughnessMap: p.roughnessMap,
+                    normalMap: p.normalMap, metalness: 1.0, roughness: 1.0
+                });
+                const board = new THREE.Mesh(new THREE.BoxGeometry(100, 3.2, 80), boardMat);
+                board.position.y = 1.6;
+                board.castShadow = true; board.receiveShadow = true;
+                g.add(board);
+
+                // Black epoxy IC packages — matte, so they stay dark under every light
+                const icMat = new THREE.MeshStandardMaterial({ color: 0x0b0c0e, roughness: 0.78, metalness: 0.0 });
+                const legMat = new THREE.MeshStandardMaterial({ color: 0xd8dde2, roughness: 0.18, metalness: 0.95 });
+                [[-22, 0, 26, 16], [20, 0, 18, 12]].forEach(([x, , w, d]) => {
+                    const ic = new THREE.Mesh(new THREE.BoxGeometry(w, 4.5, d), icMat);
+                    ic.position.set(x, 3.2 + 2.25, -8);
+                    ic.castShadow = true; ic.receiveShadow = true;
+                    g.add(ic);
+                    const nLeg = Math.round(w / 3.2);
+                    for (let i = 0; i < nLeg; i++) {
+                        const lx = x - w / 2 + 2 + i * ((w - 4) / (nLeg - 1));
+                        [-1, 1].forEach(sgn => {
+                            const leg = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.0, 2.6), legMat);
+                            leg.position.set(lx, 3.6, -8 + sgn * (d / 2 + 1.3));
+                            leg.castShadow = true;
+                            g.add(leg);
+                        });
                     }
+                });
+
+                // Electrolytic capacitors. The top is domed on purpose: a curved shiny
+                // cap is what catches a ring light as a hard glare ring, and what a
+                // dome light flattens out. A flat top-down disc would show neither.
+                const canMat = new THREE.MeshStandardMaterial({ color: 0xd2d8e0, roughness: 0.10, metalness: 0.95 });
+                [[-38, 24], [-25, 29], [34, 23]].forEach(([x, z]) => {
+                    const body = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.2, 9, 28), canMat);
+                    body.position.set(x, 3.2 + 4.5, z);
+                    body.castShadow = true; body.receiveShadow = true;
+                    g.add(body);
+                    const crown = new THREE.Mesh(new THREE.SphereGeometry(5.2, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2), canMat);
+                    crown.position.set(x, 3.2 + 9, z);
+                    crown.scale.y = 0.55;
+                    crown.castShadow = true;
+                    g.add(crown);
+                });
+
+                // Pin header: rows of gold pins, another classic glare source
+                const pinMat = new THREE.MeshStandardMaterial({ color: 0xe0bf6a, roughness: 0.16, metalness: 1.0 });
+                const shroud = new THREE.Mesh(
+                    new THREE.BoxGeometry(42, 5, 9),
+                    new THREE.MeshStandardMaterial({ color: 0x1b1d21, roughness: 0.6, metalness: 0.05 })
+                );
+                shroud.position.set(10, 3.2 + 2.5, 30);
+                shroud.castShadow = true; shroud.receiveShadow = true;
+                g.add(shroud);
+                for (let i = 0; i < 14; i++) {
+                    const pin = new THREE.Mesh(new THREE.BoxGeometry(1.3, 6, 1.3), pinMat);
+                    pin.position.set(10 - 20 + i * 3.0, 3.2 + 6, 30);
+                    pin.castShadow = true;
+                    g.add(pin);
                 }
-                break;
+                g.userData.mat = [boardMat, icMat, legMat, canMat, pinMat];
 
-            case 'darkfield': // Dark Field - Extreme contrast, only edges visible
-                const dfThreshold = edgeSens;
-                for (let y = 1; y < height - 1; y++) {
-                    for (let x = 1; x < width - 1; x++) {
-                        const i = (y * width + x) * 4;
-
-                        // Sobel operator
-                        let gx = 0, gy = 0;
-                        for (let ky = -1; ky <= 1; ky++) {
-                            for (let kx = -1; kx <= 1; kx++) {
-                                const kidx = ((y + ky) * width + (x + kx)) * 4;
-                                const gray = (tempData[kidx] + tempData[kidx + 1] + tempData[kidx + 2]) / 3;
-                                const k = (ky + 1) * 3 + (kx + 1);
-                                const sobelX = [-1, 0, 1, -2, 0, 2, -1, 0, 1];
-                                const sobelY = [-1, -2, -1, 0, 0, 0, 1, 2, 1];
-                                gx += gray * sobelX[k];
-                                gy += gray * sobelY[k];
-                            }
-                        }
-
-                        const mag = Math.sqrt(gx * gx + gy * gy);
-                        // Hard cutoff for background, exponential boost for edges
-                        let val = mag > dfThreshold ? Math.pow(mag / dfThreshold, 1.5) * 20 : 0;
-                        val *= intensity * 2;
-
-                        data[i] = data[i + 1] = data[i + 2] = Math.min(255, val);
-                    }
+            } else if (kind === 'mech') {
+                // A toothed, perforated plate: the outline and the holes are what a
+                // backlight turns into a clean black silhouette.
+                const shape = new THREE.Shape();
+                const teeth = 18, R = 46, r = 38;
+                for (let i = 0; i <= teeth * 2; i++) {
+                    const a = (i / (teeth * 2)) * Math.PI * 2;
+                    const rad = (i % 2 === 0) ? R : r;
+                    const x = Math.cos(a) * rad, y = Math.sin(a) * rad;
+                    if (i === 0) shape.moveTo(x, y); else shape.lineTo(x, y);
                 }
-                break;
+                const bore = new THREE.Path();
+                bore.absarc(0, 0, 13, 0, Math.PI * 2, true);
+                shape.holes.push(bore);
+                for (let i = 0; i < 6; i++) {
+                    const a = (i / 6) * Math.PI * 2 + 0.26;
+                    const hole = new THREE.Path();
+                    hole.absarc(Math.cos(a) * 26, Math.sin(a) * 26, 5.2, 0, Math.PI * 2, true);
+                    shape.holes.push(hole);
+                }
+                const geo = new THREE.ExtrudeGeometry(shape, {
+                    depth: 9, bevelEnabled: true, bevelThickness: 0.7, bevelSize: 0.7, bevelSegments: 2, curveSegments: 24
+                });
+                geo.rotateX(-Math.PI / 2);
+                const mat = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, metalness: 0.88, roughness: 0.32 });
+                const part = new THREE.Mesh(geo, mat);
+                part.position.y = 9;
+                part.castShadow = true; part.receiveShadow = true;
+                g.add(part);
+                g.userData.mat = [mat];
 
-            case 'backlight': // Backlight - Sharp silhouette with blooming
-                const bloomRadius = 3;
-                for (let y = 0; y < height; y++) {
-                    for (let x = 0; x < width; x++) {
-                        const i = (y * width + x) * 4;
-                        const lum = (tempData[i] * 0.299 + tempData[i + 1] * 0.587 + tempData[i + 2] * 0.114);
+            } else if (kind === 'glossy') {
+                // Glossy moulded plastic: a curved surface is the classic case where a
+                // ring light leaves a hot ring and only a dome removes it.
+                // A hemisphere, not a lathe: a lathe profile written apex-first comes
+                // out with its normals facing inward and the whole dome disappears
+                // behind backface culling.
+                const geo = new THREE.SphereGeometry(34, 72, 36, 0, Math.PI * 2, 0, Math.PI / 2);
+                geo.scale(1, 30 / 34, 1);
+                // Light moulded plastic, not a dark navy: a pale glossy body is where
+                // a hot spot is obvious, which is the whole point of this sample.
+                const mat = new THREE.MeshPhysicalMaterial({
+                    color: 0x8297b0, roughness: 0.06, metalness: 0.0,
+                    clearcoat: 1.0, clearcoatRoughness: 0.02
+                });
+                const dome = new THREE.Mesh(geo, mat);
+                dome.position.y = 2;
+                dome.castShadow = true; dome.receiveShadow = true;
+                g.add(dome);
+                const baseMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.42, metalness: 0.1 });
+                const base = new THREE.Mesh(new THREE.CylinderGeometry(40, 42, 4, 64), baseMat);
+                base.position.y = 2;
+                base.castShadow = true; base.receiveShadow = true;
+                g.add(base);
+                g.userData.mat = [mat, baseMat];
 
-                        if (lum > threshold) {
-                            data[i] = data[i + 1] = data[i + 2] = 255;
+            } else { // uploaded 2D texture on a flat plane
+                const mat = new THREE.MeshStandardMaterial({
+                    map: LAB.uploadedTexture || null,
+                    color: LAB.uploadedTexture ? 0xffffff : 0x9ca3af,
+                    roughness: 0.55, metalness: 0.05
+                });
+                const plane = new THREE.Mesh(new THREE.BoxGeometry(110, 3, 82), mat);
+                plane.position.y = 1.5;
+                plane.receiveShadow = true; plane.castShadow = true;
+                g.add(plane);
+                g.userData.mat = [mat];
+            }
+
+            return g;
+        }
+
+        // The stage the part sits on. A backlight replaces it with an emitting panel.
+        let stagePlate = null;
+        function buildStagePlate() {
+            // Black anodised stage, as on a real vision cell: a bright table would
+            // bounce light back and wreck dark field and backlight contrast.
+            const mat = new THREE.MeshStandardMaterial({ color: 0x15181c, roughness: 0.92, metalness: 0.08 });
+            const m = new THREE.Mesh(new THREE.BoxGeometry(200, 4, 200), mat);
+            m.position.y = -2;
+            m.receiveShadow = true;
+            m.userData.mat = mat;
+            return m;
+        }
+
+        // ---------- Environment map: where the light physically comes from ----------
+        // Equirectangular: x = azimuth, y = polar angle (top row = zenith).
+        function buildEnvCanvas(mode, elev, cssColor) {
+            const W = 768, H = 384;
+            const cv = newCanvas(W, H);
+            const x = cv.getContext('2d');
+            const yFor = (elev) => (90 - elev) / 180 * H;    // elevation in degrees -> row
+
+            x.fillStyle = '#000000';
+            x.fillRect(0, 0, W, H);
+
+            const band = (elevLo, elevHi, soft) => {
+                const y1 = yFor(elevHi), y2 = yFor(elevLo);
+                const g = x.createLinearGradient(0, y1 - soft, 0, y2 + soft);
+                g.addColorStop(0, 'rgba(0,0,0,0)');
+                g.addColorStop(Math.min(0.49, soft / (y2 - y1 + 2 * soft)), cssColor);
+                g.addColorStop(Math.max(0.51, 1 - soft / (y2 - y1 + 2 * soft)), cssColor);
+                g.addColorStop(1, 'rgba(0,0,0,0)');
+                x.fillStyle = g;
+                x.fillRect(0, y1 - soft, W, (y2 - y1) + 2 * soft);
+            };
+
+            const sector = (uCenter, uHalf, elevLo, elevHi) => {
+                const y1 = yFor(elevHi), y2 = yFor(elevLo);
+                const paint = (uc) => {
+                    const x0 = (uc - uHalf) * W, x1 = (uc + uHalf) * W;
+                    const g = x.createLinearGradient(x0, 0, x1, 0);
+                    g.addColorStop(0, 'rgba(0,0,0,0)');
+                    g.addColorStop(0.3, cssColor);
+                    g.addColorStop(0.7, cssColor);
+                    g.addColorStop(1, 'rgba(0,0,0,0)');
+                    x.fillStyle = g;
+                    x.fillRect(x0, y1, x1 - x0, y2 - y1);
+                };
+                paint(uCenter);
+                // An equirectangular map wraps, so a sector straddling the seam has
+                // to be painted a second time on the other edge.
+                if (uCenter - uHalf < 0) paint(uCenter + 1);
+                if (uCenter + uHalf > 1) paint(uCenter - 1);
+            };
+            // Three samples the environment with u = atan2(z, x) / 2pi + 0.5, so this
+            // puts the bright sector on the same side as the bar that produced it.
+            const uFor = (az) => {
+                let u = az / (Math.PI * 2) + 0.5;
+                while (u < 0) u += 1;
+                while (u > 1) u -= 1;
+                return u;
+            };
+
+            switch (mode) {
+                case 'none':
+                    // Flat room light: a dim grey sphere, a bit brighter overhead.
+                    x.fillStyle = '#23262b'; x.fillRect(0, 0, W, H);
+                    x.fillStyle = 'rgba(120,126,134,0.55)'; x.fillRect(0, 0, W, H * 0.5);
+                    break;
+
+                case 'coaxial':
+                    // On-axis: a bright cap right at the zenith and nothing else, so a
+                    // flat face mirrors it back into the lens and a tilted face does not.
+                    band(70, 90, 26);
+                    break;
+
+                case 'ring-flat':
+                case 'ring-45':
+                    // Deliberately kept clear of the zenith: a ring never lights the
+                    // part straight down the optical axis, that is what coaxial is for.
+                    band(Math.max(10, elev - 9), Math.min(86, elev + 9), 11);
+                    break;
+
+                case 'ring-low':
+                    // A narrow band just above the horizon. A flat face reflects it
+                    // sideways, away from the camera, so the field goes black.
+                    band(Math.max(3, elev - 5), elev + 5, 5);
+                    break;
+
+                case 'backlight':
+                    // All emission comes from the panel below the part.
+                    break;
+
+                case 'dome':
+                    // The whole upper hemisphere emits: no direction, no hot spot.
+                    x.fillStyle = cssColor;
+                    x.fillRect(0, 0, W, yFor(0));
+                    x.fillStyle = 'rgba(0,0,0,0.55)';
+                    x.fillRect(0, yFor(14), W, yFor(0) - yFor(14));
+                    break;
+
+                case 'bar-1':
+                case 'bar-2':
+                case 'bar-square': {
+                    // One azimuthal sector per bar - that is what gives the directional
+                    // shadow, and what makes two bars and four bars look different.
+                    const spec = BAR_SPEC[mode];
+                    spec.az.forEach(az => sector(uFor(az), spec.uHalf, elev - 13, elev + 13));
+                    break;
+                }
+            }
+            return cv;
+        }
+
+        function applyEnvironment() {
+            const col = WAVELENGTHS[LAB.wavelength].css;
+            const cv = buildEnvCanvas(LAB.mode, elevDeg(), col);
+            const tex = new THREE.CanvasTexture(cv);
+            tex.mapping = THREE.EquirectangularReflectionMapping;
+            tex.encoding = THREE.sRGBEncoding;
+            const rt = pmrem.fromEquirectangular(tex);
+            tex.dispose();
+            if (envRT) envRT.dispose();
+            envRT = rt;
+            scene.environment = rt.texture;
+        }
+
+        // ---------- Light rigs ----------
+        function clearGroup(grp) {
+            if (!grp) return;
+            for (let i = grp.children.length - 1; i >= 0; i--) {
+                const o = grp.children[i];
+                grp.remove(o);
+                o.traverse && o.traverse(n => {
+                    if (n.geometry) n.geometry.dispose();
+                    if (n.material && n.material.dispose && !n.userData.keepMaterial) n.material.dispose();
+                });
+            }
+        }
+
+        function ledMesh(color, r) {
+            return new THREE.Mesh(
+                new THREE.SphereGeometry(r || 2.4, 10, 8),
+                new THREE.MeshBasicMaterial({ color })
+            );
+        }
+
+        function buildLightRig() {
+            clearGroup(lightGroup);
+            clearGroup(fixtureGroup);
+
+            const wl = WAVELENGTHS[LAB.wavelength];
+            const col = wl.hex;
+            const I = LAB.intensity;
+            const elev = elevDeg();
+            const ang = THREE.MathUtils.degToRad(elev);
+
+            // Keep the plate under the part except for a backlight, where the part
+            // must be lit from behind and nothing may bounce off the table.
+            if (stagePlate) stagePlate.visible = (LAB.mode !== 'backlight');
+
+            const addDir = (x, y, z, inten, shadow) => {
+                // In physical units a directional light is irradiance in lux, so the
+                // numbers below are about pi times the old ad-hoc ones.
+                const d = new THREE.DirectionalLight(col, inten * I);
+                d.position.set(x, y, z);
+                if (shadow) {
+                    d.castShadow = true;
+                    d.shadow.mapSize.set(1024, 1024);
+                    const c = d.shadow.camera;
+                    c.left = -90; c.right = 90; c.top = 90; c.bottom = -90; c.near = 1; c.far = 600;
+                    d.shadow.bias = -0.0012;
+                }
+                lightGroup.add(d);
+                return d;
+            };
+
+            switch (LAB.mode) {
+                case 'none':
+                    lightGroup.add(new THREE.HemisphereLight(0xdfe6ef, 0x2a2f36, 1.9 * I));
+                    addDir(90, 150, 70, 1.5, true);
+                    break;
+
+                case 'coaxial': {
+                    // The beam splitter sends a broad, perfectly on-axis beam down.
+                    addDir(0, 200, 0.001, 1.1, false);
+                    lightGroup.add(new THREE.AmbientLight(col, 0.12 * I));
+                    // Fixture: housing + 45 degree splitter plate
+                    const box = new THREE.Mesh(
+                        new THREE.BoxGeometry(54, 44, 54),
+                        new THREE.MeshStandardMaterial({ color: 0x2a2f38, roughness: 0.6, metalness: 0.4, transparent: true, opacity: 0.45 })
+                    );
+                    box.position.set(0, 120, 0);
+                    fixtureGroup.add(box);
+                    const split = new THREE.Mesh(
+                        new THREE.PlaneGeometry(50, 50),
+                        new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.3, side: THREE.DoubleSide })
+                    );
+                    split.position.set(0, 120, 0);
+                    split.rotation.x = Math.PI / 4;
+                    fixtureGroup.add(split);
+                    const emitter = new THREE.Mesh(
+                        new THREE.PlaneGeometry(44, 40),
+                        new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide })
+                    );
+                    emitter.position.set(-28, 120, 0);
+                    emitter.rotation.y = Math.PI / 2;
+                    fixtureGroup.add(emitter);
+                    break;
+                }
+
+                case 'ring-flat':
+                case 'ring-45':
+                case 'ring-low': {
+                    const spec = RING_SPEC[LAB.mode];
+                    let R = spec.R, Y = R * Math.tan(ang);
+                    if (Y > spec.maxY) { Y = spec.maxY; R = Math.max(26, Y / Math.tan(ang)); }
+                    if (Y < spec.minY) { Y = spec.minY; }
+                    const d2 = R * R + Y * Y;
+                    for (let i = 0; i < spec.N; i++) {
+                        const a = (i / spec.N) * Math.PI * 2;
+                        const px = Math.cos(a) * R, pz = Math.sin(a) * R;
+                        // Normalised to a fixed irradiance at the part: a real ring
+                        // light keeps its rated output when you change the angle, so
+                        // the slider must change the look, not the overall exposure.
+                        let lt;
+                        if (spec.spot) {
+                            lt = new THREE.SpotLight(col, spec.E * d2 * I, R * 5, Math.PI / 5, 0.6, 2);
+                            lt.target.position.set(0, 2, 0);
+                            lightGroup.add(lt.target);
                         } else {
-                            // Check for blooming (light leaking from nearby bright areas)
-                            let isNearLight = false;
-                            for (let dy = -bloomRadius; dy <= bloomRadius; dy++) {
-                                if (isNearLight) break;
-                                for (let dx = -bloomRadius; dx <= bloomRadius; dx++) {
-                                    const nx = x + dx, ny = y + dy;
-                                    if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
-                                        const ni = (ny * width + nx) * 4;
-                                        if ((tempData[ni] * 0.299 + tempData[ni + 1] * 0.587 + tempData[ni + 2] * 0.114) > threshold) {
-                                            isNearLight = true;
-                                            break;
-                                        }
-                                    }
-                                }
-                            }
-                            // Apply soft glow at transition
-                            data[i] = data[i + 1] = data[i + 2] = isNearLight ? 50 * intensity : 0;
+                            lt = new THREE.PointLight(col, spec.E * d2 * I, 0, 2);
                         }
+                        lt.position.set(px, Y, pz);
+                        lightGroup.add(lt);
+                        // The LEDs sit on the inner lower edge of the housing, where
+                        // they are on a real ring light and where the camera can see
+                        // them in the setup view.
+                        const lr = (R - spec.tube * 0.55);
+                        const led = ledMesh(col, spec.ledR);
+                        led.position.set(Math.cos(a) * lr, Y - spec.tube * 0.55, Math.sin(a) * lr);
+                        fixtureGroup.add(led);
                     }
+                    const ringBody = new THREE.Mesh(
+                        new THREE.TorusGeometry(R, spec.tube, 12, 48),
+                        new THREE.MeshStandardMaterial({ color: 0x2b313a, roughness: 0.55, metalness: 0.5 })
+                    );
+                    ringBody.position.y = Y;
+                    ringBody.rotation.x = Math.PI / 2;
+                    fixtureGroup.add(ringBody);
+                    break;
                 }
-                break;
 
-            case 'dome': // Diffuse Dome - Uniform, low-contrast, soft shadows
-                for (let i = 0; i < data.length; i += 4) {
-                    for (let c = 0; c < 3; c++) {
-                        let val = data[i + c];
-                        // High dynamic range compression (Shadow lift)
-                        val = 255 * Math.pow(val / 255, 0.7);
-                        val = ((val / 255 - 0.5) * contrast * 0.5 + 0.5) * 255 * intensity;
-                        data[i + c] = Math.max(0, Math.min(255, val));
-                    }
+                case 'backlight': {
+                    // The panel is the only emitter; everything above is off, so the
+                    // part reads as a pure silhouette with a razor edge.
+                    const panelMat = new THREE.MeshBasicMaterial({ color: col });
+                    const panel = new THREE.Mesh(new THREE.PlaneGeometry(190, 190), panelMat);
+                    panel.rotation.x = -Math.PI / 2;
+                    panel.position.y = -6;
+                    panel.userData.keepMaterial = false;
+                    lightGroup.add(panel);
+                    const frame = new THREE.Mesh(
+                        new THREE.BoxGeometry(206, 8, 206),
+                        new THREE.MeshStandardMaterial({ color: 0x272c34, roughness: 0.6, metalness: 0.4 })
+                    );
+                    frame.position.y = -11;
+                    fixtureGroup.add(frame);
+                    lightGroup.add(new THREE.AmbientLight(0xffffff, 0.10 * I));
+                    break;
                 }
-                break;
 
-            case 'bar': // Bar Light - Sharp directional side light
-                for (let y = 1; y < height - 1; y++) {
-                    for (let x = 1; x < width - 1; x++) {
-                        const i = (y * width + x) * 4;
-                        // Light from 45 degree top-left
-                        const gx = (tempData[i + 4] - tempData[i - 4]);
-                        const gy = (tempData[i + width * 4] - tempData[i - width * 4]);
-                        const shadowing = (gx + gy) * 0.4;
-
-                        for (let c = 0; c < 3; c++) {
-                            let val = data[i + c];
-                            val += shadowing * intensity * 25;
-                            val = ((val / 255 - 0.5) * contrast + 0.5) * 255 * intensity;
-                            data[i + c] = Math.max(0, Math.min(255, val));
-                        }
-                    }
+                case 'dome': {
+                    lightGroup.add(new THREE.HemisphereLight(col, 0x3a4048, 2.6 * I));
+                    const dome = new THREE.Mesh(
+                        new THREE.SphereGeometry(118, 40, 24, 0, Math.PI * 2, 0, Math.PI / 2),
+                        new THREE.MeshBasicMaterial({ color: col, side: THREE.BackSide, transparent: true, opacity: 0.28 })
+                    );
+                    dome.position.y = 0;
+                    fixtureGroup.add(dome);
+                    break;
                 }
-                break;
 
-            case 'diffuse': // Diffuse Area - Balanced, minimal highlights
-                for (let i = 0; i < data.length; i += 4) {
-                    const lum = (data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114);
-                    const suppression = lum > 220 ? 0.7 : 1.0; // Reduce hot spots
-                    for (let c = 0; c < 3; c++) {
-                        let val = data[i + c] * suppression;
-                        val = ((val / 255 - 0.5) * contrast * 0.9 + 0.5) * 255 * intensity;
-                        data[i + c] = Math.max(0, Math.min(255, val));
-                    }
+                case 'bar-1':
+                case 'bar-2':
+                case 'bar-square': {
+                    const spec = BAR_SPEC[LAB.mode];
+                    let R = 110, Y = R * Math.tan(ang);
+                    if (Y > 170) { Y = 170; R = Math.max(55, Y / Math.tan(ang)); }
+                    if (Y < 18) { Y = 18; }
+                    const len = spec.len || R * 1.9;
+                    spec.az.forEach(az => {
+                        const px = Math.cos(az) * R, pz = Math.sin(az) * R;
+                        addDir(px, Y, pz, spec.lux, true);
+                        // The housing is built on the -X side and the whole group is
+                        // turned to its azimuth, so every bar is identical hardware.
+                        const grp = new THREE.Group();
+                        // The bar itself, built at -X and tilted about its own long
+                        // axis so the emitting face aims down at the part, the way an
+                        // angled bar light is actually mounted on a bracket.
+                        const bl = new THREE.Group();
+                        bl.position.set(-R, Y, 0);
+                        bl.rotation.z = -ang;
+                        const body = new THREE.Mesh(
+                            new THREE.BoxGeometry(12, 12, len),
+                            new THREE.MeshStandardMaterial({ color: 0x2b313a, roughness: 0.55, metalness: 0.5 })
+                        );
+                        bl.add(body);
+                        const face = new THREE.Mesh(
+                            new THREE.PlaneGeometry(10, len - 4),
+                            new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide })
+                        );
+                        face.position.set(6.2, 0, 0);
+                        face.rotation.y = Math.PI / 2;
+                        face.rotation.z = Math.PI / 2;
+                        bl.add(face);
+                        grp.add(bl);
+                        grp.rotation.y = Math.PI - az;
+                        fixtureGroup.add(grp);
+                    });
+                    break;
                 }
-                break;
+            }
 
-            default:
-                for (let i = 0; i < data.length; i += 4) {
-                    for (let c = 0; c < 3; c++) {
-                        let val = data[i + c];
-                        val = ((val / 255 - 0.5) * contrast + 0.5) * 255 * intensity;
-                        data[i + c] = Math.max(0, Math.min(255, val));
-                    }
-                }
+            // Camera + lens body, shown only when inspecting the setup
+            const camBody = new THREE.Mesh(
+                new THREE.BoxGeometry(34, 34, 46),
+                new THREE.MeshStandardMaterial({ color: 0x3b424c, roughness: 0.45, metalness: 0.7 })
+            );
+            camBody.position.set(0, 212, 0);
+            fixtureGroup.add(camBody);
+            const lensBody = new THREE.Mesh(
+                new THREE.CylinderGeometry(13, 13, 46, 28),
+                new THREE.MeshStandardMaterial({ color: 0x15181d, roughness: 0.35, metalness: 0.8 })
+            );
+            lensBody.position.set(0, 172, 0);
+            fixtureGroup.add(lensBody);
+
+            applyEnvironment();
+            applyIntensityToMaterials();
+            needsRender = true;
         }
 
-        // Write processed image to canvas and display
-        ctx.putImageData(imageData, 0, 0);
-        lightSimImage.src = processingCanvas.toDataURL();
-        lightSimImage.style.filter = 'none'; // All processing done in canvas
-
-        // Overlay adjustments
-        const overlay = document.getElementById('light-overlay-layer');
-        if (overlay) {
-            overlay.style.opacity = intensity;
+        // Intensity has exactly one meaning: a gain on every emitter, the
+        // environment included. It is never applied twice.
+        function applyIntensityToMaterials() {
+            const k = LAB.intensity;
+            scene.traverse(o => {
+                if (o.isMesh && o.material && 'envMapIntensity' in o.material) {
+                    o.material.envMapIntensity = k;
+                    o.material.needsUpdate = false;
+                }
+            });
+            renderer.toneMappingExposure = 0.75 + 0.45 * k;
         }
-    }
+
+        // ---------- Scene assembly ----------
+        sampleGroup = new THREE.Group();
+        lightGroup = new THREE.Group();
+        fixtureGroup = new THREE.Group();
+        scene.add(sampleGroup, lightGroup, fixtureGroup);
+        stagePlate = buildStagePlate();
+        scene.add(stagePlate);
+
+        function rebuildSample() {
+            clearGroup(sampleGroup);
+            sampleGroup.add(makeSample(LAB.sample));
+            applyIntensityToMaterials();
+            needsRender = true;
+        }
+
+        // ---------- UI wiring ----------
+        const badgeEl = document.getElementById('lab-stage-badge');
+        const tipTextEl = document.getElementById('light-tip-text');
+        const tipListEl = document.getElementById('light-tip-list');
+        const angleRow = document.getElementById('light-angle-row');
+        const angleInput = document.getElementById('light-angle');
+        const angleLabel = document.getElementById('light-angle-label');
+        const angleVal = document.getElementById('light-angle-val');
+        const intensityInput = document.getElementById('light-intensity');
+        const intensityVal = document.getElementById('light-intensity-val');
+        const monoCheck = document.getElementById('light-mono-mode');
+        const viewHint = document.getElementById('lab-view-hint');
+        const clearTexBtn = document.getElementById('light-clear-texture');
+
+        function refreshBadge() {
+            if (!badgeEl) return;
+            const parts = [LIGHT_LABEL[LAB.mode] || 'Normal', pickLang(WAVELENGTHS[LAB.wavelength].label)];
+            if (LAB.mono) parts.push('Mono');
+            badgeEl.textContent = parts.join(' · ');
+        }
+
+        function refreshTip() {
+            const t = TIPS[LAB.mode] || TIPS['none'];
+            if (tipTextEl) tipTextEl.textContent = pickLang(t.text);
+            if (tipListEl) {
+                tipListEl.innerHTML = '';
+                t.pros.forEach(p => {
+                    const li = document.createElement('li');
+                    li.textContent = '✔ ' + pickLang(p);
+                    tipListEl.appendChild(li);
+                });
+                t.cons.forEach(c => {
+                    const li = document.createElement('li');
+                    li.textContent = '✘ ' + pickLang(c);
+                    li.style.opacity = '0.8';
+                    tipListEl.appendChild(li);
+                });
+            }
+        }
+
+        let lastAngleFam = null;
+        function refreshAngleRow() {
+            const cfg = ANGLE_MODES[LAB.mode];
+            if (!angleRow) return;
+            if (!cfg) { angleRow.style.display = 'none'; lastAngleFam = null; return; }
+            angleRow.style.display = 'block';
+            if (angleInput) {
+                angleInput.min = cfg.min; angleInput.max = cfg.max;
+                // A different kind of fixture starts at its own catalogue angle. Only
+                // inside one family (the bar lights) does the angle carry over, so
+                // 1, 2 and 4 bars can be compared at the same setting.
+                if (cfg.fam !== lastAngleFam || LAB.angleDeg < cfg.min || LAB.angleDeg > cfg.max) {
+                    LAB.angleDeg = cfg.def;
+                }
+                angleInput.value = LAB.angleDeg;
+            }
+            lastAngleFam = cfg.fam;
+            if (angleLabel) angleLabel.textContent = pickLang(cfg.label);
+            if (angleVal) angleVal.textContent = LAB.angleDeg + '°';
+        }
+
+        function refreshViewHint() {
+            if (!viewHint) return;
+            viewHint.textContent = (LAB.view === 'setup') ? tr('labViewHintSetup') : tr('labViewHintCamera');
+        }
+
+        function applyMono() {
+            canvas3DLab.style.filter = LAB.mono ? 'grayscale(1)' : 'none';
+        }
+
+        document.querySelectorAll('.sample-obj-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.sample-obj-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                LAB.sample = btn.dataset.sample;
+                rebuildSample();
+            });
+        });
+
+        document.querySelectorAll('.light-mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.light-mode-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                LAB.mode = btn.dataset.light;
+                // Let refreshAngleRow fall back to the mode's own default rather than
+                // clamping: a 60 degree ring angle carried into dark field would sit
+                // at the top of the grazing range, which is not a dark field at all.
+                refreshAngleRow();
+                refreshTip();
+                refreshBadge();
+                buildLightRig();
+            });
+        });
+
+        document.querySelectorAll('.wl-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.wl-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                LAB.wavelength = btn.dataset.wl;
+                refreshBadge();
+                buildLightRig();
+            });
+        });
+
+        if (intensityInput) {
+            intensityInput.addEventListener('input', () => {
+                LAB.intensity = (parseInt(intensityInput.value, 10) || 0) / 100;
+                if (intensityVal) intensityVal.textContent = intensityInput.value + '%';
+                buildLightRig();
+            });
+        }
+
+        if (angleInput) {
+            angleInput.addEventListener('input', () => {
+                LAB.angleDeg = parseInt(angleInput.value, 10) || 0;
+                if (angleVal) angleVal.textContent = LAB.angleDeg + '°';
+                buildLightRig();
+            });
+        }
+
+        if (monoCheck) {
+            monoCheck.addEventListener('change', () => {
+                LAB.mono = monoCheck.checked;
+                applyMono();
+                refreshBadge();
+            });
+        }
+
+        document.querySelectorAll('.lab-view-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.lab-view-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                LAB.view = btn.dataset.view;
+                const setup = LAB.view === 'setup';
+                fixtureGroup.visible = setup;
+                if (controls) controls.enabled = setup;
+                refreshViewHint();
+                lastW = 0;   // force a resize so the camera aspect is recomputed
+                needsRender = true;
+            });
+        });
+
+        // Optional 2D texture on a flat plane
+        const labUploadArea = document.getElementById('light-upload-area');
+        const labFileInput = document.getElementById('light-file-input');
+        function loadUserTexture(file) {
+            if (!file || !file.type.startsWith('image/')) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    const t = new THREE.Texture(img);
+                    t.encoding = THREE.sRGBEncoding;
+                    t.needsUpdate = true;
+                    t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+                    LAB.uploadedTexture = t;
+                    LAB.sample = 'upload';
+                    document.querySelectorAll('.sample-obj-btn').forEach(b => b.classList.remove('active'));
+                    if (clearTexBtn) clearTexBtn.style.display = 'flex';
+                    rebuildSample();
+                    if (typeof showToast === 'function') showToast(tr('labToastTexture'), 'success');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+        if (labUploadArea && labFileInput) {
+            labUploadArea.addEventListener('click', () => labFileInput.click());
+            labUploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                labUploadArea.style.borderColor = 'var(--accent)';
+            });
+            labUploadArea.addEventListener('dragleave', () => {
+                labUploadArea.style.borderColor = 'var(--glass-border)';
+            });
+            labUploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                labUploadArea.style.borderColor = 'var(--glass-border)';
+                loadUserTexture(e.dataTransfer.files && e.dataTransfer.files[0]);
+            });
+            labFileInput.addEventListener('change', (e) => loadUserTexture(e.target.files[0]));
+        }
+        if (clearTexBtn) {
+            clearTexBtn.addEventListener('click', () => {
+                if (LAB.uploadedTexture) { LAB.uploadedTexture.dispose(); LAB.uploadedTexture = null; }
+                clearTexBtn.style.display = 'none';
+                LAB.sample = 'metal';
+                document.querySelectorAll('.sample-obj-btn').forEach(b => {
+                    b.classList.toggle('active', b.dataset.sample === 'metal');
+                });
+                rebuildSample();
+            });
+        }
+
+        // ---------- Hand the rendered frame to the Image Converter ----------
+        // The converter works on what the engineer is actually looking at, mono
+        // conversion included, not on an unrelated upload.
+        window.__visionLabCapture = () => {
+            // Called from the Image Converter tab, by which point the lighting
+            // pane is already hidden - so do not test for visibility here.
+            const w = canvas3DLab.width, h = canvas3DLab.height;
+            if (!renderer || w < 2 || h < 2) return false;
+            renderer.render(scene, activeCam());
+            processingCanvas.width = w;
+            processingCanvas.height = h;
+            const ctx = processingCanvas.getContext('2d');
+            ctx.drawImage(canvas3DLab, 0, 0);
+            if (LAB.mono) {
+                const d = ctx.getImageData(0, 0, w, h);
+                const px = d.data;
+                for (let i = 0; i < px.length; i += 4) {
+                    // Rec. 709 luma, the same weighting the CSS grayscale filter uses
+                    const y = 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
+                    px[i] = px[i + 1] = px[i + 2] = y;
+                }
+                ctx.putImageData(d, 0, 0);
+            }
+            return true;
+        };
+
+        // ---------- Render loop ----------
+        function resizeIfNeeded() {
+            const w = stage.clientWidth, h = stage.clientHeight;
+            if (!w || !h || (w === lastW && h === lastH)) return;
+            lastW = w; lastH = h;
+            renderer.setSize(w, h, false);
+            const aspect = w / h;
+            camOrtho.left = -FRAME_MM * aspect / 2;
+            camOrtho.right = FRAME_MM * aspect / 2;
+            camOrtho.top = FRAME_MM / 2;
+            camOrtho.bottom = -FRAME_MM / 2;
+            camOrtho.updateProjectionMatrix();
+            camPersp.aspect = aspect;
+            camPersp.updateProjectionMatrix();
+            needsRender = true;
+        }
+
+        function tick() {
+            rafId = requestAnimationFrame(tick);
+            if (!stage.offsetParent) return;        // the tab is hidden: do no work
+            resizeIfNeeded();
+            if (controls && controls.enabled) controls.update();
+            if (needsRender || (controls && controls.enabled)) {
+                renderer.render(scene, activeCam());
+                needsRender = false;
+            }
+        }
+
+        window.addEventListener('resize', () => { lastW = 0; needsRender = true; });
+
+        // ---------- Start ----------
+        fixtureGroup.visible = false;
+        refreshTip();
+        refreshBadge();
+        refreshAngleRow();
+        refreshViewHint();
+        applyMono();
+        // The lab writes its own tips, badge and hints, so it redraws them itself
+        // when the language switch in the top bar fires.
+        onLanguageChange(() => { refreshTip(); refreshBadge(); refreshAngleRow(); refreshViewHint(); });
+        rebuildSample();
+        buildLightRig();
+        tick();
+
+        window.__visionLab3D = LAB;   // handy for debugging and for tests
+    })();
 
     // ===== IMAGE CONVERTER LOGIC =====
     const convUploadArea = document.getElementById('conv-upload-area');
@@ -4384,13 +7412,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Iterate through cameras
             cameraData.forEach(cam => {
-                const resParts = cam.resolution.split('×').map(s => parseInt(s.trim()));
+                const resParts = String(cam.resolution || '').split(/[×xX]/).map(s => parseInt(s.trim(), 10));
                 const resW = resParts[0];
                 const resH = resParts[1];
 
                 if (resW >= requiredResWidth * 0.8) { // Allow slight tolerance
-                    const sensorStr = cam.dimensions || sensorDimensionsMap[cam.sensorSize] || '0 × 0';
-                    const sensorParts = sensorStr.split('×').map(s => parseFloat(s.trim()));
+                    const sensorStr = getCameraDimensions(cam);
+                    const sensorParts = sensorStr.split(/[×xX]/).map(s => parseFloat(s.trim()));
                     const sW = sensorParts[0];
                     const sH = sensorParts[1];
 
@@ -4406,12 +7434,17 @@ document.addEventListener('DOMContentLoaded', () => {
                             const diff = Math.abs(lensFL - recFL);
 
                             // Image size check
-                            const lensD = parseFloat(lens.imageSize.replace(/[^\d.]/g, '')) || 0;
+                            // Explicit image-circle diameter when the catalog provides it;
+                            // the imageSize string ('Ø17.6 mm (1.1")') is for display only and
+                            // digit-scraping it yields nonsense such as 17.61.
+                            const lensD = (typeof lens.imageCircle === 'number' && lens.imageCircle > 0)
+                                ? lens.imageCircle
+                                : (parseFloat(String(lens.imageSize || '').replace(/[^\d.]/g, '')) || 0);
                             const camD = Math.sqrt(sW * sW + sH * sH);
 
                             // Resolution compatibility check (strict tier matching)
                             const camMP = (resW * resH) / 1000000;
-                            const lensMP = getMPFromModel(lens.model);
+                            const lensMP = getLensMP(lens);
                             const [minAllowedMP, maxAllowedMP] = getAllowedLensMPRange(camMP);
                             const isCompatible = lensMP >= minAllowedMP && lensMP <= maxAllowedMP;
 
@@ -4431,21 +7464,39 @@ document.addEventListener('DOMContentLoaded', () => {
                             const camMP = (resW * resH) / 1000000;
                             const resPenalty = bestLens.resMatch ? 0 : (camMP - bestLens.mp) * 5;
 
+                            // Same convention as the telecentric engine: 0-100, higher is
+                            // better. The old value was an unbounded distance rendered as
+                            // (100 - score), which printed negative percentages.
+                            const accScore = Math.max(0, 100 - (Math.abs(actualAcc - desiredAcc) / desiredAcc) * 100);
+                            const wdScore = Math.max(0, 100 - (Math.abs(actualWd - desiredWd) / desiredWd) * 100);
+                            const matchPercent = Math.max(0, Math.min(100,
+                                accScore * 0.7 + wdScore * 0.3 - resPenalty));
+                            const wdOffPercent = Math.abs(actualWd - desiredWd) / desiredWd * 100;
+
                             recommendations.push({
                                 camera: cam,
                                 lens: bestLens,
                                 actualWd: actualWd,
                                 actualAcc: actualAcc,
-                                score: Math.abs(actualAcc - desiredAcc) + Math.abs(actualWd - desiredWd) / 10 + resPenalty
+                                actualFov: desiredFov,
+                                wdOffPercent: wdOffPercent,
+                                score: matchPercent
                             });
                         }
                     }
                 }
             });
 
-            // Sort by score (lower is better) and pick top 2
-            recommendations.sort((a, b) => a.score - b.score);
-            const top2 = recommendations.slice(0, 2);
+            // Higher score is better now (0-100), matching the telecentric engine.
+            // Equal scores are broken by whichever configuration lands nearer the
+            // requested working distance, so Option 1 is always the closest match.
+            recommendations.sort((a, b) => {
+                if (Math.abs(b.score - a.score) > 0.0001) {
+                    return b.score - a.score;
+                }
+                return Math.abs(a.actualWd - desiredWd) - Math.abs(b.actualWd - desiredWd);
+            });
+            const top2 = pickDistinctOptions(recommendations, 2);
 
             if (top2.length > 0) {
                 renderRecommendations(top2);
@@ -4479,6 +7530,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         <p>Res: ${rec.lens.mp}MP | FL: ${rec.lens.focalLength} | ${rec.lens.imageSize}</p>
                     </div>
                 </div>
+                ${rec.variants && rec.variants.length ? `<p class="rec-variants"><i data-lucide="copy"></i> ${tr('recVariants')}: ${rec.variants.join(', ')}</p>` : ''}
+                ${rec.wdOffPercent > 20 ? `<p class="rec-warn">${trf('recWdOffFmt', rec.wdOffPercent.toFixed(0))}</p>` : ''}
                 <div class="rec-stats">
                     <div class="rec-stat">
                         <span class="rec-stat-label">Actual WD</span>
@@ -4490,7 +7543,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                     <div class="rec-stat">
                         <span class="rec-stat-label">Match Score</span>
-                        <span class="rec-stat-value">${(100 - rec.score).toFixed(1)}%</span>
+                        <span class="rec-stat-value">${rec.score.toFixed(1)}%</span>
                     </div>
                 </div>
                 <button class="action-btn view-rec-3d-btn" style="margin-top: 0.75rem; width: 100%; justify-content: center; gap: 0.5rem; background: rgba(0, 242, 255, 0.12); border-color: var(--accent); color: var(--accent); font-weight: 500;">
@@ -4500,18 +7553,21 @@ document.addEventListener('DOMContentLoaded', () => {
             const btn3d = card.querySelector('.view-rec-3d-btn');
             if (btn3d) {
                 btn3d.addEventListener('click', () => {
-                    const fovW = parseFloat(document.getElementById('calc-fov-width').value) || 80;
-                    const fovH = parseFloat(document.getElementById('calc-fov-height').value) || (fovW * 0.75);
+                    // Use the numbers this card was built from, not whatever is in the
+                    // input boxes now, so the 3D rig matches the card.
+                    const dims = String(getCameraDimensions(rec.camera)).split(/[×xX]/).map(v => parseFloat(v.trim()));
+                    const aspect = (dims[0] > 0 && dims[1] > 0) ? dims[1] / dims[0] : 0.75;
+                    const fovW = rec.actualFov;
                     const extLen = document.getElementById('use-adapter-ring')?.checked ? (parseFloat(document.getElementById('calc-ring-length')?.value) || 5) : 0;
                     open3DConceptModal({
                         cameraName: rec.camera.model,
-                        sensorSize: rec.camera.sensorSize,
+                        sensorSize: getCameraDimensions(rec.camera),
                         lensName: rec.lens.model,
                         focalLength: rec.lens.focalLength,
                         extensionLength: extLen,
                         workingDistance: rec.actualWd,
                         fovWidth: fovW,
-                        fovHeight: fovH,
+                        fovHeight: fovW * aspect,
                         pixelSize: rec.actualAcc / 3
                     });
                 });
@@ -5268,42 +8324,69 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (cfg.showFov === false) return;
 
-        const fovW = Math.max(10, cfg.fovWidth || 80);
-        const fovH = Math.max(10, cfg.fovHeight || 60);
+        const nomW = Math.max(10, cfg.fovWidth || 80);
+        const nomH = Math.max(10, cfg.fovHeight || 60);
         // Lens bottom face is FIXED in world space at Y = workingDistance (camera does not move with workpiece)
         const topLensY = cfg.workingDistance || 150;
         // Cone bottom follows the workpiece surface
         const botY = workpieceY;
+        const isTele = !!cfg.isTelecentric;
+
+        // A telecentric lens' field is a parallel column the full height of the rig,
+        // which just boxes in the whole scene and hides the parts. Show the numbers
+        // in the HUD and spec panel instead of drawing it.
+        if (isTele) {
+            updateFovHud(nomW, nomH, 1);
+            return;
+        }
+
+        // A telecentric lens sees a parallel column: its FOV is the lens' own
+        // field, fixed by the magnification, so raising the part changes nothing.
+        // An entocentric (FA) lens sees a pyramid: the field grows linearly with
+        // the distance from the lens, so lifting the part by h shrinks the FOV by
+        // (WD - h) / WD. The nominal FOV is the field at the stage surface (y = 0).
+        const distNom = Math.max(1, topLensY);
+        const distNow = Math.max(0, topLensY - botY);
+        const fovScale = distNow / distNom;
+        const fovW = Math.max(0.5, nomW * fovScale);
+        const fovH = Math.max(0.5, nomH * fovScale);
         const lightColorHex = getLightColorHex(cfg.lightColor || 'white');
 
         const fovConeGroup = new THREE.Group();
         fovConeGroup.userData.lastWorkpieceY = workpieceY;
+        fovConeGroup.userData.effFovW = fovW;
+        fovConeGroup.userData.effFovH = fovH;
+        fovConeGroup.userData.isTelecentric = false;
 
-        // 4 corner lines
         const lineMat = new THREE.LineBasicMaterial({ color: lightColorHex, linewidth: 2, transparent: true, opacity: 0.8 });
-        const corners = [
-            [-fovW / 2, botY, -fovH / 2],
-            [ fovW / 2, botY, -fovH / 2],
-            [ fovW / 2, botY,  fovH / 2],
-            [-fovW / 2, botY,  fovH / 2]
-        ];
-        corners.forEach(c => {
-            const geo = new THREE.BufferGeometry().setFromPoints([
-                new THREE.Vector3(0, topLensY, 0),
-                new THREE.Vector3(c[0], c[1], c[2])
-            ]);
-            fovConeGroup.add(new THREE.Line(geo, lineMat));
-        });
 
-        // Translucent pyramid volume
+        // An entocentric lens converges to the entrance pupil, so the four corner
+        // rays all meet at one point on the lens axis.
+        const quad = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+        const topPts = quad.map(() => new THREE.Vector3(0, topLensY, 0));
+        const botPts = quad.map(q => new THREE.Vector3(q[0] * fovW / 2, botY, q[1] * fovH / 2));
+
+        for (let i = 0; i < 4; i++) {
+            const geo = new THREE.BufferGeometry().setFromPoints([topPts[i], botPts[i]]);
+            fovConeGroup.add(new THREE.Line(geo, lineMat));
+        }
+
+        // Translucent side walls: two triangles per face (the top edge is
+        // degenerate, so the second triangle collapses).
+        const verts = [];
+        for (let i = 0; i < 4; i++) {
+            const j = (i + 1) % 4;
+            verts.push(
+                topPts[i].x, topPts[i].y, topPts[i].z,
+                botPts[i].x, botPts[i].y, botPts[i].z,
+                botPts[j].x, botPts[j].y, botPts[j].z,
+                topPts[i].x, topPts[i].y, topPts[i].z,
+                botPts[j].x, botPts[j].y, botPts[j].z,
+                topPts[j].x, topPts[j].y, topPts[j].z
+            );
+        }
         const pyShape = new THREE.BufferGeometry();
-        const v = new Float32Array([
-            0, topLensY, 0,  -fovW/2, botY, -fovH/2,  fovW/2, botY, -fovH/2,
-            0, topLensY, 0,   fovW/2, botY, -fovH/2,  fovW/2, botY,  fovH/2,
-            0, topLensY, 0,   fovW/2, botY,  fovH/2, -fovW/2, botY,  fovH/2,
-            0, topLensY, 0,  -fovW/2, botY,  fovH/2, -fovW/2, botY, -fovH/2
-        ]);
-        pyShape.setAttribute('position', new THREE.BufferAttribute(v, 3));
+        pyShape.setAttribute('position', new THREE.BufferAttribute(new Float32Array(verts), 3));
         pyShape.computeVertexNormals();
         const pyMat = new THREE.MeshBasicMaterial({
             color: lightColorHex, transparent: true, opacity: 0.12, side: THREE.DoubleSide
@@ -5312,6 +8395,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
         components3DGroup.add(fovConeGroup);
         activeFovGroup3D = fovConeGroup;
+        updateFovHud(fovW, fovH, fovScale);
+    }
+
+    // Keep the HUD's FOV readout in step with the cone actually drawn: lifting the
+    // workpiece under an entocentric lens really does shrink the field.
+    function updateFovHud(fovW, fovH, fovScale) {
+        const hudFov = document.getElementById('hud-fov-val');
+        if (!hudFov) return;
+        const shrunk = Math.abs(fovScale - 1) > 0.005;
+        hudFov.textContent = `${fovW.toFixed(0)} × ${fovH.toFixed(0)} mm`;
+        hudFov.title = shrunk
+            ? trf('fovAtPartFmt', ((1 - fovScale) * 100).toFixed(0))
+            : tr('fovAtPart');
+        hudFov.style.color = shrunk ? '#fbbf24' : '';
     }
 
     // Drag state for dimension annotation handles
@@ -5582,8 +8679,16 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         document.addEventListener('pointerup', () => {
+            const wasDraggingWd = (draggingDim === 'wd');
             draggingDim = null;
             document.body.style.cursor = '';
+            // Dragging the WD line sets a new working distance, so commit it to the
+            // optics once the drag ends (not during, which would fight the drag).
+            if (wasDraggingWd) {
+                const inp = document.getElementById('inp-dim-wd');
+                if (inp) inp.value = dimLabelWD.toFixed(0);
+                if (typeof applyManualDimLabels === 'function') applyManualDimLabels(true);
+            }
         });
     }
 
@@ -7388,7 +10493,11 @@ document.addEventListener('DOMContentLoaded', () => {
         syncDualLightUI();
 
         // ==================== 5. FOV OPTICAL CONE ====================
-        // Projection rays from camera to workpiece removed per user request
+        // Drawn after the workpiece exists (see the end of this function), so the
+        // cone can start at the real product surface. Clear any stale group now.
+        if (activeFovGroup3D) {
+            components3DGroup.remove(activeFovGroup3D);
+        }
         activeFovGroup3D = null;
 
         // ==================== 6. TARGET WORKPIECE ====================
@@ -7547,6 +10656,18 @@ document.addEventListener('DOMContentLoaded', () => {
         dimWDXOffset = 0;
         dimLWDXOffset = 0;
         window._syncDimensionAnnotationsFrom3DObjects();
+
+        // Draw the FOV cone now that the workpiece is in place, so it is visible
+        // on the first open instead of only after toggling the checkbox.
+        const showFov = (cfg.showFov !== undefined)
+            ? cfg.showFov
+            : (chk3DShowFov ? chk3DShowFov.checked : true);
+        cfg.showFov = showFov;
+        if (showFov) {
+            const topLocal = (activeWorkGroup3D && typeof activeWorkGroup3D.userData.productTopLocalY === 'number')
+                ? activeWorkGroup3D.userData.productTopLocalY : 0;
+            rebuildFovCone(cfg, (activeWorkGroup3D ? activeWorkGroup3D.position.y : 0) + topLocal);
+        }
     }
 
     // Export 3D Snapshot as High-Resolution Square PNG Image (1:1 Aspect Ratio)
@@ -8070,13 +11191,18 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    const applyManualDimLabels = () => {
+    // commit = false (while typing): only repaint the label text.
+    // commit = true  (Apply / blur / Enter): the WD is a real optical parameter, so
+    // rebuild the rig at the new distance and rescale the FOV with it.
+    const applyManualDimLabels = (commit) => {
         const inpWd = document.getElementById('inp-dim-wd');
         const inpLwd = document.getElementById('inp-dim-lwd');
+        let newWd = null;
         if (inpWd && inpWd.value.trim() !== '') {
             const parsedWd = parseFloat(inpWd.value);
             if (!isNaN(parsedWd) && parsedWd >= 0) {
                 dimLabelWD = parsedWd;
+                newWd = parsedWd;
                 const hudWd = document.getElementById('hud-wd-val');
                 if (hudWd) hudWd.textContent = parsedWd.toFixed(0) + ' mm';
             }
@@ -8087,13 +11213,36 @@ document.addEventListener('DOMContentLoaded', () => {
                 dimLabelLWD = parsedLwd;
             }
         }
-        // Only update the displayed measurement label text — do NOT move 3D objects or dimension lines
         updateDimLabelPositions();
+
+        if (!commit || newWd === null || newWd < 10) return;
+        const oldWd = current3DConfig.workingDistance || 150;
+        if (Math.abs(newWd - oldWd) < 0.5) return;
+
+        current3DConfig.workingDistance = newWd;
+        if (!current3DConfig.isTelecentric) {
+            // FOV = sensor × WD / f, so the field scales with the working distance;
+            // accuracy (mm/px) scales with it too.
+            const k = newWd / Math.max(1, oldWd);
+            current3DConfig.fovWidth = (current3DConfig.fovWidth || 80) * k;
+            current3DConfig.fovHeight = (current3DConfig.fovHeight || 60) * k;
+            current3DConfig.pixelSize = (current3DConfig.pixelSize || 0.025) * k;
+        }
+        // A telecentric lens keeps its FOV whatever the WD, so only the rig moves.
+
+        const elWd = document.getElementById('spec-3d-wd');
+        const elFov = document.getElementById('spec-3d-fov');
+        const elAcc = document.getElementById('spec-3d-acc');
+        if (elWd) elWd.textContent = newWd.toFixed(1) + ' mm';
+        if (elFov) elFov.textContent = `${(current3DConfig.fovWidth || 80).toFixed(1)} × ${(current3DConfig.fovHeight || 60).toFixed(1)} mm`;
+        if (elAcc) elAcc.textContent = (current3DConfig.pixelSize || 0.025).toFixed(4) + ' mm/px';
+
+        build3DVisionSystem(current3DConfig);
     };
 
     const btnApplyDim = document.getElementById('btn-apply-dim-annotation');
     if (btnApplyDim) {
-        btnApplyDim.addEventListener('click', applyManualDimLabels);
+        btnApplyDim.addEventListener('click', () => applyManualDimLabels(true));
     }
     ['inp-dim-wd', 'inp-dim-lwd'].forEach(id => {
         const el = document.getElementById(id);
@@ -8104,11 +11253,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 e.stopPropagation();
                 if (e.key === 'Enter') {
                     e.preventDefault();
-                    applyManualDimLabels();
+                    applyManualDimLabels(true);
                 }
             });
-            el.addEventListener('input', applyManualDimLabels);
-            el.addEventListener('change', applyManualDimLabels);
+            // Note: the listener must not forward the Event as `commit` — a truthy
+            // Event would rebuild the whole rig on every keystroke.
+            el.addEventListener('input', () => applyManualDimLabels(false));
+            el.addEventListener('change', () => applyManualDimLabels(true));
+            el.addEventListener('blur', () => applyManualDimLabels(true));
         }
     });
 
@@ -8301,14 +11453,14 @@ document.addEventListener('DOMContentLoaded', () => {
         cmdkActiveIdx = 0;
 
         const pages = [
-            { label: 'Camera', meta: 'Danh mục', icon: 'camera', action: () => switchTab('cameras') },
-            { label: 'Lens', meta: 'Danh mục', icon: 'aperture', action: () => switchTab('lenses') },
-            { label: 'Tính Toán Vision', meta: 'Quang học', icon: 'calculator', action: () => switchTab('analytics') },
-            { label: 'Vòng Nối (EXT)', meta: 'Extension Tube', icon: 'layers', action: () => switchTab('ext-calc') },
-            { label: 'Phòng Thử', meta: 'Vision Lab', icon: 'wrench', action: () => switchTab('vision-lab') }
+            { label: tr('navCameras'), meta: tr('cmdMetaCatalog'), icon: 'camera', action: () => switchTab('cameras') },
+            { label: tr('navLenses'), meta: tr('cmdMetaCatalog'), icon: 'aperture', action: () => switchTab('lenses') },
+            { label: tr('navCalc'), meta: tr('cmdMetaOptics'), icon: 'calculator', action: () => switchTab('analytics') },
+            { label: tr('navExtCalc'), meta: tr('cmdMetaExt'), icon: 'layers', action: () => switchTab('ext-calc') },
+            { label: tr('navVisionLab'), meta: tr('cmdMetaLab'), icon: 'wrench', action: () => switchTab('vision-lab') }
         ];
         if (canAccessModule(currentUser, 'users')) {
-            pages.push({ label: 'Quản lý tài khoản & Lịch sử', meta: 'Admin', icon: 'users', action: () => switchTab('users') });
+            pages.push({ label: tr('cmdUsersPage'), meta: 'Admin', icon: 'users', action: () => switchTab('users') });
         }
 
         const matchedPages = pages.filter(p => !q || p.label.toLowerCase().includes(q) || p.meta.toLowerCase().includes(q));
@@ -8348,8 +11500,8 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         };
 
-        appendGroup('Điều hướng', matchedPages);
-        appendGroup('Camera (Bấm để tính toán / xem)', matchedCams.map(cam => ({
+        appendGroup(tr('cmdGroupNav'), matchedPages);
+        appendGroup(tr('cmdGroupCams'), matchedCams.map(cam => ({
             label: cam.model,
             meta: `${cam.sensorSize || ''} · ${cam.resolution || ''}`,
             icon: 'camera',
@@ -8357,7 +11509,7 @@ document.addEventListener('DOMContentLoaded', () => {
             action: () => {
                 if (canAccessModule(currentUser, 'analytics')) {
                     useCameraInCalculator(cam);
-                    showToast(`Đã nạp ${cam.model} vào Tính Toán Vision`, 'success');
+                    showToast(trf('cmdLoadedFmt', cam.model), 'success');
                 } else {
                     switchTab('cameras');
                     if (searchInput) {
@@ -8367,7 +11519,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
         })));
-        appendGroup('Ống kính (Lens)', matchedLenses.map(lens => ({
+        appendGroup(tr('cmdGroupLenses'), matchedLenses.map(lens => ({
             label: lens.model,
             meta: lens.focalLength || lens.workingDistance || '',
             icon: 'aperture',
@@ -8382,7 +11534,7 @@ document.addEventListener('DOMContentLoaded', () => {
         })));
 
         if (cmdkFlatItems.length === 0) {
-            cmdkList.innerHTML = '<div style="padding:1.25rem;text-align:center;color:var(--text-secondary);font-size:0.84rem;">Không tìm thấy kết quả phù hợp.</div>';
+            cmdkList.innerHTML = '<div style="padding:1.25rem;text-align:center;color:var(--text-secondary);font-size:0.84rem;">' + tr('cmdNoResults') + '.</div>';
         }
         if (typeof lucide !== 'undefined') lucide.createIcons();
     }
