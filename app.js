@@ -2968,6 +2968,11 @@ document.addEventListener('DOMContentLoaded', () => {
         saveAccessLogs();
         updateLogsCountBadge();
 
+        // Sync activity log to Neon DB in background when running on server
+        if (typeof pushRemoteLog === 'function') {
+            pushRemoteLog(entry);
+        }
+
         // Live refresh if Admin is currently viewing the Logs tab
         const logsView = document.getElementById('users-logs-view');
         if (logsView && logsView.style.display !== 'none' && canAccessModule(currentUser, 'users')) {
@@ -3101,6 +3106,116 @@ document.addEventListener('DOMContentLoaded', () => {
         saveUsers();
     }
 
+    const AUTH_TOKEN_KEY = 'vision_auth_token';
+    let useRemoteDb = typeof window !== 'undefined' && /^https?:$/i.test(window.location.protocol);
+
+    function getAuthToken() {
+        try { return localStorage.getItem(AUTH_TOKEN_KEY) || ''; } catch (e) { return ''; }
+    }
+
+    function setAuthToken(token) {
+        try {
+            if (token) localStorage.setItem(AUTH_TOKEN_KEY, token);
+            else localStorage.removeItem(AUTH_TOKEN_KEY);
+        } catch (e) { }
+    }
+
+    async function apiCall(path, options = {}) {
+        if (!useRemoteDb) return { offline: true };
+        const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+        const token = getAuthToken();
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+        try {
+            const res = await fetch(path, { ...options, headers });
+            const data = await res.json().catch(() => ({}));
+            if (res.status === 503 || res.status === 404) {
+                useRemoteDb = false;
+                return { offline: true, status: res.status, data };
+            }
+            return { offline: false, ok: res.ok, status: res.status, data };
+        } catch (e) {
+            useRemoteDb = false;
+            return { offline: true };
+        }
+    }
+
+    function pushRemoteLog(entry) {
+        if (!useRemoteDb) return;
+        apiCall('/api/logs', { method: 'POST', body: JSON.stringify(entry) }).catch(() => { });
+    }
+
+    async function syncRemoteUsers() {
+        if (!useRemoteDb || !currentUser || currentUser.role !== 'admin') return;
+        const r = await apiCall('/api/users', { method: 'GET' });
+        if (!r.offline && r.ok && Array.isArray(r.data.users)) {
+            usersList = r.data.users;
+            saveUsers();
+            updatePendingBadge();
+            if (typeof renderUsersTable === 'function') renderUsersTable();
+        }
+    }
+
+    async function syncRemoteLogs() {
+        if (!useRemoteDb || !currentUser || currentUser.role !== 'admin') return;
+        const r = await apiCall('/api/logs', { method: 'GET' });
+        if (!r.offline && r.ok && Array.isArray(r.data.logs)) {
+            accessLogs = r.data.logs;
+            saveAccessLogs();
+            updateLogsCountBadge();
+            if (typeof renderAccessLogsTable === 'function') renderAccessLogsTable();
+        }
+    }
+
+    async function syncRemoteSession() {
+        if (!useRemoteDb) return;
+        const r = await apiCall('/api/auth', { method: 'GET' });
+        if (r.offline) return;
+        if (r.ok && r.data && r.data.authenticated && r.data.user) {
+            currentUser = r.data.user;
+            isLoggedIn = true;
+            currentUserRole = currentUser.role === 'admin' ? 'Admin' : currentUser.role;
+            saveSession(currentUser);
+            const idx = usersList.findIndex(u => u.id === currentUser.id);
+            if (idx >= 0) usersList[idx] = { ...usersList[idx], ...currentUser };
+            else usersList.push(currentUser);
+            saveUsers();
+            if (typeof updateProtectedTabsUI === 'function') updateProtectedTabsUI();
+            if (currentUser.role === 'admin') {
+                syncRemoteUsers();
+                syncRemoteLogs();
+            }
+        } else if (r.ok && r.data && !r.data.authenticated && getAuthToken()) {
+            setAuthToken(null);
+            currentUser = null;
+            isLoggedIn = false;
+            currentUserRole = '';
+            saveSession(null);
+            if (typeof updateProtectedTabsUI === 'function') updateProtectedTabsUI();
+        }
+    }
+
+    async function syncPatchUser(userObj, extra = {}) {
+        if (!useRemoteDb) return { offline: true };
+        const payload = {
+            id: userObj.id,
+            name: userObj.name,
+            username: userObj.username,
+            email: userObj.email,
+            role: userObj.role,
+            status: userObj.status,
+            permissions: userObj.permissions,
+            pendingApproval: !!userObj.pendingApproval,
+            requestedModules: userObj.requestedModules || [],
+            ...extra
+        };
+        return apiCall('/api/users', { method: 'PATCH', body: JSON.stringify(payload) });
+    }
+
+    async function syncDeleteUser(uid) {
+        if (!useRemoteDb) return { offline: true };
+        return apiCall('/api/users', { method: 'DELETE', body: JSON.stringify({ id: uid }) });
+    }
+
     function saveUsers() {
         localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(usersList));
     }
@@ -3121,11 +3236,13 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (e) { }
     }
 
-    function saveSession(user) {
+    function saveSession(user, token = undefined) {
         if (user) {
             localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ userId: user.id }));
+            if (token !== undefined) setAuthToken(token);
         } else {
             localStorage.removeItem(SESSION_STORAGE_KEY);
+            setAuthToken(null);
         }
     }
 
@@ -3159,6 +3276,7 @@ document.addEventListener('DOMContentLoaded', () => {
     loadAccessLogs();
     restoreSession();
     updateLogsCountBadge();
+    syncRemoteSession();
 
     const navItems = document.querySelectorAll('.nav-item');
     const tabPanels = document.querySelectorAll('.tab-panel');
@@ -3247,11 +3365,18 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
     if (lockedRequestBtn) {
-        lockedRequestBtn.addEventListener('click', () => {
+        lockedRequestBtn.addEventListener('click', async () => {
             if (!currentUser) {
                 closeLockedModuleModal();
                 openAuthModal('login');
                 return;
+            }
+            const r = await apiCall('/api/auth', {
+                method: 'POST',
+                body: JSON.stringify({ action: 'request-access', moduleId: lastLockedModuleId })
+            });
+            if (!r.offline && r.ok && r.data.user) {
+                currentUser = r.data.user;
             }
             const userRef = usersList.find(u => u.id === currentUser.id);
             if (userRef) {
@@ -3260,15 +3385,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 userRef.requestedAt = new Date().toISOString();
                 saveUsers();
                 currentUser = userRef;
-                if (lockedRequestStatus) {
-                    lockedRequestStatus.textContent = tr('lockedRequestSent');
-                    lockedRequestStatus.style.display = 'block';
-                }
-                lockedRequestBtn.disabled = true;
-                lockedRequestBtn.style.opacity = '0.65';
-                logUserActivity('denied', lastLockedModuleId, tr('logRequestAccess'));
-                updateProtectedTabsUI();
             }
+            if (lockedRequestStatus) {
+                lockedRequestStatus.textContent = tr('lockedRequestSent');
+                lockedRequestStatus.style.display = 'block';
+            }
+            lockedRequestBtn.disabled = true;
+            lockedRequestBtn.style.opacity = '0.65';
+            logUserActivity('denied', lastLockedModuleId, tr('logRequestAccess'));
+            updateProtectedTabsUI();
         });
     }
 
@@ -3302,6 +3427,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (targetTabId === 'users') {
             renderUsersTable();
             renderAccessLogsTable();
+            syncRemoteUsers();
+            syncRemoteLogs();
         } else if (currentUser) {
             logUserActivity('view', targetTabId, trf('logOpenedFmt', moduleName(targetTabId)));
         }
@@ -3654,7 +3781,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (loginForm) {
-        loginForm.addEventListener('submit', (e) => {
+        loginForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             const showErr = (msg) => {
                 if (loginError) { loginError.textContent = msg; loginError.style.display = 'block'; }
@@ -3679,6 +3806,31 @@ document.addEventListener('DOMContentLoaded', () => {
                     showErr(tr('errPassMismatch'));
                     return;
                 }
+
+                // Try Neon Postgres API first
+                const r = await apiCall('/api/auth', {
+                    method: 'POST',
+                    body: JSON.stringify({ action: 'register', identifier: idVal, password: passVal, name: fullName })
+                });
+                if (!r.offline) {
+                    if (!r.ok) {
+                        showErr(tr(r.data?.error || 'errAccountExists'));
+                        return;
+                    }
+                    const newUser = r.data.user;
+                    currentUser = newUser;
+                    isLoggedIn = true;
+                    currentUserRole = newUser.role;
+                    saveSession(newUser, r.data.token);
+                    usersList = [...usersList.filter(u => u.id !== newUser.id), newUser];
+                    saveUsers();
+                    logUserActivity('register', 'system', tr('logRegistered'), newUser);
+                    loginForm.reset();
+                    if (loginModal) loginModal.style.display = 'none';
+                    updateProtectedTabsUI();
+                    return;
+                }
+
                 const lowerId = idVal.toLowerCase();
                 const exists = usersList.some(u => u.username.toLowerCase() === lowerId || u.email.toLowerCase() === lowerId);
                 if (exists) {
@@ -3713,6 +3865,34 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (loginModal) loginModal.style.display = 'none';
                 updateProtectedTabsUI();
             } else {
+                // Try Neon Postgres API first
+                const r = await apiCall('/api/auth', {
+                    method: 'POST',
+                    body: JSON.stringify({ action: 'login', identifier: idVal, password: passVal })
+                });
+                if (!r.offline) {
+                    if (!r.ok) {
+                        showErr(tr(r.data?.error || 'errWrongCredentials'));
+                        return;
+                    }
+                    const found = r.data.user;
+                    currentUser = found;
+                    isLoggedIn = true;
+                    currentUserRole = found.role === 'admin' ? 'Admin' : found.role;
+                    saveSession(found, r.data.token);
+                    usersList = [...usersList.filter(u => u.id !== found.id), found];
+                    saveUsers();
+                    logUserActivity('login', 'system', tr('logSignedIn'), found);
+                    loginForm.reset();
+                    if (loginModal) loginModal.style.display = 'none';
+                    updateProtectedTabsUI();
+                    if (found.role === 'admin') {
+                        syncRemoteUsers();
+                        syncRemoteLogs();
+                    }
+                    return;
+                }
+
                 const lowerId = idVal.toLowerCase();
                 const found = usersList.find(u =>
                     u.username.toLowerCase() === lowerId || u.email.toLowerCase() === lowerId
@@ -3761,7 +3941,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
     if (changePassForm) {
-        changePassForm.addEventListener('submit', (e) => {
+        changePassForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             if (!currentUser) return;
             const cur = document.getElementById('cp-current').value;
@@ -3772,16 +3952,38 @@ document.addEventListener('DOMContentLoaded', () => {
             if (err) err.style.display = 'none';
             if (ok) ok.style.display = 'none';
 
-            if (currentUser.passwordHash !== hashPassword(cur)) {
-                if (err) { err.textContent = tr('errCurrentPassWrong'); err.style.display = 'block'; }
-                return;
-            }
             if (nw.length < 6) {
                 if (err) { err.textContent = tr('errNewPassMin6'); err.style.display = 'block'; }
                 return;
             }
             if (nw !== cf) {
                 if (err) { err.textContent = tr('errNewPassMismatch'); err.style.display = 'block'; }
+                return;
+            }
+
+            const r = await apiCall('/api/auth', {
+                method: 'POST',
+                body: JSON.stringify({ action: 'change-password', currentPassword: cur, newPassword: nw })
+            });
+            if (!r.offline) {
+                if (!r.ok) {
+                    if (err) { err.textContent = tr(r.data?.error || 'errCurrentPassWrong'); err.style.display = 'block'; }
+                    return;
+                }
+                const userRef = usersList.find(u => u.id === currentUser.id);
+                if (userRef) {
+                    userRef.passwordHash = hashPassword(nw);
+                    saveUsers();
+                    currentUser = userRef;
+                }
+                if (ok) { ok.textContent = tr('okPassChanged'); ok.style.display = 'block'; }
+                changePassForm.reset();
+                setTimeout(closeChangePassModal, 900);
+                return;
+            }
+
+            if (currentUser.passwordHash !== hashPassword(cur)) {
+                if (err) { err.textContent = tr('errCurrentPassWrong'); err.style.display = 'block'; }
                 return;
             }
             const userRef = usersList.find(u => u.id === currentUser.id);
@@ -3899,10 +4101,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Delete user buttons
         usersTbody.querySelectorAll('.btn-delete-user').forEach(btn => {
-            btn.addEventListener('click', () => {
+            btn.addEventListener('click', async () => {
                 const u = usersList.find(x => x.id === btn.dataset.uid);
                 if (!u || u.id === 'usr_admin_default' || (currentUser && u.id === currentUser.id)) return;
                 if (!confirm(trf('confirmDeleteUserFmt', u.name || u.username, u.email))) return;
+                await syncDeleteUser(u.id);
                 usersList = usersList.filter(x => x.id !== u.id);
                 saveUsers();
                 updatePendingBadge();
@@ -3912,7 +4115,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Role select handlers
         usersTbody.querySelectorAll('.user-role-select').forEach(sel => {
-            sel.addEventListener('change', () => {
+            sel.addEventListener('change', async () => {
                 const u = usersList.find(x => x.id === sel.dataset.uid);
                 if (!u) return;
                 u.role = sel.value;
@@ -3926,6 +4129,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     u.permissions = { catalogRead: true, analytics: false, extCalc: false, visionLab: false, dataCrud: false };
                 }
                 saveUsers();
+                await syncPatchUser(u);
                 updatePendingBadge();
                 renderUsersTable();
             });
@@ -3933,7 +4137,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Individual permission toggles
         usersTbody.querySelectorAll('.perm-cb').forEach(cb => {
-            cb.addEventListener('change', () => {
+            cb.addEventListener('change', async () => {
                 const u = usersList.find(x => x.id === cb.dataset.uid);
                 if (!u) return;
                 if (!u.permissions) u.permissions = { catalogRead: true };
@@ -3946,6 +4150,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     u.role = 'free';
                 }
                 saveUsers();
+                await syncPatchUser(u);
                 updatePendingBadge();
                 renderUsersTable();
             });
@@ -3953,7 +4158,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Quick approve buttons
         usersTbody.querySelectorAll('.btn-approve-quick').forEach(btn => {
-            btn.addEventListener('click', () => {
+            btn.addEventListener('click', async () => {
                 const u = usersList.find(x => x.id === btn.dataset.uid);
                 if (!u) return;
                 u.role = 'member';
@@ -3968,6 +4173,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     dataCrud: !!(u.permissions && u.permissions.dataCrud)
                 };
                 saveUsers();
+                await syncPatchUser(u);
                 updatePendingBadge();
                 renderUsersTable();
             });
@@ -3975,11 +4181,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Lock / Unlock account buttons
         usersTbody.querySelectorAll('.btn-status-toggle').forEach(btn => {
-            btn.addEventListener('click', () => {
+            btn.addEventListener('click', async () => {
                 const u = usersList.find(x => x.id === btn.dataset.uid);
                 if (!u) return;
                 u.status = u.status === 'locked' ? 'active' : 'locked';
                 saveUsers();
+                await syncPatchUser(u);
                 renderUsersTable();
             });
         });
@@ -4017,7 +4224,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (editUserForm) {
-        editUserForm.addEventListener('submit', (e) => {
+        editUserForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             if (!canAccessModule(currentUser, 'users')) return;
             const uid = document.getElementById('eu-id').value;
@@ -4050,6 +4257,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const target = usersList.find(x => x.id === uid);
             if (!target) return;
+
+            const r = await syncPatchUser(
+                { ...target, name, username, email },
+                newPass ? { newPassword: newPass } : {}
+            );
+            if (!r.offline && !r.ok) {
+                showErr(tr(r.data?.error || 'errUserEmailTaken'));
+                return;
+            }
+
             target.name = name;
             target.username = username;
             target.email = email;
@@ -4172,9 +4389,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const clearLogsBtn = document.getElementById('clear-logs-btn');
     if (clearLogsBtn) {
-        clearLogsBtn.addEventListener('click', () => {
+        clearLogsBtn.addEventListener('click', async () => {
             if (!canAccessModule(currentUser, 'users')) return;
             if (!confirm(tr('confirmClearLog'))) return;
+            await apiCall('/api/logs', { method: 'DELETE' });
             accessLogs = [];
             saveAccessLogs();
             renderAccessLogsTable();

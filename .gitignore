@@ -7,3 +7,7 @@ ai_work_improvement_*
 HUONG_DAN_CAI_DAT.md
 shadcn-admin-main/
 backup/
+node_modules/
+.env
+.env.*
+.vercel/
