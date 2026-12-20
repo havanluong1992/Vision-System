@@ -10388,71 +10388,114 @@ document.addEventListener('DOMContentLoaded', () => {
             lightGroup.add(backLightSource);
 
         } else if (lightType === 'bar') {
-            // Sleek Industrial Dual Bar Light Fixtures BA Series (Matching User Diagram)
+            // Sleek Industrial Dual Bar Light Fixtures (BA Series) with flat bright-white inner diffuser
             lightGroup.position.set(0, 61, 0);
 
             function createSingleBarLightMesh(length, height, depth, colorHex) {
                 const barGroup = new THREE.Group();
 
-                // 1. Sleek Dark Metallic Anodized Main Body Frame Box
-                const bodyGeo = new THREE.BoxGeometry(length, height, depth);
+                // 1. Slim Dark Anodized Aluminum Main Housing
+                const bodyGeo = new THREE.BoxGeometry(length - 4, height, depth);
                 const bodyMat = new THREE.MeshStandardMaterial({
                     color: 0x1e2433,
-                    metalness: 0.85,
-                    roughness: 0.2
+                    metalness: 0.78,
+                    roughness: 0.28
                 });
                 const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
                 barGroup.add(bodyMesh);
 
-                // Metallic Silver Bevel Frame Trim
-                const trimGeo = new THREE.BoxGeometry(length + 2, height + 2, depth - 4);
-                const trimMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.2 });
-                const trimMesh = new THREE.Mesh(trimGeo, trimMat);
-                barGroup.add(trimMesh);
+                // 2. Machined Aluminum End-Caps (clean flush industrial caps on both ends)
+                const capGeo = new THREE.BoxGeometry(3.2, height + 0.6, depth + 0.6);
+                const capMat = new THREE.MeshStandardMaterial({
+                    color: 0x334155,
+                    metalness: 0.85,
+                    roughness: 0.24
+                });
+                [-length / 2 + 1.4, length / 2 - 1.4].forEach(xPos => {
+                    const capMesh = new THREE.Mesh(capGeo, capMat);
+                    capMesh.position.set(xPos, 0, 0);
+                    barGroup.add(capMesh);
+                });
 
-                // 2. Front High-Emissive Diffuser Panel (Glowing LED Surface)
-                const diffFrameGeo = new THREE.BoxGeometry(length - 6, height - 4, 3);
-                const diffFrameMat = new THREE.MeshStandardMaterial({ color: 0x0d1117, roughness: 0.5 });
-                const diffFrameMesh = new THREE.Mesh(diffFrameGeo, diffFrameMat);
-                diffFrameMesh.position.y = -height / 2 - 1.5;
-                barGroup.add(diffFrameMesh);
+                // 3. Sleek Back Heat-Sink Cooling Fins (outer +Y face)
+                const finMat = new THREE.MeshStandardMaterial({
+                    color: 0x141925,
+                    metalness: 0.82,
+                    roughness: 0.32
+                });
+                const finCount = 4;
+                const finSpan = depth - 10;
+                for (let i = 0; i < finCount; i++) {
+                    const zPos = -finSpan / 2 + (finSpan / (finCount - 1)) * i;
+                    const finGeo = new THREE.BoxGeometry(length - 10, 1.8, 1.6);
+                    const finMesh = new THREE.Mesh(finGeo, finMat);
+                    finMesh.position.set(0, height / 2 + 0.9, zPos);
+                    barGroup.add(finMesh);
+                }
 
-                const diffPanelGeo = new THREE.BoxGeometry(length - 12, height - 8, 3.5);
+                // 4. Recessed Dark Bezel + Perfectly Flat Bright-White Inner Diffuser Face (inner -Y face)
+                const bezelGeo = new THREE.BoxGeometry(length - 6, 0.8, depth - 3);
+                const bezelMat = new THREE.MeshStandardMaterial({
+                    color: 0x0f172a,
+                    metalness: 0.4,
+                    roughness: 0.55
+                });
+                const bezelMesh = new THREE.Mesh(bezelGeo, bezelMat);
+                bezelMesh.position.set(0, -height / 2 - 0.25, 0);
+                barGroup.add(bezelMesh);
+
+                // Flat opal-white acrylic diffuser plate covering the inner face cleanly
+                const diffPanelGeo = new THREE.BoxGeometry(length - 10, 0.6, depth - 7);
                 const diffPanelMat = new THREE.MeshStandardMaterial({
-                    color: colorHex,
-                    emissive: colorHex,
-                    emissiveIntensity: 0.95,
-                    roughness: 0.1,
-                    metalness: 0.05
+                    color: 0xffffff,
+                    emissive: 0xffffff,
+                    emissiveIntensity: 1.15,
+                    roughness: 0.18,
+                    metalness: 0.0
                 });
                 const diffPanelMesh = new THREE.Mesh(diffPanelGeo, diffPanelMat);
-                diffPanelMesh.position.y = -height / 2 - 2;
+                diffPanelMesh.position.set(0, -height / 2 - 0.55, 0);
                 barGroup.add(diffPanelMesh);
 
-                // 3. Four Corner Hex Screw Rivets
-                const screwGeo = new THREE.CylinderGeometry(1.6, 1.6, 3, 12);
-                const screwMat = new THREE.MeshStandardMaterial({ color: 0xc4cdd5, metalness: 0.95, roughness: 0.1 });
-                [[-length / 2 + 8, -depth / 2 + 6], [length / 2 - 8, -depth / 2 + 6],
-                [-length / 2 + 8, depth / 2 - 6], [length / 2 - 8, depth / 2 - 6]].forEach(pos => {
+                // Subtle specular acrylic sheen strip (MeshBasicMaterial guarantees crisp pure-white face from every angle)
+                const glowPlaneGeo = new THREE.PlaneGeometry(length - 10.5, depth - 7.5);
+                const glowPlaneMat = new THREE.MeshBasicMaterial({
+                    color: 0xffffff,
+                    side: THREE.FrontSide
+                });
+                const glowPlane = new THREE.Mesh(glowPlaneGeo, glowPlaneMat);
+                glowPlane.rotation.x = Math.PI / 2; // faces -Y (inward toward workpiece)
+                glowPlane.position.set(0, -height / 2 - 0.88, 0);
+                barGroup.add(glowPlane);
+
+                // 5. Four Subtle Stainless Hex Screws on the outer back corners
+                const screwGeo = new THREE.CylinderGeometry(1.1, 1.1, 1.2, 12);
+                const screwMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.92, roughness: 0.18 });
+                [
+                    [-length / 2 + 6, -depth / 2 + 4.5],
+                    [length / 2 - 6, -depth / 2 + 4.5],
+                    [-length / 2 + 6, depth / 2 - 4.5],
+                    [length / 2 - 6, depth / 2 - 4.5]
+                ].forEach(([sx, sz]) => {
                     const screwMesh = new THREE.Mesh(screwGeo, screwMat);
-                    screwMesh.position.set(pos[0], height / 2 + 1.5, pos[1]);
+                    screwMesh.position.set(sx, height / 2 + 0.5, sz);
                     barGroup.add(screwMesh);
                 });
 
-                // 4. Rear Power Connector Jack Socket (Flush-Mounted)
-                const jackGeo = new THREE.CylinderGeometry(4, 4, 6, 16);
-                const jackMat = new THREE.MeshStandardMaterial({ color: 0x11131a, metalness: 0.8, roughness: 0.4 });
-                const jackMesh = new THREE.Mesh(jackGeo, jackMat);
-                jackMesh.position.set(length / 2 + 2, 0, 0);
-                jackMesh.rotation.z = Math.PI / 2;
-                barGroup.add(jackMesh);
+                // 6. Sleek Power Cable Gland & Connector on one end
+                const glandGeo = new THREE.CylinderGeometry(2.6, 3.0, 5.5, 16);
+                const glandMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.5, roughness: 0.45 });
+                const glandMesh = new THREE.Mesh(glandGeo, glandMat);
+                glandMesh.position.set(length / 2 + 2.5, 0, 0);
+                glandMesh.rotation.z = Math.PI / 2;
+                barGroup.add(glandMesh);
 
                 return barGroup;
             }
 
-            const barLen = Math.max(70, fovW * 0.85);
-            const barH = 22;
-            const barD = 35;
+            const barLen = Math.max(76, fovW * 0.88);
+            const barH = 18;
+            const barD = 28;
 
             // Left Bar Light Fixture (Lying horizontally along Z-axis, angled 45° inwards & downwards directly aiming at workpiece, identical to square-bar)
             const leftBar = createSingleBarLightMesh(barLen, barH, barD, lightColorHex);
@@ -10513,23 +10556,23 @@ document.addEventListener('DOMContentLoaded', () => {
                     barGroup.add(finMesh);
                 }
 
-                // 3. Front Inner Recessed Diffuser Panel (Glowing LED Surface)
-                const diffFrameGeo = new THREE.BoxGeometry(length - 6, height - 4, 3);
+                // 3. Front Inner Flat Recessed Diffuser Panel (Glowing Bright-White LED Surface)
+                const diffFrameGeo = new THREE.BoxGeometry(length - 6, 0.8, depth - 4);
                 const diffFrameMat = new THREE.MeshStandardMaterial({ color: 0x0d1117, roughness: 0.5 });
                 const diffFrameMesh = new THREE.Mesh(diffFrameGeo, diffFrameMat);
-                diffFrameMesh.position.y = -height / 2 - 1.5;
+                diffFrameMesh.position.y = -height / 2 - 0.3;
                 barGroup.add(diffFrameMesh);
 
-                const diffPanelGeo = new THREE.BoxGeometry(length - 12, height - 8, 3.5);
+                const diffPanelGeo = new THREE.BoxGeometry(length - 10, 0.6, depth - 8);
                 const diffPanelMat = new THREE.MeshStandardMaterial({
-                    color: colorHex,
-                    emissive: colorHex,
-                    emissiveIntensity: 0.95,
-                    roughness: 0.1,
-                    metalness: 0.05
+                    color: 0xffffff,
+                    emissive: 0xffffff,
+                    emissiveIntensity: 1.15,
+                    roughness: 0.15,
+                    metalness: 0.0
                 });
                 const diffPanelMesh = new THREE.Mesh(diffPanelGeo, diffPanelMat);
-                diffPanelMesh.position.y = -height / 2 - 2;
+                diffPanelMesh.position.y = -height / 2 - 0.6;
                 barGroup.add(diffPanelMesh);
 
                 // 4. End Mounting Hinge Bracket Plates
