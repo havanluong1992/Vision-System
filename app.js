@@ -11348,26 +11348,28 @@ document.addEventListener('DOMContentLoaded', () => {
     // MOBILE UI MODE TOGGLE (Auto / Mobile / PC), BOTTOM NAV, 3D MOBILE UX & STICKY RESULT BAR
     // =========================================================================
     (function initMobileAnd3DUX() {
-        const VIEW_MODE_KEY = 'vision_ui_view_mode';
+        const VIEW_MODE_KEY = 'vision_ui_view_mode_v2';
         const viewModeBtns = document.querySelectorAll('#view-mode-toggle .view-mode-btn');
         const bottomNavItems = document.querySelectorAll('#mobile-bottom-nav .mbn-item');
-        let currentViewMode = 'auto';
+        // Default is PC mode; user can switch to Mobile UI anytime from the header toggle
+        let currentViewMode = 'pc';
         try {
             const saved = localStorage.getItem(VIEW_MODE_KEY);
-            if (saved === 'auto' || saved === 'mobile' || saved === 'pc') currentViewMode = saved;
+            if (saved === 'mobile' || saved === 'pc') currentViewMode = saved;
         } catch (e) { }
 
         function applyViewMode(mode, persist = true) {
-            currentViewMode = mode;
+            const normalized = mode === 'mobile' ? 'mobile' : 'pc';
+            currentViewMode = normalized;
             if (persist) {
-                try { localStorage.setItem(VIEW_MODE_KEY, mode); } catch (e) { }
+                try { localStorage.setItem(VIEW_MODE_KEY, normalized); } catch (e) { }
             }
-            const isMobile = mode === 'mobile' || (mode === 'auto' && window.innerWidth < 768);
+            const isMobile = normalized === 'mobile';
             document.body.classList.toggle('ui-mode-mobile', isMobile);
-            document.body.classList.toggle('ui-mode-pc', mode === 'pc');
+            document.body.classList.toggle('ui-mode-pc', !isMobile);
 
             viewModeBtns.forEach(btn => {
-                const active = btn.dataset.viewMode === mode;
+                const active = btn.dataset.viewMode === normalized;
                 btn.classList.toggle('active', active);
                 btn.setAttribute('aria-pressed', active ? 'true' : 'false');
             });
@@ -11380,11 +11382,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         viewModeBtns.forEach(btn => {
-            btn.addEventListener('click', () => applyViewMode(btn.dataset.viewMode || 'auto', true));
-        });
-
-        window.addEventListener('resize', () => {
-            if (currentViewMode === 'auto') applyViewMode('auto', false);
+            btn.addEventListener('click', () => applyViewMode(btn.dataset.viewMode || 'pc', true));
         });
 
         // Bottom Navigation Bar: routes through hardened switchTab()

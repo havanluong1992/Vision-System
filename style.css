@@ -5678,13 +5678,75 @@ body.ui-mode-mobile .cmdk-trigger-btn {
     display: none !important;
 }
 
-/* Compact Header for Mobile */
+/* Compact Header for Mobile & Narrow Screens (prevents hamburger overlap on iPhone 16 Pro Max / 390-440px) */
+@media (max-width: 768px) {
+    .top-bar {
+        padding: 0.5rem 0.75rem;
+        height: auto;
+        min-height: 54px;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+    }
+
+    .top-bar > div:first-child {
+        display: contents !important;
+    }
+
+    .top-bar .mobile-toggle {
+        order: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 38px;
+        height: 38px;
+        margin-right: 0;
+        flex-shrink: 0;
+        position: relative;
+        z-index: 2;
+    }
+
+    .top-bar .user-profile {
+        order: 2;
+        margin-left: auto;
+        gap: 0.35rem !important;
+        flex-wrap: nowrap;
+        flex-shrink: 0;
+    }
+
+    .top-bar .search-container {
+        order: 3;
+        flex-basis: 100%;
+        width: 100%;
+        max-width: none;
+    }
+
+    .top-bar .view-mode-btn {
+        height: 32px;
+        padding: 0 7px;
+        font-size: 0.72rem;
+    }
+
+    .top-bar .header-account-pill {
+        padding: 0.2rem 0.45rem;
+        font-size: 0.72rem;
+    }
+
+    .top-bar .header-account-name {
+        display: none;
+    }
+}
+
 body.ui-mode-mobile .top-bar {
     padding: 0.5rem 0.75rem;
     height: auto;
-    min-height: 56px;
+    min-height: 54px;
     flex-wrap: wrap;
     gap: 0.45rem;
+}
+
+body.ui-mode-mobile .top-bar > div:first-child {
+    flex: 0 0 auto !important;
+    min-width: 40px !important;
 }
 
 body.ui-mode-mobile .search-container {
@@ -5697,19 +5759,20 @@ body.ui-mode-mobile .search-container {
 body.ui-mode-mobile .user-profile {
     margin-left: auto;
     gap: 0.35rem !important;
+    flex-wrap: nowrap;
 }
 
 body.ui-mode-mobile .view-mode-btn {
-    min-height: 34px;
+    min-height: 32px;
     padding: 0 7px;
-    font-size: 0.7rem;
+    font-size: 0.72rem;
 }
 
-@media (max-width: 420px) {
-    body.ui-mode-mobile .view-mode-btn span {
+@media (max-width: 390px) {
+    .top-bar .view-mode-btn span {
         display: none;
     }
-    body.ui-mode-mobile .view-mode-btn.active span {
+    .top-bar .view-mode-btn.active span {
         display: inline;
     }
 }
