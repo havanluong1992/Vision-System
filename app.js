@@ -452,8 +452,8 @@ document.addEventListener('DOMContentLoaded', () => {
         pageItems.forEach((lens, index) => {
             const row = document.createElement('tr');
             row.innerHTML = `
-                <td>${offset + index + 1}</td>
-                <td>
+                <td class="card-cell-index">${offset + index + 1}</td>
+                <td class="card-cell-thumb">
                     <span class="lens-thumb${lens.image ? '' : ' is--empty'}" title="${lens.model}">
                         ${lens.image
                             ? `<img class="lens-thumb-img" src="${lens.image}" alt="${lens.model}" loading="lazy"
@@ -461,12 +461,12 @@ document.addEventListener('DOMContentLoaded', () => {
                             : ''}<i data-lucide="aperture" class="lens-thumb-fallback"></i>
                     </span>
                 </td>
-                <td><span class="model-name">${lens.model}</span></td>
-                <td><span class="brand-badge">${lens.brand || '—'}</span></td>
-                <td><span class="focal-badge">${lens.focalLength}</span></td>
-                <td><span class="mag-badge">${lens.resolution || (getLensMP(lens) + ' MP')}</span></td>
-                <td><span class="sensor-badge">${lens.imageSize}</span></td>
-                <td class="admin-only-col" style="text-align: center;">
+                <td class="card-cell-model"><span class="model-name font-mono">${lens.model}</span></td>
+                <td class="card-cell-spec" data-label="Hãng"><span class="brand-badge">${lens.brand || '—'}</span></td>
+                <td class="card-cell-spec" data-label="Tiêu cự"><span class="focal-badge">${lens.focalLength}</span></td>
+                <td class="card-cell-spec" data-label="Độ phân giải"><span class="mag-badge">${lens.resolution || (getLensMP(lens) + ' MP')}</span></td>
+                <td class="card-cell-badge" data-label="Cảm biến tối đa"><span class="sensor-badge">${lens.imageSize}</span></td>
+                <td class="admin-only-col card-cell-actions" style="text-align: center;">
                     <div class="row-action-btns">
                         <button type="button" class="row-action-btn row-btn-edit" title="Edit Lens"><i data-lucide="edit-2"></i></button>
                         <button type="button" class="row-action-btn row-btn-delete" title="Delete Lens"><i data-lucide="trash-2"></i></button>
@@ -797,20 +797,20 @@ document.addEventListener('DOMContentLoaded', () => {
                         onerror="this.closest('.lens-thumb').classList.add('is--empty'); this.remove();">`
                 : '';
             row.innerHTML = `
-                <td>${offset + index + 1}</td>
-                <td>
+                <td class="card-cell-index">${offset + index + 1}</td>
+                <td class="card-cell-thumb">
                     <span class="lens-thumb${lens.image ? '' : ' is--empty'}" title="${lens.model}">
                         ${thumb}<i data-lucide="aperture" class="lens-thumb-fallback"></i>
                     </span>
                 </td>
-                <td><span class="model-name">${lens.model}</span>${lens.spectrum === 'SWIR'
+                <td class="card-cell-model"><span class="model-name font-mono">${lens.model}</span>${lens.spectrum === 'SWIR'
                     ? '<span class="spectrum-badge" title="Short-wave infrared (~900-1700nm) - c\u1ea7n camera SWIR InGaAs, kh\u00f4ng d\u00f9ng cho camera \u00e1nh s\u00e1ng kh\u1ea3 ki\u1ebfn">SWIR</span>'
                     : ''}</td>
-                <td><span class="brand-badge">${lens.brand || '—'}</span></td>
-                <td><span class="sensor-badge">${lens.sensorSize}</span></td>
-                <td><span class="mag-badge">${getTeleLensMag(lens)}x</span></td>
-                <td><span class="dimension-badge">${lens.workingDistance}</span></td>
-                <td class="admin-only-col" style="text-align: center;">
+                <td class="card-cell-spec" data-label="Hãng"><span class="brand-badge">${lens.brand || '—'}</span></td>
+                <td class="card-cell-badge" data-label="Cảm biến"><span class="sensor-badge">${lens.sensorSize}</span></td>
+                <td class="card-cell-spec" data-label="Phóng đại (β)"><span class="mag-badge">${getTeleLensMag(lens)}x</span></td>
+                <td class="card-cell-spec" data-label="WD"><span class="dimension-badge">${lens.workingDistance}</span></td>
+                <td class="admin-only-col card-cell-actions" style="text-align: center;">
                     <div class="row-action-btns">
                         <button type="button" class="row-action-btn row-btn-edit" title="Edit Tele Lens"><i data-lucide="edit-2"></i></button>
                         <button type="button" class="row-action-btn row-btn-delete" title="Delete Tele Lens"><i data-lucide="trash-2"></i></button>
@@ -2718,11 +2718,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const row = document.createElement('tr');
             if (isChecked) row.classList.add('selected-row');
             row.innerHTML = `
-                <td class="admin-only-col" style="text-align: center;">
+                <td class="admin-only-col card-cell-check" style="text-align: center;">
                     <input type="checkbox" class="row-checkbox camera-row-cb" data-model="${cam.model.replace(/"/g, '&quot;')}" ${isChecked ? 'checked' : ''} aria-label="Chọn ${cam.model}">
                 </td>
-                <td class="numeric"><span class="num-cell">${start + index + 1}</span></td>
-                <td>
+                <td class="numeric card-cell-index"><span class="num-cell">${start + index + 1}</span></td>
+                <td class="card-cell-thumb">
                     <span class="lens-thumb lens-thumb--sm${cam.image ? '' : ' is--empty'}" title="${cam.model}">
                         ${cam.image
                             ? `<img class="lens-thumb-img" src="${cam.image}" alt="${cam.model}" loading="lazy"
@@ -2730,19 +2730,19 @@ document.addEventListener('DOMContentLoaded', () => {
                             : ''}<i data-lucide="camera" class="lens-thumb-fallback"></i>
                     </span>
                 </td>
-                <td><span class="model-name font-mono">${cam.model}</span>${cam.colorMode
+                <td class="card-cell-model"><span class="model-name font-mono">${cam.model}</span>${cam.colorMode
                     ? `<span class="color-badge color-badge--${cam.colorMode.toLowerCase()}">${cam.colorMode}</span>`
                     : ''}${cameraSpectrumBadge(cam)}</td>
-                <td class="numeric"><span class="num-cell">${cam.resolution || '—'}</span></td>
-                <td><span class="sensor-badge font-mono">${cam.sensorSize || '—'}</span></td>
-                <td class="numeric"><span class="num-cell">${dimensions}</span></td>
-                <td class="numeric"><span class="num-cell">${pixelLabel}</span></td>
-                <td>${cam.shutter
+                <td class="numeric card-cell-spec" data-label="Resolution"><span class="num-cell">${cam.resolution || '—'}</span></td>
+                <td class="card-cell-badge" data-label="Sensor"><span class="sensor-badge font-mono">${cam.sensorSize || '—'}</span></td>
+                <td class="numeric card-cell-spec" data-label="W × H (mm)"><span class="num-cell">${dimensions}</span></td>
+                <td class="numeric card-cell-spec" data-label="Pixel Size"><span class="num-cell">${pixelLabel}</span></td>
+                <td class="card-cell-spec" data-label="${cam.interface ? 'Interface' : 'Shutter'}">${cam.shutter
                     ? `<span class="shutter-badge shutter-badge--${cam.shutter.toLowerCase()}">${cam.shutter}</span>`
-                    : '<span class="spec-muted">—</span>'}</td>
-                <td style="text-align: center;">
+                    : '<span class="spec-muted">—</span>'}${cam.interface ? ` <span class="spec-muted" style="font-size:0.72rem;">${cam.interface}</span>` : ''}</td>
+                <td class="card-cell-actions" style="text-align: center;">
                     <div class="row-action-btns">
-                        <button type="button" class="row-action-btn row-btn-calc" title="${calcTooltip}" aria-label="${calcTooltip}"><i data-lucide="calculator"></i></button>
+                        <button type="button" class="row-action-btn row-btn-calc" title="${calcTooltip}" aria-label="${calcTooltip}"><i data-lucide="calculator"></i><span class="mobile-calc-label">${isVi ? 'Tính toán' : 'Calculate'}</span></button>
                         <button type="button" class="row-action-btn row-btn-edit admin-only-btn" title="${editTooltip}" aria-label="${editTooltip}"><i data-lucide="edit-2"></i></button>
                         <button type="button" class="row-action-btn row-btn-delete admin-only-btn" title="${delTooltip}" aria-label="${delTooltip}"><i data-lucide="trash-2"></i></button>
                     </div>
@@ -8482,6 +8482,26 @@ document.addEventListener('DOMContentLoaded', () => {
         initLightTransformControls();
         update3DBrightness(65);
         window.addEventListener('resize', on3DWindowResize);
+
+        // ResizeObserver keeps 3D canvas crisp on mobile rotation, fullscreen toggle, and view mode switch
+        if (typeof ResizeObserver !== 'undefined' && container && !container._vs3dResizeObs) {
+            let lastAspect = width / Math.max(height, 1);
+            const ro = new ResizeObserver(() => {
+                on3DWindowResize();
+                const nw = container.clientWidth;
+                const nh = container.clientHeight;
+                if (nw > 0 && nh > 0) {
+                    const newAspect = nw / nh;
+                    if (Math.abs(newAspect - lastAspect) > 0.2 && typeof window._frame3DCamera === 'function') {
+                        const activePreset = document.querySelector('.preset-btn[data-view].active')?.getAttribute('data-view') || 'isometric';
+                        window._frame3DCamera(activePreset, current3DConfig);
+                    }
+                    lastAspect = newAspect;
+                }
+            });
+            ro.observe(container);
+            container._vs3dResizeObs = ro;
+        }
     }
 
     function on3DWindowResize() {
@@ -8491,9 +8511,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const width = container.clientWidth;
         const height = container.clientHeight;
         if (width > 0 && height > 0) {
+            renderer3D.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
             camera3D.aspect = width / height;
             camera3D.updateProjectionMatrix();
-            renderer3D.setSize(width, height);
+            renderer3D.setSize(width, height, false);
         }
     }
 
@@ -9344,7 +9365,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Ensure bottom edge of lens is ALWAYS positioned at EXACTLY Y = wd
         const baseCamAssemblyPosY = wd + (currentLensLen + visExtLen / 2) * camLensScale;
 
-        // Helper: Frame 3D camera cleanly below top toolbar so full model never clips
+        // Helper: Frame 3D camera cleanly so full optical rig fits on both PC and portrait/mobile viewports
         window._frame3DCamera = function (view, cfgOverride) {
             if (!camera3D || !controls3D) return;
             const c = cfgOverride || current3DConfig || {};
@@ -9355,16 +9376,25 @@ document.addEventListener('DOMContentLoaded', () => {
             const cTele = !!(c.isTelecentric || (c.lensName && /telecentric|tec-|tele/i.test(c.lensName)) || (selLens && selLens.value === 'telecentric'));
             const cLensLen = cTele ? 95 : 50;
             const totalH = cWd + (cLensLen + cVisExt + 55) * 0.7;
-            // Aim slightly above midpoint so the whole assembly sits lower, well clear of the top HUD bar
-            const targetY = totalH * 0.58;
-            const dist = Math.max(500, totalH * 2.15);
+
+            // Detect portrait / narrow mobile canvas and zoom out automatically so top camera & bottom workpiece never clip
+            const canvasEl = document.getElementById('canvas-3d');
+            const rect = canvasEl?.parentElement?.getBoundingClientRect();
+            const aspect = (rect && rect.height > 0) ? (rect.width / rect.height) : (camera3D.aspect || 1.5);
+            const isCompact = document.body.classList.contains('ui-mode-mobile') || aspect < 1.15;
+            const portraitZoomFactor = aspect < 1.15
+                ? Math.max(1.16, Math.min(1.58, 1.32 / Math.max(aspect, 0.6)))
+                : 1.0;
+
+            const targetY = isCompact ? totalH * 0.50 : totalH * 0.58;
+            const dist = Math.max(500, totalH * 2.15) * portraitZoomFactor;
 
             if (view === 'front') {
                 camera3D.position.set(0, targetY + 12, dist * 1.08);
             } else if (view === 'side') {
                 camera3D.position.set(dist * 1.08, targetY + 12, 0);
             } else if (view === 'top') {
-                camera3D.position.set(0, totalH + dist * 0.9, 0.1);
+                camera3D.position.set(0, totalH + dist * 0.92, 0.1);
             } else {
                 camera3D.position.set(dist * 0.62, targetY + dist * 0.34, dist * 0.82);
             }
@@ -11313,6 +11343,261 @@ document.addEventListener('DOMContentLoaded', () => {
         const isoBtn = document.querySelector('.preset-btn[data-view="isometric"]');
         if (isoBtn) isoBtn.classList.add('active');
     }
+
+    // =========================================================================
+    // MOBILE UI MODE TOGGLE (Auto / Mobile / PC), BOTTOM NAV, 3D MOBILE UX & STICKY RESULT BAR
+    // =========================================================================
+    (function initMobileAnd3DUX() {
+        const VIEW_MODE_KEY = 'vision_ui_view_mode';
+        const viewModeBtns = document.querySelectorAll('#view-mode-toggle .view-mode-btn');
+        const bottomNavItems = document.querySelectorAll('#mobile-bottom-nav .mbn-item');
+        let currentViewMode = 'auto';
+        try {
+            const saved = localStorage.getItem(VIEW_MODE_KEY);
+            if (saved === 'auto' || saved === 'mobile' || saved === 'pc') currentViewMode = saved;
+        } catch (e) { }
+
+        function applyViewMode(mode, persist = true) {
+            currentViewMode = mode;
+            if (persist) {
+                try { localStorage.setItem(VIEW_MODE_KEY, mode); } catch (e) { }
+            }
+            const isMobile = mode === 'mobile' || (mode === 'auto' && window.innerWidth < 768);
+            document.body.classList.toggle('ui-mode-mobile', isMobile);
+            document.body.classList.toggle('ui-mode-pc', mode === 'pc');
+
+            viewModeBtns.forEach(btn => {
+                const active = btn.dataset.viewMode === mode;
+                btn.classList.toggle('active', active);
+                btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
+
+            requestAnimationFrame(() => {
+                if (typeof updateStickyTabsTop === 'function') updateStickyTabsTop();
+                if (typeof on3DWindowResize === 'function') on3DWindowResize();
+                updateMobileStickyResultBar();
+            });
+        }
+
+        viewModeBtns.forEach(btn => {
+            btn.addEventListener('click', () => applyViewMode(btn.dataset.viewMode || 'auto', true));
+        });
+
+        window.addEventListener('resize', () => {
+            if (currentViewMode === 'auto') applyViewMode('auto', false);
+        });
+
+        // Bottom Navigation Bar: routes through hardened switchTab()
+        function syncBottomNavActive() {
+            const activePanel = document.querySelector('.tab-panel.active');
+            const activeId = activePanel ? activePanel.id.replace(/^tab-/, '') : 'cameras';
+            bottomNavItems.forEach(item => {
+                item.classList.toggle('active', item.dataset.tab === activeId);
+            });
+            updateMobileStickyResultBar();
+        }
+
+        bottomNavItems.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const targetTab = btn.dataset.tab;
+                if (targetTab && typeof switchTab === 'function') {
+                    switchTab(targetTab);
+                    syncBottomNavActive();
+                }
+            });
+        });
+
+        // Keep bottom nav synced whenever sidebar nav items or programmatic switchTab change the active panel
+        const tabArea = document.querySelector('.tab-content-area');
+        if (tabArea && typeof MutationObserver !== 'undefined') {
+            const tabObs = new MutationObserver(syncBottomNavActive);
+            document.querySelectorAll('.tab-panel').forEach(p => {
+                tabObs.observe(p, { attributes: true, attributeFilter: ['class'] });
+            });
+        }
+
+        // ── 3D Concept Modal Mobile Controls: Fullscreen, 1-Finger Zoom +/-, Touch Lock, Labels, Accordions ──
+        const m3dOverlay = document.getElementById('modal-3d-concept');
+        const btnFullscreen = document.getElementById('btn-3d-fullscreen');
+        const btnFullscreenClose = document.getElementById('btn-3d-fullscreen-close');
+        const lblFullscreen = document.getElementById('lbl-3d-fullscreen');
+        const btnZoomIn = document.getElementById('btn-3d-zoom-in');
+        const btnZoomOut = document.getElementById('btn-3d-zoom-out');
+        const btnTouchLock = document.getElementById('btn-3d-touch-lock');
+        const lblTouchLock = document.getElementById('lbl-3d-touch-lock');
+        const btnLabelsToggle = document.getElementById('btn-3d-labels-toggle');
+
+        function set3DFullscreen(enabled) {
+            if (!m3dOverlay) return;
+            m3dOverlay.classList.toggle('is-3d-fullscreen', enabled);
+            if (lblFullscreen) lblFullscreen.textContent = enabled ? 'Thu nhỏ' : 'Phóng to 3D';
+            requestAnimationFrame(() => {
+                on3DWindowResize();
+                const activePreset = document.querySelector('.preset-btn[data-view].active')?.getAttribute('data-view') || 'isometric';
+                if (typeof window._frame3DCamera === 'function') {
+                    window._frame3DCamera(activePreset, current3DConfig);
+                }
+            });
+        }
+
+        if (btnFullscreen) {
+            btnFullscreen.addEventListener('click', () => {
+                set3DFullscreen(!m3dOverlay?.classList.contains('is-3d-fullscreen'));
+            });
+        }
+        if (btnFullscreenClose) {
+            btnFullscreenClose.addEventListener('click', () => set3DFullscreen(false));
+        }
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && m3dOverlay?.classList.contains('is-3d-fullscreen')) {
+                set3DFullscreen(false);
+            }
+        });
+
+        // 1-Finger Zoom +/- (smooth dolly along camera->target vector)
+        function zoom3DCamera(factor) {
+            if (!camera3D || !controls3D) return;
+            const offset = new THREE.Vector3().subVectors(camera3D.position, controls3D.target);
+            const curDist = offset.length();
+            const minD = controls3D.minDistance || 30;
+            const maxD = controls3D.maxDistance || 1500;
+            const nextDist = Math.max(minD, Math.min(maxD, curDist * factor));
+            offset.setLength(nextDist);
+            camera3D.position.copy(controls3D.target).add(offset);
+            controls3D.update();
+        }
+        if (btnZoomIn) btnZoomIn.addEventListener('click', () => zoom3DCamera(0.82));
+        if (btnZoomOut) btnZoomOut.addEventListener('click', () => zoom3DCamera(1.22));
+
+        // Touch Orbit Lock / Unlock (prevents scroll trap on mobile when locked)
+        let is3DTouchOrbitUnlocked = true;
+        function apply3DTouchLockState(unlocked) {
+            is3DTouchOrbitUnlocked = unlocked;
+            const canvasEl = document.getElementById('canvas-3d');
+            if (canvasEl) canvasEl.style.touchAction = unlocked ? 'none' : 'pan-y';
+            if (controls3D) controls3D.enabled = unlocked;
+            if (btnTouchLock) {
+                btnTouchLock.classList.toggle('active', unlocked);
+                btnTouchLock.setAttribute('aria-pressed', unlocked ? 'true' : 'false');
+            }
+            if (lblTouchLock) lblTouchLock.textContent = unlocked ? 'Xoay 3D' : 'Cuộn trang';
+        }
+        if (btnTouchLock) {
+            btnTouchLock.addEventListener('click', () => apply3DTouchLockState(!is3DTouchOrbitUnlocked));
+            apply3DTouchLockState(true);
+        }
+
+        // Dimension Label Toggle button synced with #chk-3d-show-dims
+        function sync3DLabelsBtn(visible) {
+            if (btnLabelsToggle) {
+                btnLabelsToggle.classList.toggle('active', visible);
+                btnLabelsToggle.setAttribute('aria-pressed', visible ? 'true' : 'false');
+            }
+            const dimOverlay = document.getElementById('dim-label-overlay');
+            if (dimOverlay) dimOverlay.style.display = visible ? 'block' : 'none';
+        }
+        if (btnLabelsToggle) {
+            btnLabelsToggle.addEventListener('click', () => {
+                const next = !(chk3DShowDims ? chk3DShowDims.checked : showWdLwdAnnotation);
+                if (chk3DShowDims) {
+                    chk3DShowDims.checked = next;
+                    chk3DShowDims.dispatchEvent(new Event('change'));
+                } else {
+                    showWdLwdAnnotation = next;
+                }
+                sync3DLabelsBtn(next);
+            });
+        }
+        if (chk3DShowDims) {
+            chk3DShowDims.addEventListener('change', () => sync3DLabelsBtn(chk3DShowDims.checked));
+        }
+
+        // Collapsible Accordion sections inside .sidebar-3d-panel on Mobile UI
+        document.querySelectorAll('.sidebar-3d-panel .card-3d-section').forEach((sec, idx) => {
+            const h3 = sec.querySelector('h3');
+            if (!h3) return;
+            h3.classList.add('accordion-3d-toggle');
+            if (idx >= 1) sec.classList.add('mobile-collapsed');
+            h3.addEventListener('click', () => {
+                if (!document.body.classList.contains('ui-mode-mobile')) return;
+                sec.classList.toggle('mobile-collapsed');
+            });
+        });
+
+        // Add inputmode="decimal" to all numeric technical inputs for comfortable mobile keypad
+        document.querySelectorAll('#tab-analytics input[type="number"], #tab-ext-calc input[type="number"], #modal-3d-concept input[type="number"]')
+            .forEach(inp => {
+                if (!inp.getAttribute('inputmode')) inp.setAttribute('inputmode', 'decimal');
+            });
+
+        // ── Sticky Result Summary Bar on Mobile for Analytics & EXT tabs ──
+        const stickyBar = document.getElementById('mobile-sticky-result-bar');
+        const msrLbl1 = document.getElementById('msr-lbl-1');
+        const msrVal1 = document.getElementById('msr-val-1');
+        const msrLbl2 = document.getElementById('msr-lbl-2');
+        const msrVal2 = document.getElementById('msr-val-2');
+        const msrLbl3 = document.getElementById('msr-lbl-3');
+        const msrVal3 = document.getElementById('msr-val-3');
+
+        function updateMobileStickyResultBar() {
+            if (!stickyBar) return;
+            const isMobile = document.body.classList.contains('ui-mode-mobile');
+            const activePanel = document.querySelector('.tab-panel.active');
+            const tabId = activePanel ? activePanel.id : '';
+            if (!isMobile || (tabId !== 'tab-analytics' && tabId !== 'tab-ext-calc')) {
+                stickyBar.style.display = 'none';
+                return;
+            }
+            stickyBar.style.display = 'flex';
+            if (tabId === 'tab-analytics') {
+                const isTele = document.getElementById('calc-tele-content')?.style.display !== 'none';
+                if (isTele) {
+                    const fovW = document.getElementById('tele-calc-fov-width')?.value || '';
+                    const fovH = document.getElementById('tele-calc-fov-height')?.value || '';
+                    const mag = document.getElementById('tele-calc-mag')?.value || '';
+                    const px = document.getElementById('tele-calc-pixel-size')?.value || '';
+                    if (msrLbl1) msrLbl1.textContent = 'FOV (mm)';
+                    if (msrVal1) msrVal1.textContent = fovW ? (fovH ? `${fovW}×${fovH}` : `${fovW} mm`) : '—';
+                    if (msrLbl2) msrLbl2.textContent = 'Mag (β)';
+                    if (msrVal2) msrVal2.textContent = mag ? `${mag}x` : '—';
+                    if (msrLbl3) msrLbl3.textContent = 'µm/px';
+                    if (msrVal3) msrVal3.textContent = px ? `${px} µm` : '—';
+                } else {
+                    const fovW = document.getElementById('calc-fov-width')?.value || '';
+                    const fovH = document.getElementById('calc-fov-height')?.value || '';
+                    const wd = document.getElementById('calc-working-distance')?.value || '';
+                    const px = document.getElementById('calc-pixel-size')?.value || '';
+                    if (msrLbl1) msrLbl1.textContent = 'FOV (mm)';
+                    if (msrVal1) msrVal1.textContent = fovW ? (fovH ? `${fovW}×${fovH}` : `${fovW} mm`) : '—';
+                    if (msrLbl2) msrLbl2.textContent = 'WD';
+                    if (msrVal2) msrVal2.textContent = wd ? `${wd} mm` : '—';
+                    if (msrLbl3) msrLbl3.textContent = 'µm/px';
+                    if (msrVal3) msrVal3.textContent = px ? `${px} µm` : '—';
+                }
+            } else if (tabId === 'tab-ext-calc') {
+                const extLen = document.getElementById('ext-result-length')?.textContent?.trim() || '—';
+                const newWd = document.getElementById('ext-target-wd')?.value || '';
+                const newFov = document.getElementById('ext-result-fov')?.textContent?.trim() || '—';
+                if (msrLbl1) msrLbl1.textContent = 'EXT Tube';
+                if (msrVal1) msrVal1.textContent = extLen;
+                if (msrLbl2) msrLbl2.textContent = 'Target WD';
+                if (msrVal2) msrVal2.textContent = newWd ? `${newWd} mm` : '—';
+                if (msrLbl3) msrLbl3.textContent = 'FOV';
+                if (msrVal3) msrVal3.textContent = newFov;
+            }
+        }
+
+        ['#tab-analytics', '#tab-ext-calc'].forEach(sel => {
+            const el = document.querySelector(sel);
+            if (!el) return;
+            el.addEventListener('input', updateMobileStickyResultBar);
+            el.addEventListener('change', updateMobileStickyResultBar);
+            el.addEventListener('click', () => setTimeout(updateMobileStickyResultBar, 80));
+        });
+
+        applyViewMode(currentViewMode, false);
+        syncBottomNavActive();
+    })();
 
     // ===== DUAL LIGHT (UPPER / LOWER) UI =====
     const select3DLightCount = document.getElementById('select-3d-light-count');

@@ -345,6 +345,19 @@
                     </button>
                 </div>
                 <div class="user-profile" style="display: flex; align-items: center; gap: 0.5rem;">
+                    <!-- View Mode Toggle (Auto / Mobile / PC) -->
+                    <div class="view-mode-toggle" id="view-mode-toggle" role="group" aria-label="Chế độ hiển thị">
+                        <button type="button" class="view-mode-btn active" data-view-mode="auto" title="Tự động theo kích thước màn hình (Auto)">
+                            <i data-lucide="monitor-smartphone"></i><span>Auto</span>
+                        </button>
+                        <button type="button" class="view-mode-btn" data-view-mode="mobile" title="Giao diện Mobile (Card View)">
+                            <i data-lucide="smartphone"></i><span>Mobile</span>
+                        </button>
+                        <button type="button" class="view-mode-btn" data-view-mode="pc" title="Giao diện PC đầy đủ">
+                            <i data-lucide="monitor"></i><span>PC</span>
+                        </button>
+                    </div>
+
                     <!-- Language Toggle Button (EN / VI Flag Icon) -->
                     <button id="lang-toggle-btn" class="action-btn" title="Switch Language (English / Tiếng Việt)"
                         aria-label="Switch Language"
@@ -1218,6 +1231,48 @@
         </main>
     </div>
 
+    <!-- Mobile Sticky Calculation Result Bar (visible in Mobile UI on Analytics / EXT tabs) -->
+    <div class="mobile-sticky-result-bar" id="mobile-sticky-result-bar" aria-live="polite" style="display: none;">
+        <div class="msr-item">
+            <span class="msr-label" id="msr-lbl-1">FOV</span>
+            <strong class="msr-val font-mono" id="msr-val-1">—</strong>
+        </div>
+        <div class="msr-divider"></div>
+        <div class="msr-item">
+            <span class="msr-label" id="msr-lbl-2">WD</span>
+            <strong class="msr-val font-mono" id="msr-val-2">—</strong>
+        </div>
+        <div class="msr-divider"></div>
+        <div class="msr-item">
+            <span class="msr-label" id="msr-lbl-3">Pixel / Acc</span>
+            <strong class="msr-val font-mono" id="msr-val-3">—</strong>
+        </div>
+    </div>
+
+    <!-- Mobile Bottom Navigation Bar (visible in Mobile UI) -->
+    <nav class="mobile-bottom-nav" id="mobile-bottom-nav" aria-label="Điều hướng Mobile">
+        <button type="button" class="mbn-item active" data-tab="cameras">
+            <i data-lucide="camera"></i>
+            <span data-i18n="navCamerasShort">Camera</span>
+        </button>
+        <button type="button" class="mbn-item" data-tab="lenses">
+            <i data-lucide="aperture"></i>
+            <span data-i18n="navLensesShort">Lens</span>
+        </button>
+        <button type="button" class="mbn-item" data-tab="analytics">
+            <i data-lucide="calculator"></i>
+            <span data-i18n="navCalcShort">Tính toán</span>
+        </button>
+        <button type="button" class="mbn-item" data-tab="ext-calc">
+            <i data-lucide="layers"></i>
+            <span>EXT</span>
+        </button>
+        <button type="button" class="mbn-item" data-tab="vision-lab">
+            <i data-lucide="sun"></i>
+            <span data-i18n="navLabShort">Phòng thử</span>
+        </button>
+    </nav>
+
 
     <!-- 3D Concept Simulation Modal -->
     <div class="modal-overlay" id="modal-3d-concept">
@@ -1245,8 +1300,40 @@
 
             <div class="modal-3d-body">
                 <!-- 3D Viewport Area -->
-                <div class="viewport-3d-wrapper">
+                <div class="viewport-3d-wrapper" id="viewport-3d-wrapper">
                     <canvas id="canvas-3d"></canvas>
+
+                    <!-- Top-Right 3D Floating Utility Buttons (Fullscreen, Touch Lock, Labels) -->
+                    <div class="viewport-3d-top-actions">
+                        <button type="button" class="v3d-fab-btn" id="btn-3d-touch-lock" title="Mở/Khóa xoay 3D khi vuốt" aria-pressed="true">
+                            <i data-lucide="move-3d"></i>
+                            <span id="lbl-3d-touch-lock">Xoay 3D</span>
+                        </button>
+                        <button type="button" class="v3d-fab-btn active" id="btn-3d-labels-toggle" title="Bật/Tắt nhãn kích thước 3D" aria-pressed="true">
+                            <i data-lucide="tag"></i>
+                            <span>Nhãn</span>
+                        </button>
+                        <button type="button" class="v3d-fab-btn v3d-fab-primary" id="btn-3d-fullscreen" title="Phóng to 3D toàn màn hình" aria-label="Phóng to 3D">
+                            <i data-lucide="maximize-2" id="icon-3d-fullscreen"></i>
+                            <span id="lbl-3d-fullscreen">Phóng to 3D</span>
+                        </button>
+                    </div>
+
+                    <!-- Floating Close button shown only in Fullscreen 3D mode -->
+                    <button type="button" class="v3d-fullscreen-close" id="btn-3d-fullscreen-close" title="Đóng toàn màn hình" aria-label="Đóng toàn màn hình">
+                        <i data-lucide="x"></i>
+                        <span>Đóng</span>
+                    </button>
+
+                    <!-- 1-Finger Zoom +/- Controls -->
+                    <div class="viewport-3d-zoom-controls" aria-label="Thu phóng 3D">
+                        <button type="button" class="v3d-zoom-btn" id="btn-3d-zoom-in" title="Phóng to (+)" aria-label="Phóng to">
+                            <i data-lucide="plus"></i>
+                        </button>
+                        <button type="button" class="v3d-zoom-btn" id="btn-3d-zoom-out" title="Thu nhỏ (-)" aria-label="Thu nhỏ">
+                            <i data-lucide="minus"></i>
+                        </button>
+                    </div>
 
                     <!-- View Preset Buttons -->
                     <div class="viewport-3d-toolbar">
