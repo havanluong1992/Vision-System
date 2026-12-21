@@ -1759,6 +1759,7 @@ document.addEventListener('DOMContentLoaded', () => {
             sim3dLightRing: 'Ring Light (Angle Ring)',
             sim3dLightRingFlat: 'Ring Flat Light',
             sim3dLightSquare: 'Square Bar Light (BA4)',
+            sim3dLightPanelHole: 'Panel Light (Center Hole)',
             sim3dLightType: 'Light Source Type',
             sim3dLwdDesc: 'Light face to workpiece',
             sim3dLwdInput: 'A \u2013 Light WD (LWD - mm)',
@@ -2260,6 +2261,7 @@ document.addEventListener('DOMContentLoaded', () => {
             sim3dLightRing: '\u0110\u00e8n v\u00f2ng (g\u00f3c nghi\u00eang)',
             sim3dLightRingFlat: '\u0110\u00e8n v\u00f2ng ph\u1eb3ng',
             sim3dLightSquare: '\u0110\u00e8n vu\u00f4ng 4 thanh (BA4)',
+            sim3dLightPanelHole: '\u0110\u00e8n Panel Light (C\u00f3 l\u1ed7 gi\u1eefa)',
             sim3dLightType: 'Lo\u1ea1i ngu\u1ed3n s\u00e1ng',
             sim3dLwdDesc: 'T\u1eeb m\u1eb7t \u0111\u00e8n t\u1edbi ph\u00f4i',
             sim3dLwdInput: 'A \u2013 Kho\u1ea3ng c\u00e1ch \u0111\u00e8n (LWD - mm)',
@@ -10748,6 +10750,140 @@ document.addEventListener('DOMContentLoaded', () => {
             const squareLight = new THREE.PointLight(lightColorHex, 2.2, wd * 2.5);
             squareLight.position.set(0, -10, 0);
             lightGroup.add(squareLight);
+
+        } else if (lightType === 'panel-hole') {
+            // Flat Square Panel Light with Central Lens Aperture Hole (NVS600600-PN220 / 619x619 with holecover CAD)
+            const panelY = Math.min(Math.max(45, wd - 22), Math.max(61, wd * 0.72));
+            lightGroup.position.set(0, panelY, 0);
+
+            const panelSize = Math.max(136, Math.min(240, Math.max(fovW, fovH) * 1.45));
+            const half = panelSize / 2;
+            const panelThick = 16;
+            const holeR = Math.max(20, Math.min(32, panelSize * 0.165));
+            const cornerR = 6;
+
+            // Helper: rounded square shape with circular center hole
+            function makeSquareWithHole(size, rCorner, rHole) {
+                const h = size / 2;
+                const s = new THREE.Shape();
+                s.moveTo(-h + rCorner, -h);
+                s.lineTo(h - rCorner, -h);
+                s.quadraticCurveTo(h, -h, h, -h + rCorner);
+                s.lineTo(h, h - rCorner);
+                s.quadraticCurveTo(h, h, h - rCorner, h);
+                s.lineTo(-h + rCorner, h);
+                s.quadraticCurveTo(-h, h, -h, h - rCorner);
+                s.lineTo(-h, -h + rCorner);
+                s.quadraticCurveTo(-h, -h, -h + rCorner, -h);
+
+                const hole = new THREE.Path();
+                hole.absarc(0, 0, rHole, 0, Math.PI * 2, true);
+                s.holes.push(hole);
+                return s;
+            }
+
+            // 1. Machined Silver-Anodized Aluminum Outer Body (matches CAD RGB 0.79, 0.82, 0.93)
+            const bodyShape = makeSquareWithHole(panelSize, cornerR, holeR);
+            const bodyGeo = new THREE.ExtrudeGeometry(bodyShape, {
+                depth: panelThick,
+                bevelEnabled: true,
+                bevelThickness: 1.0,
+                bevelSize: 0.8,
+                bevelSegments: 2,
+                curveSegments: 48
+            });
+            bodyGeo.rotateX(Math.PI / 2);
+            bodyGeo.translate(0, panelThick / 2, 0);
+            const bodyMat = new THREE.MeshStandardMaterial({
+                color: 0xcbd5e1,
+                metalness: 0.78,
+                roughness: 0.26
+            });
+            const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
+            lightGroup.add(bodyMesh);
+
+            // 2. Dark Anodized Rear Cover Plate on Top (+Y)
+            const topBackShape = makeSquareWithHole(panelSize - 10, 4, holeR + 2.5);
+            const topBackGeo = new THREE.ShapeGeometry(topBackShape, 48);
+            topBackGeo.rotateX(-Math.PI / 2);
+            const topBackMat = new THREE.MeshStandardMaterial({
+                color: 0x1e293b,
+                metalness: 0.72,
+                roughness: 0.35
+            });
+            const topBackMesh = new THREE.Mesh(topBackGeo, topBackMat);
+            topBackMesh.position.y = panelThick / 2 + 1.15;
+            lightGroup.add(topBackMesh);
+
+            // 3. Central Lens Aperture Hole Cover Collar (panel_led_holecover)
+            const collarMat = new THREE.MeshStandardMaterial({
+                color: 0x1e293b,
+                metalness: 0.85,
+                roughness: 0.24,
+                side: THREE.DoubleSide
+            });
+            const collarSleeve = new THREE.Mesh(
+                new THREE.CylinderGeometry(holeR + 0.5, holeR + 0.5, panelThick + 3.2, 48, 1, true),
+                collarMat
+            );
+            lightGroup.add(collarSleeve);
+
+            // Top & bottom beveled aperture trim rings
+            const trimRingGeo = new THREE.TorusGeometry(holeR + 1.4, 1.5, 12, 48);
+            const topTrim = new THREE.Mesh(trimRingGeo, collarMat);
+            topTrim.rotation.x = Math.PI / 2;
+            topTrim.position.y = panelThick / 2 + 1.2;
+            lightGroup.add(topTrim);
+
+            const botTrim = new THREE.Mesh(trimRingGeo, collarMat);
+            botTrim.rotation.x = Math.PI / 2;
+            botTrim.position.y = -panelThick / 2 - 1.0;
+            lightGroup.add(botTrim);
+
+            // 4. Flat Bright-White LED Diffuser Face on Bottom (-Y) with Center Hole
+            const diffShape = makeSquareWithHole(panelSize - 14, 3, holeR + 2.6);
+            const diffGeo = new THREE.ShapeGeometry(diffShape, 48);
+            diffGeo.rotateX(Math.PI / 2); // faces -Y (downward toward workpiece)
+            const isWhite = (lightColorHex === 0xffffff || lightColorHex === 0xf8fafc);
+            const diffColor = isWhite ? 0xffffff : lightColorHex;
+            const diffMat = new THREE.MeshBasicMaterial({
+                color: diffColor,
+                side: THREE.DoubleSide
+            });
+            const diffMesh = new THREE.Mesh(diffGeo, diffMat);
+            diffMesh.position.y = -panelThick / 2 - 1.15;
+            lightGroup.add(diffMesh);
+
+            // 5. Perimeter Mounting Screws (matching CAD R2.0 holes along frame)
+            const screwGeo = new THREE.CylinderGeometry(1.5, 1.5, 1.6, 12);
+            const screwMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.92, roughness: 0.2 });
+            const inset = half - 6;
+            const screwPositions = [
+                [-inset, -inset], [0, -inset], [inset, -inset],
+                [-inset, inset], [0, inset], [inset, inset],
+                [-inset, 0], [inset, 0]
+            ];
+            screwPositions.forEach(([sx, sz]) => {
+                const sMesh = new THREE.Mesh(screwGeo, screwMat);
+                sMesh.position.set(sx, panelThick / 2 + 1.4, sz);
+                lightGroup.add(sMesh);
+            });
+
+            // 6. Side Power Cable Gland & Connector
+            const glandMesh = new THREE.Mesh(
+                new THREE.CylinderGeometry(3.2, 3.6, 10, 16),
+                new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.6, roughness: 0.4 })
+            );
+            glandMesh.rotation.z = Math.PI / 2;
+            glandMesh.position.set(half + 5, 0, half * 0.45);
+            lightGroup.add(glandMesh);
+
+            // 7. Wide Soft Diffuse Downward Illumination
+            const panelSpot = new THREE.SpotLight(lightColorHex, 2.1, wd * 2.6, Math.PI / 2.2, 0.75);
+            panelSpot.position.set(0, -panelThick / 2 - 2, 0);
+            panelSpot.target.position.set(0, -panelY, 0);
+            lightGroup.add(panelSpot);
+            lightGroup.add(panelSpot.target);
         }
 
         return lightGroup;
