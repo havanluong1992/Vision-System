@@ -8352,7 +8352,7 @@ document.addEventListener('DOMContentLoaded', () => {
         light2Color: 'white',
         lightGap: 45,           // vertical distance between light 1 (upper) and light 2 (lower), mm
         workpiece: 'pcb',
-        showFov: true,
+        showFov: false,
         showDims: true
     };
 
@@ -10950,7 +10950,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // on the first open instead of only after toggling the checkbox.
         const showFov = (cfg.showFov !== undefined)
             ? cfg.showFov
-            : (chk3DShowFov ? chk3DShowFov.checked : true);
+            : (chk3DShowFov ? chk3DShowFov.checked : false);
         cfg.showFov = showFov;
         if (showFov) {
             const topLocal = (activeWorkGroup3D && typeof activeWorkGroup3D.userData.productTopLocalY === 'number')
@@ -11329,7 +11329,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // 7. Restore checkboxes
         showWdLwdAnnotation = true;
-        if (chk3DShowFov) chk3DShowFov.checked = true;
+        if (chk3DShowFov) chk3DShowFov.checked = false;
         if (chk3DShowDims) { chk3DShowDims.checked = true; }
 
         // 8. Restore scene brightness to default
