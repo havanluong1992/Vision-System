@@ -1285,6 +1285,14 @@
                     </div>
                 </div>
                 <div class="modal-3d-header-actions">
+                    <button type="button" class="v3d-fab-btn active" id="btn-3d-touch-lock" title="Mở/Khóa xoay 3D khi vuốt" aria-pressed="true">
+                        <i data-lucide="move-3d"></i>
+                        <span id="lbl-3d-touch-lock">Xoay 3D</span>
+                    </button>
+                    <button type="button" class="v3d-fab-btn active" id="btn-3d-labels-toggle" title="Bật/Tắt nhãn kích thước 3D" aria-pressed="true">
+                        <i data-lucide="tag"></i>
+                        <span>Nhãn</span>
+                    </button>
                     <button id="export-3d-btn-top" class="calc-btn"
                         style="background: linear-gradient(135deg, #00f2ff, #7000ff); color: white; display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1rem;">
                         <i data-lucide="download"></i> <span data-i18n="sim3dExport">Export 3D Image (PNG)</span>
@@ -1302,28 +1310,6 @@
                 <!-- 3D Viewport Area -->
                 <div class="viewport-3d-wrapper" id="viewport-3d-wrapper">
                     <canvas id="canvas-3d"></canvas>
-
-                    <!-- Top-Right 3D Floating Utility Buttons (Fullscreen, Touch Lock, Labels) -->
-                    <div class="viewport-3d-top-actions">
-                        <button type="button" class="v3d-fab-btn" id="btn-3d-touch-lock" title="Mở/Khóa xoay 3D khi vuốt" aria-pressed="true">
-                            <i data-lucide="move-3d"></i>
-                            <span id="lbl-3d-touch-lock">Xoay 3D</span>
-                        </button>
-                        <button type="button" class="v3d-fab-btn active" id="btn-3d-labels-toggle" title="Bật/Tắt nhãn kích thước 3D" aria-pressed="true">
-                            <i data-lucide="tag"></i>
-                            <span>Nhãn</span>
-                        </button>
-                        <button type="button" class="v3d-fab-btn v3d-fab-primary" id="btn-3d-fullscreen" title="Phóng to 3D toàn màn hình" aria-label="Phóng to 3D">
-                            <i data-lucide="maximize-2" id="icon-3d-fullscreen"></i>
-                            <span id="lbl-3d-fullscreen">Phóng to 3D</span>
-                        </button>
-                    </div>
-
-                    <!-- Floating Close button shown only in Fullscreen 3D mode -->
-                    <button type="button" class="v3d-fullscreen-close" id="btn-3d-fullscreen-close" title="Đóng toàn màn hình" aria-label="Đóng toàn màn hình">
-                        <i data-lucide="x"></i>
-                        <span>Đóng</span>
-                    </button>
 
                     <!-- 1-Finger Zoom +/- Controls -->
                     <div class="viewport-3d-zoom-controls" aria-label="Thu phóng 3D">

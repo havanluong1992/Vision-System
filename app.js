@@ -11414,12 +11414,9 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
-        // ── 3D Concept Modal Window Maximize / Restore + Fullscreen + 1-Finger Zoom +/-, Touch Lock, Labels, Accordions ──
+        // ── 3D Concept Modal Window Maximize / Restore + 1-Finger Zoom +/-, Touch Lock, Labels, Accordions ──
         const m3dOverlay = document.getElementById('modal-3d-concept');
         const btnHeaderMaximize = document.getElementById('btn-3d-header-maximize');
-        const btnFullscreen = document.getElementById('btn-3d-fullscreen');
-        const btnFullscreenClose = document.getElementById('btn-3d-fullscreen-close');
-        const lblFullscreen = document.getElementById('lbl-3d-fullscreen');
         const btnZoomIn = document.getElementById('btn-3d-zoom-in');
         const btnZoomOut = document.getElementById('btn-3d-zoom-out');
         const btnTouchLock = document.getElementById('btn-3d-touch-lock');
@@ -11452,34 +11449,9 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
-        function set3DFullscreen(enabled) {
-            if (!m3dOverlay) return;
-            m3dOverlay.classList.toggle('is-3d-fullscreen', enabled);
-            if (lblFullscreen) lblFullscreen.textContent = enabled ? 'Thu nhỏ' : 'Phóng to 3D';
-            requestAnimationFrame(() => {
-                on3DWindowResize();
-                const activePreset = document.querySelector('.preset-btn[data-view].active')?.getAttribute('data-view') || 'isometric';
-                if (typeof window._frame3DCamera === 'function') {
-                    window._frame3DCamera(activePreset, current3DConfig);
-                }
-            });
-        }
-
-        if (btnFullscreen) {
-            btnFullscreen.addEventListener('click', () => {
-                set3DFullscreen(!m3dOverlay?.classList.contains('is-3d-fullscreen'));
-            });
-        }
-        if (btnFullscreenClose) {
-            btnFullscreenClose.addEventListener('click', () => set3DFullscreen(false));
-        }
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-                if (m3dOverlay?.classList.contains('is-3d-fullscreen')) {
-                    set3DFullscreen(false);
-                } else if (m3dOverlay?.classList.contains('is-3d-maximized')) {
-                    set3DMaximized(false);
-                }
+            if (e.key === 'Escape' && m3dOverlay?.classList.contains('is-3d-maximized')) {
+                set3DMaximized(false);
             }
         });
 
