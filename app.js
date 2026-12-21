@@ -11414,8 +11414,9 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
-        // ── 3D Concept Modal Mobile Controls: Fullscreen, 1-Finger Zoom +/-, Touch Lock, Labels, Accordions ──
+        // ── 3D Concept Modal Window Maximize / Restore + Fullscreen + 1-Finger Zoom +/-, Touch Lock, Labels, Accordions ──
         const m3dOverlay = document.getElementById('modal-3d-concept');
+        const btnHeaderMaximize = document.getElementById('btn-3d-header-maximize');
         const btnFullscreen = document.getElementById('btn-3d-fullscreen');
         const btnFullscreenClose = document.getElementById('btn-3d-fullscreen-close');
         const lblFullscreen = document.getElementById('lbl-3d-fullscreen');
@@ -11424,6 +11425,32 @@ document.addEventListener('DOMContentLoaded', () => {
         const btnTouchLock = document.getElementById('btn-3d-touch-lock');
         const lblTouchLock = document.getElementById('lbl-3d-touch-lock');
         const btnLabelsToggle = document.getElementById('btn-3d-labels-toggle');
+
+        function set3DMaximized(enabled) {
+            if (!m3dOverlay) return;
+            m3dOverlay.classList.toggle('is-3d-maximized', enabled);
+            if (btnHeaderMaximize) {
+                btnHeaderMaximize.classList.toggle('active', enabled);
+                const tip = enabled ? 'Thu nhỏ về kích thước hiện tại' : 'Phóng to toàn màn hình';
+                btnHeaderMaximize.title = tip;
+                btnHeaderMaximize.setAttribute('aria-label', tip);
+                btnHeaderMaximize.innerHTML = `<i data-lucide="${enabled ? 'minimize-2' : 'maximize-2'}"></i>`;
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            }
+            requestAnimationFrame(() => {
+                on3DWindowResize();
+                const activePreset = document.querySelector('.preset-btn[data-view].active')?.getAttribute('data-view') || 'isometric';
+                if (typeof window._frame3DCamera === 'function') {
+                    window._frame3DCamera(activePreset, current3DConfig);
+                }
+            });
+        }
+
+        if (btnHeaderMaximize) {
+            btnHeaderMaximize.addEventListener('click', () => {
+                set3DMaximized(!m3dOverlay?.classList.contains('is-3d-maximized'));
+            });
+        }
 
         function set3DFullscreen(enabled) {
             if (!m3dOverlay) return;
@@ -11447,8 +11474,12 @@ document.addEventListener('DOMContentLoaded', () => {
             btnFullscreenClose.addEventListener('click', () => set3DFullscreen(false));
         }
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && m3dOverlay?.classList.contains('is-3d-fullscreen')) {
-                set3DFullscreen(false);
+            if (e.key === 'Escape') {
+                if (m3dOverlay?.classList.contains('is-3d-fullscreen')) {
+                    set3DFullscreen(false);
+                } else if (m3dOverlay?.classList.contains('is-3d-maximized')) {
+                    set3DMaximized(false);
+                }
             }
         });
 

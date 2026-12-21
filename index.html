@@ -1289,7 +1289,10 @@
                         style="background: linear-gradient(135deg, #00f2ff, #7000ff); color: white; display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1rem;">
                         <i data-lucide="download"></i> <span data-i18n="sim3dExport">Export 3D Image (PNG)</span>
                     </button>
-                    <button class="modal-close" id="close-3d-modal-btn" title="Close" data-i18n-title="commonClose">
+                    <button type="button" class="modal-3d-win-btn" id="btn-3d-header-maximize" title="Phóng to toàn màn hình" aria-label="Phóng to toàn màn hình">
+                        <i data-lucide="maximize-2"></i>
+                    </button>
+                    <button type="button" class="modal-3d-win-btn modal-3d-win-close" id="close-3d-modal-btn" title="Đóng / Thoát" data-i18n-title="commonClose" aria-label="Đóng">
                         <i data-lucide="x"></i>
                     </button>
                 </div>
