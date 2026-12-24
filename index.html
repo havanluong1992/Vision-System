@@ -1539,11 +1539,21 @@
                                 </div>
                             </div>
                             <div class="calc-row" style="margin-bottom: 0.55rem;">
-                                <label
+                                <label id="lbl-dim-lwd1"
                                     style="font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.2rem; display: block;" data-i18n="sim3dLwdInput">A – Light WD (LWD - mm)</label>
                                 <div style="display: flex; gap: 0.4rem; align-items: center;">
                                     <input type="number" id="inp-dim-lwd" class="calc-input"
                                         style="flex: 1; padding: 0.3rem 0.5rem; font-size: 0.8rem; border-color: #22d3ee; color: #22d3ee;"
+                                        value="30" min="-1000" max="2000" step="any">
+                                    <span style="font-size: 0.75rem; color: var(--text-secondary);">mm</span>
+                                </div>
+                            </div>
+                            <div class="calc-row" id="row-dim-lwd2" style="display: none; margin-bottom: 0.55rem;">
+                                <label
+                                    style="font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.2rem; display: block;" data-i18n="sim3dLwd2Input">A2 – Light 2 WD (LWD 2 - mm)</label>
+                                <div style="display: flex; gap: 0.4rem; align-items: center;">
+                                    <input type="number" id="inp-dim-lwd2" class="calc-input"
+                                        style="flex: 1; padding: 0.3rem 0.5rem; font-size: 0.8rem; border-color: #a855f7; color: #a855f7;"
                                         value="30" min="-1000" max="2000" step="any">
                                     <span style="font-size: 0.75rem; color: var(--text-secondary);">mm</span>
                                 </div>

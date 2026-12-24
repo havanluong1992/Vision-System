@@ -1763,6 +1763,7 @@ document.addEventListener('DOMContentLoaded', () => {
             sim3dLightType: 'Light Source Type',
             sim3dLwdDesc: 'Light face to workpiece',
             sim3dLwdInput: 'A \u2013 Light WD (LWD - mm)',
+            sim3dLwd2Input: 'A2 \u2013 Light 2 WD (LWD 2 - mm)',
             sim3dLwdLbl: 'A \u2013 Light Working Distance (LWD):',
             sim3dMoveTipA: 'Tip: pick "Light 1 \u2013 Upper" or "Light 2 \u2013 Lower" in',
             sim3dMoveTipB: '(or click a light in 3D) to move each light independently.',
@@ -2265,6 +2266,7 @@ document.addEventListener('DOMContentLoaded', () => {
             sim3dLightType: 'Lo\u1ea1i ngu\u1ed3n s\u00e1ng',
             sim3dLwdDesc: 'T\u1eeb m\u1eb7t \u0111\u00e8n t\u1edbi ph\u00f4i',
             sim3dLwdInput: 'A \u2013 Kho\u1ea3ng c\u00e1ch \u0111\u00e8n (LWD - mm)',
+            sim3dLwd2Input: 'A2 \u2013 Kho\u1ea3ng c\u00e1ch \u0111\u00e8n 2 (LWD 2 - mm)',
             sim3dLwdLbl: 'A \u2013 Kho\u1ea3ng c\u00e1ch \u0111\u00e8n (LWD):',
             sim3dMoveTipA: 'M\u1eb9o: ch\u1ecdn "\u0110\u00e8n 1 \u2013 Tr\u00ean" ho\u1eb7c "\u0110\u00e8n 2 \u2013 D\u01b0\u1edbi" \u1edf',
             sim3dMoveTipB: '(ho\u1eb7c b\u1ea5m v\u00e0o \u0111\u00e8n trong 3D) \u0111\u1ec3 di chuy\u1ec3n t\u1eebng \u0111\u00e8n ri\u00eang.',
@@ -8792,8 +8794,12 @@ document.addEventListener('DOMContentLoaded', () => {
         // Keep sidebar inputs in sync with real-time distance (never overwrite while user is typing)
         const inpWd = document.getElementById('inp-dim-wd');
         const inpLwd = document.getElementById('inp-dim-lwd');
+        const inpLwd2 = document.getElementById('inp-dim-lwd2');
+        const rowLwd2 = document.getElementById('row-dim-lwd2');
+        if (rowLwd2) rowLwd2.style.display = hasDualLight ? 'block' : 'none';
         if (inpWd && document.activeElement !== inpWd) inpWd.value = dimLabelWD.toFixed(0);
         if (inpLwd && document.activeElement !== inpLwd) inpLwd.value = dimLabelLWD.toFixed(0);
+        if (hasDualLight && inpLwd2 && document.activeElement !== inpLwd2) inpLwd2.value = dimLabelLWD2.toFixed(0);
 
         updateDimLabelPositions();
         setupDimDragHandlers();
@@ -8960,6 +8966,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 dimAnnotLWD2TopY = newLWDVal;
                 dimLabelLWD2 = newLWDVal - productSurfaceY;
                 dimLWD2XOffset = newXOff;
+                const inp2 = document.getElementById('inp-dim-lwd2');
+                if (inp2) inp2.value = (newLWDVal - productSurfaceY).toFixed(0);
             } else {
                 // LWD signed value: positive = above workpiece (normal), negative = below (backlight)
                 dimAnnotationLWD = newLWDVal;
@@ -11993,6 +12001,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const applyManualDimLabels = (commit) => {
         const inpWd = document.getElementById('inp-dim-wd');
         const inpLwd = document.getElementById('inp-dim-lwd');
+        const inpLwd2 = document.getElementById('inp-dim-lwd2');
         let newWd = null;
         if (inpWd && inpWd.value.trim() !== '') {
             const parsedWd = parseFloat(inpWd.value);
@@ -12007,6 +12016,12 @@ document.addEventListener('DOMContentLoaded', () => {
             const parsedLwd = parseFloat(inpLwd.value);
             if (!isNaN(parsedLwd)) {
                 dimLabelLWD = parsedLwd;
+            }
+        }
+        if (inpLwd2 && inpLwd2.value.trim() !== '') {
+            const parsedLwd2 = parseFloat(inpLwd2.value);
+            if (!isNaN(parsedLwd2)) {
+                dimLabelLWD2 = parsedLwd2;
             }
         }
         updateDimLabelPositions();
@@ -12040,7 +12055,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btnApplyDim) {
         btnApplyDim.addEventListener('click', () => applyManualDimLabels(true));
     }
-    ['inp-dim-wd', 'inp-dim-lwd'].forEach(id => {
+    ['inp-dim-wd', 'inp-dim-lwd', 'inp-dim-lwd2'].forEach(id => {
         const el = document.getElementById(id);
         if (el) {
             el.addEventListener('mousedown', (e) => e.stopPropagation());
