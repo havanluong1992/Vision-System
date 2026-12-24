@@ -11095,25 +11095,31 @@ document.addEventListener('DOMContentLoaded', () => {
 
         select3DTransformTarget(activeWorkGroup3D, 'Workpiece / Product Specimen');
 
-        // Helper: Recompute real Lens bottom & Light housing bottom Y and sync WD/LWD lines + inputs live
+        // Helper: Measure the EXACT bottom-most Y of a light fixture's solid housing/emitting face
+        // (ignores translucent light-cone/shroud helper meshes so LWD snaps cleanly to the real lamp edge)
         window._getLightHousingBottomY = (grp, lType) => {
             if (!grp) return 0;
-            const halfH = ({
-                'ring': 13,
-                'ring-flat': 7.5,
-                'coaxial': 12,
-                'dome': 20,
-                'backlight': 5,
-                'bar': 10,
-                'square-bar': 10,
-                'panel-hole': 9
-            })[lType] || 13;
-            return grp.position.y - halfH * (grp.scale ? grp.scale.y : 1);
+            grp.updateMatrixWorld(true);
+            const box = new THREE.Box3();
+            let hasMesh = false;
+            grp.traverse(child => {
+                if (!child.isMesh || !child.geometry) return;
+                const mat = Array.isArray(child.material) ? child.material[0] : child.material;
+                if (mat && mat.transparent && typeof mat.opacity === 'number' && mat.opacity < 0.5) return;
+                const childBox = new THREE.Box3().setFromObject(child);
+                if (isFinite(childBox.min.y) && isFinite(childBox.max.y)) {
+                    box.union(childBox);
+                    hasMesh = true;
+                }
+            });
+            if (hasMesh && isFinite(box.min.y)) {
+                return box.min.y;
+            }
+            return grp.position.y;
         };
 
-        // Align initial 3D positions so:
-        //  - Lens bottom face = product top surface + exact calculated WD
-        //  - Light bottom face = product top surface + 50 mm (default LWD = 50)
+        // Align initial 3D camera+lens position so Lens bottom face = product top surface + exact calculated WD.
+        // Light fixtures keep their natural positions and LWD 1 / LWD 2 snap directly to each light's actual bottom edge.
         const initProdTopY = workGroup.position.y + (workGroup.userData.productTopLocalY || 0);
         if (camLensAssemblyGroup && window._activeLensGroup3D) {
             camLensAssemblyGroup.updateMatrixWorld(true);
@@ -11124,17 +11130,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 baseCamAssemblyPosYVal = camLensAssemblyGroup.position.y;
             }
         }
-        if (lightGroup && (cfg.lightType || 'ring') !== 'backlight') {
-            const curLightMinY = window._getLightHousingBottomY(lightGroup, cfg.lightType || 'ring');
-            const defaultLwd = 50;
-            const deltaL = (initProdTopY + defaultLwd) - curLightMinY;
-            lightGroup.position.y += deltaL;
-            baseLightPosY = lightGroup.position.y;
-            if (activeLightGroup2_3D && (cfg.light2Type || 'bar') !== 'backlight') {
-                activeLightGroup2_3D.position.y += deltaL;
-                baseLight2PosY = activeLightGroup2_3D.position.y;
-            }
-        }
+        if (lightGroup) baseLightPosY = lightGroup.position.y;
+        if (activeLightGroup2_3D) baseLight2PosY = activeLightGroup2_3D.position.y;
 
         window._syncDimensionAnnotationsFrom3DObjects = () => {
             if (!activeWorkGroup3D) return;
