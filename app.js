@@ -10051,6 +10051,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // 5. Power Cable, Strain Relief Boot & Connector Plug
             const cableGroup = new THREE.Group();
+            cableGroup.userData.isAccessory = true;
             cableGroup.position.set(-ringOuterR, -ringH / 4, 0);
 
             // Boot sleeve
@@ -10071,12 +10072,14 @@ document.addEventListener('DOMContentLoaded', () => {
             const tubeGeo = new THREE.TubeGeometry(curve, 16, 2.5, 12, false);
             const cableMat = new THREE.MeshStandardMaterial({ color: 0x11131a, roughness: 0.5 });
             const tubeMesh = new THREE.Mesh(tubeGeo, cableMat);
+            tubeMesh.userData.isAccessory = true;
             cableGroup.add(tubeMesh);
 
             // Connector Plug
             const plugGeo = new THREE.BoxGeometry(10, 8, 14);
             const plugMat = new THREE.MeshStandardMaterial({ color: 0x1c202b, roughness: 0.3, metalness: 0.5 });
             const plugMesh = new THREE.Mesh(plugGeo, plugMat);
+            plugMesh.userData.isAccessory = true;
             plugMesh.position.set(-40, -20, 22);
             plugMesh.rotation.y = Math.PI / 4;
             cableGroup.add(plugMesh);
@@ -10152,6 +10155,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // 4. Power Cable, Strain Relief Boot & Connector Plug
             const cableGroup = new THREE.Group();
+            cableGroup.userData.isAccessory = true;
             cableGroup.position.set(-ringOuterR, 0, 0);
 
             // Boot sleeve
@@ -10172,12 +10176,14 @@ document.addEventListener('DOMContentLoaded', () => {
             const tubeGeo = new THREE.TubeGeometry(curve, 16, 2.5, 12, false);
             const cableMat = new THREE.MeshStandardMaterial({ color: 0x11131a, roughness: 0.5 });
             const tubeMesh = new THREE.Mesh(tubeGeo, cableMat);
+            tubeMesh.userData.isAccessory = true;
             cableGroup.add(tubeMesh);
 
             // Connector Plug
             const plugGeo = new THREE.BoxGeometry(10, 8, 14);
             const plugMat = new THREE.MeshStandardMaterial({ color: 0x1c202b, roughness: 0.3, metalness: 0.5 });
             const plugMesh = new THREE.Mesh(plugGeo, plugMat);
+            plugMesh.userData.isAccessory = true;
             plugMesh.position.set(-40, -20, 22);
             plugMesh.rotation.y = Math.PI / 4;
             cableGroup.add(plugMesh);
@@ -10258,6 +10264,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // 4. Power Cable & Industrial Connector Plug
             const cableGroup = new THREE.Group();
+            cableGroup.userData.isAccessory = true;
             cableGroup.position.set(coaxW / 2 + 2, coaxH / 4, 0);
 
             // Cable curve path
@@ -10270,12 +10277,14 @@ document.addEventListener('DOMContentLoaded', () => {
             const tubeGeo = new THREE.TubeGeometry(curve, 20, 2.5, 12, false);
             const cableMat = new THREE.MeshStandardMaterial({ color: 0x12141a, roughness: 0.6 });
             const tubeMesh = new THREE.Mesh(tubeGeo, cableMat);
+            tubeMesh.userData.isAccessory = true;
             cableGroup.add(tubeMesh);
 
             // Black 2-Pin Connector Plug at tip
             const plugGeo = new THREE.BoxGeometry(10, 8, 14);
             const plugMat = new THREE.MeshStandardMaterial({ color: 0x1a1d26, roughness: 0.3, metalness: 0.5 });
             const plugMesh = new THREE.Mesh(plugGeo, plugMat);
+            plugMesh.userData.isAccessory = true;
             plugMesh.position.set(33, -5, -22);
             plugMesh.rotation.y = -Math.PI / 4;
             cableGroup.add(plugMesh);
@@ -10369,6 +10378,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const glandGeo = new THREE.CylinderGeometry(5, 5, 12, 16);
             const glandMat = new THREE.MeshStandardMaterial({ color: 0xa0aab5, metalness: 0.95, roughness: 0.2 });
             const glandMesh = new THREE.Mesh(glandGeo, glandMat);
+            glandMesh.userData.isAccessory = true;
             glandMesh.rotation.z = Math.PI / 2;
             glandMesh.position.set(domeR + 8, 4, 0);
             lightGroup.add(glandMesh);
@@ -10382,12 +10392,14 @@ document.addEventListener('DOMContentLoaded', () => {
             const tubeGeo = new THREE.TubeGeometry(curve, 16, 2.5, 12, false);
             const cableMat = new THREE.MeshStandardMaterial({ color: 0x11131a, roughness: 0.6 });
             const tubeMesh = new THREE.Mesh(tubeGeo, cableMat);
+            tubeMesh.userData.isAccessory = true;
             lightGroup.add(tubeMesh);
 
             // Black 2-Pin Connector Plug
             const plugGeo = new THREE.BoxGeometry(9, 7, 14);
             const plugMat = new THREE.MeshStandardMaterial({ color: 0x1c202b, roughness: 0.3, metalness: 0.5 });
             const plugMesh = new THREE.Mesh(plugGeo, plugMat);
+            plugMesh.userData.isAccessory = true;
             plugMesh.position.set(domeR + 33, 1, 26);
             plugMesh.rotation.y = Math.PI / 4;
             lightGroup.add(plugMesh);
@@ -10455,6 +10467,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const glandGeo = new THREE.CylinderGeometry(4.5, 4.5, 10, 16);
             const glandMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.2 });
             const glandMesh = new THREE.Mesh(glandGeo, glandMat);
+            glandMesh.userData.isAccessory = true;
             glandMesh.rotation.z = Math.PI / 2;
             glandMesh.position.set(backW / 2 + 5, 0, 0);
             lightGroup.add(glandMesh);
@@ -10468,12 +10481,14 @@ document.addEventListener('DOMContentLoaded', () => {
             const tubeGeo = new THREE.TubeGeometry(curve, 16, 2.5, 12, false);
             const cableMat = new THREE.MeshStandardMaterial({ color: 0x11131a, roughness: 0.6 });
             const tubeMesh = new THREE.Mesh(tubeGeo, cableMat);
+            tubeMesh.userData.isAccessory = true;
             lightGroup.add(tubeMesh);
 
             // Connector Plug at tip
             const plugGeo = new THREE.BoxGeometry(9, 7, 14);
             const plugMat = new THREE.MeshStandardMaterial({ color: 0x1c202b, roughness: 0.3, metalness: 0.5 });
             const plugMesh = new THREE.Mesh(plugGeo, plugMat);
+            plugMesh.userData.isAccessory = true;
             plugMesh.position.set(backW / 2 + 29, -3, 24);
             plugMesh.rotation.y = Math.PI / 4;
             lightGroup.add(plugMesh);
@@ -10582,6 +10597,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const glandGeo = new THREE.CylinderGeometry(2.6, 3.0, 5.5, 16);
                 const glandMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.5, roughness: 0.45 });
                 const glandMesh = new THREE.Mesh(glandGeo, glandMat);
+            glandMesh.userData.isAccessory = true;
                 glandMesh.position.set(length / 2 + 2.5, 0, 0);
                 glandMesh.rotation.z = Math.PI / 2;
                 barGroup.add(glandMesh);
@@ -10788,6 +10804,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // 4. Power Cable & Industrial Connector Plug Array
             const cableGroup = new THREE.Group();
+            cableGroup.userData.isAccessory = true;
             cableGroup.position.set(squareDist + 8, 8, squareDist + 8);
 
             const curve = new THREE.CatmullRomCurve3([
@@ -10799,11 +10816,13 @@ document.addEventListener('DOMContentLoaded', () => {
             const tubeGeo = new THREE.TubeGeometry(curve, 16, 2.5, 12, false);
             const cableMat = new THREE.MeshStandardMaterial({ color: 0x11131a, roughness: 0.6 });
             const tubeMesh = new THREE.Mesh(tubeGeo, cableMat);
+            tubeMesh.userData.isAccessory = true;
             cableGroup.add(tubeMesh);
 
             const plugGeo = new THREE.BoxGeometry(10, 8, 14);
             const plugMat = new THREE.MeshStandardMaterial({ color: 0x1c202b, roughness: 0.3, metalness: 0.5 });
             const plugMesh = new THREE.Mesh(plugGeo, plugMat);
+            plugMesh.userData.isAccessory = true;
             plugMesh.position.set(25, 16, 25);
             plugMesh.rotation.y = Math.PI / 4;
             cableGroup.add(plugMesh);
@@ -11096,22 +11115,29 @@ document.addEventListener('DOMContentLoaded', () => {
         select3DTransformTarget(activeWorkGroup3D, 'Workpiece / Product Specimen');
 
         // Helper: Measure the EXACT bottom-most Y of a light fixture's solid housing/emitting face
-        // (ignores translucent light-cone/shroud helper meshes so LWD snaps cleanly to the real lamp edge)
+        // (ignores power cables/plugs marked isAccessory and translucent light-cone helper meshes)
         window._getLightHousingBottomY = (grp, lType) => {
             if (!grp) return 0;
             grp.updateMatrixWorld(true);
             const box = new THREE.Box3();
             let hasMesh = false;
-            grp.traverse(child => {
-                if (!child.isMesh || !child.geometry) return;
-                const mat = Array.isArray(child.material) ? child.material[0] : child.material;
-                if (mat && mat.transparent && typeof mat.opacity === 'number' && mat.opacity < 0.5) return;
-                const childBox = new THREE.Box3().setFromObject(child);
-                if (isFinite(childBox.min.y) && isFinite(childBox.max.y)) {
-                    box.union(childBox);
-                    hasMesh = true;
+            const walk = (node) => {
+                if (!node || node.userData?.isAccessory) return;
+                if (node.isMesh && node.geometry) {
+                    const mat = Array.isArray(node.material) ? node.material[0] : node.material;
+                    if (!(mat && mat.transparent && typeof mat.opacity === 'number' && mat.opacity < 0.5)) {
+                        const childBox = new THREE.Box3().setFromObject(node);
+                        if (isFinite(childBox.min.y) && isFinite(childBox.max.y)) {
+                            box.union(childBox);
+                            hasMesh = true;
+                        }
+                    }
                 }
-            });
+                if (node.children && node.children.length) {
+                    for (let i = 0; i < node.children.length; i++) walk(node.children[i]);
+                }
+            };
+            walk(grp);
             if (hasMesh && isFinite(box.min.y)) {
                 return box.min.y;
             }
