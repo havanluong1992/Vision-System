@@ -8325,17 +8325,22 @@ document.addEventListener('DOMContentLoaded', () => {
     let dimensionGroup3D = null;
     let showWdLwdAnnotation = true;
     let dimAnnotationWD = 150;   // Y world position of WD top tick (controls line endpoint)
-    let dimAnnotationLWD = 30;   // Y world position of LWD top tick (controls line endpoint)
+    let dimAnnotationLWD = 30;   // Y world position of LWD 1 top tick (controls line endpoint)
+    let dimAnnotationLWD2 = 30;  // Y world position of LWD 2 top tick (when 2 lights active)
     let dimLabelWD = 150;        // displayed text value on WD label (editable independently)
-    let dimLabelLWD = 30;        // displayed text value on LWD label (editable independently)
+    let dimLabelLWD = 30;        // displayed text value on LWD 1 label (editable independently)
+    let dimLabelLWD2 = 30;       // displayed text value on LWD 2 label (when 2 lights active)
     // 3D positions for label projection (world Y values)
     let dimAnnotWDTopY = 0;
     let dimAnnotWDBottomY = 0;
     let dimAnnotLWDTopY = 0;
     let dimAnnotLWDBottomY = 0;
+    let dimAnnotLWD2TopY = 0;
+    let dimAnnotLWD2BottomY = 0;
     let dimAnnotXPos = 0;        // auto-computed base X offset (read-only reference)
     let dimWDXOffset = 0;        // user-adjustable X position of WD line (horizontal drag)
-    let dimLWDXOffset = 0;       // user-adjustable X position of LWD line (horizontal drag)
+    let dimLWDXOffset = 0;       // user-adjustable X position of LWD 1 line (horizontal drag)
+    let dimLWD2XOffset = 0;      // user-adjustable X position of LWD 2 line (horizontal drag)
 
     let current3DConfig = {
         cameraName: 'HIKMV-CA050-10GM',
@@ -8696,12 +8701,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const wd = dimAnnotationWD;
         const lwd = dimAnnotationLWD;
+        const lwd2 = dimAnnotationLWD2;
+        const hasDualLight = !!(activeLightGroup2_3D || (cfg && cfg.lightCount === 2));
         const fovW = cfg ? Math.max(10, cfg.fovWidth || 80) : 80;
         const baseXOffset = fovW / 2 + 55;
 
         // Initialise per-line X offsets on first draw (or after config rebuild)
         if (dimWDXOffset === 0) dimWDXOffset = baseXOffset;
         if (dimLWDXOffset === 0) dimLWDXOffset = baseXOffset + 28;
+        if (hasDualLight && dimLWD2XOffset === 0) dimLWD2XOffset = -baseXOffset;
         dimAnnotXPos = baseXOffset;
 
         dimensionGroup3D = new THREE.Group();
@@ -8712,6 +8720,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const mat = mkMat(colorHex);
             const dim = mkDim(colorHex);
             const tick = 8;
+            const guideEndX = xOff >= 0 ? (xOff - 20) : (xOff + 20);
             // Vertical shaft
             dimensionGroup3D.add(new THREE.Line(
                 new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(xOff, yTop, 0), new THREE.Vector3(xOff, yBottom, 0)]), mat));
@@ -8721,11 +8730,11 @@ document.addEventListener('DOMContentLoaded', () => {
             // Bottom tick
             dimensionGroup3D.add(new THREE.Line(
                 new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(xOff - tick, yBottom, 0), new THREE.Vector3(xOff + tick, yBottom, 0)]), mat));
-            // Horizontal guide lines (dim colour, left side only)
+            // Horizontal guide lines (dim colour, toward center axis)
             dimensionGroup3D.add(new THREE.Line(
-                new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, yTop, 0), new THREE.Vector3(xOff - 20, yTop, 0)]), dim));
+                new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, yTop, 0), new THREE.Vector3(guideEndX, yTop, 0)]), dim));
             dimensionGroup3D.add(new THREE.Line(
-                new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, yBottom, 0), new THREE.Vector3(xOff - 20, yBottom, 0)]), dim));
+                new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, yBottom, 0), new THREE.Vector3(guideEndX, yBottom, 0)]), dim));
         }
 
         // Bottom surface of WD & LWD = top surface of the product specimen
@@ -8735,27 +8744,40 @@ document.addEventListener('DOMContentLoaded', () => {
         const productSurfaceY = (activeWorkGroup3D ? activeWorkGroup3D.position.y : 0) + wpTopLocal;
         const minAllowedY = productSurfaceY + 0.5;   // WD must stay above surface
 
-        // Stationary top tick positions (Lens bottom face & Light bottom face)
+        // Stationary top tick positions (Lens bottom face & Light bottom faces)
         let wdTopY = (typeof dimAnnotWDTopY !== 'undefined' && dimAnnotWDTopY !== 0 && !window._resetDimTop)
             ? dimAnnotWDTopY
             : wd;
         let lwdTopY = (typeof dimAnnotLWDTopY !== 'undefined' && dimAnnotLWDTopY !== 0 && !window._resetDimTop)
             ? dimAnnotLWDTopY
             : lwd;
+        let lwd2TopY = (typeof dimAnnotLWD2TopY !== 'undefined' && dimAnnotLWD2TopY !== 0 && !window._resetDimTop)
+            ? dimAnnotLWD2TopY
+            : lwd2;
 
         // WD must always stay above the product surface
         if (wdTopY < minAllowedY) wdTopY = minAllowedY;
-        // LWD allows negative (backlight: light is below the workpiece)
-        // No clamp applied for lwdTopY
+        // LWD 1 & LWD 2 allow negative (backlight: light is below the workpiece)
 
         drawDimLine(wdTopY, productSurfaceY, dimWDXOffset, 0xf97316);   // WD  – orange
 
-        // LWD: when backlight (lwdTopY < productSurfaceY), the light is BELOW the workpiece.
-        // Draw the line from productSurfaceY DOWN to lwdTopY (swap so yTop > yBottom always).
+        // LWD 1: when backlight (lwdTopY < productSurfaceY), line goes downward
         if (lwdTopY < productSurfaceY) {
-            drawDimLine(productSurfaceY, lwdTopY, dimLWDXOffset, 0x22d3ee);  // backlight – line goes downward
+            drawDimLine(productSurfaceY, lwdTopY, dimLWDXOffset, 0x22d3ee);
         } else {
-            drawDimLine(lwdTopY, productSurfaceY, dimLWDXOffset, 0x22d3ee); // normal – line goes upward
+            drawDimLine(lwdTopY, productSurfaceY, dimLWDXOffset, 0x22d3ee);
+        }
+
+        // LWD 2 (when 2 lights are active): violet on the opposite side for clear separation
+        if (hasDualLight) {
+            if (lwd2TopY < productSurfaceY) {
+                drawDimLine(productSurfaceY, lwd2TopY, dimLWD2XOffset, 0xa855f7);
+            } else {
+                drawDimLine(lwd2TopY, productSurfaceY, dimLWD2XOffset, 0xa855f7);
+            }
+            dimAnnotLWD2TopY = lwd2TopY;
+            dimAnnotLWD2BottomY = productSurfaceY;
+            dimLabelLWD2 = dimAnnotLWD2TopY - dimAnnotLWD2BottomY;
         }
 
         scene3D.add(dimensionGroup3D);
@@ -8789,18 +8811,24 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!overlay) return;
         if (!showWdLwdAnnotation) { overlay.innerHTML = ''; return; }
 
+        const hasDualLight = !!(activeLightGroup2_3D || (current3DConfig && current3DConfig.lightCount === 2));
         const wdMidY = (dimAnnotWDTopY + dimAnnotWDBottomY) / 2;
         const lwdMidY = (dimAnnotLWDTopY + dimAnnotLWDBottomY) / 2;
+        const lwd2MidY = (dimAnnotLWD2TopY + dimAnnotLWD2BottomY) / 2;
 
         const pWDmid = project3DToScreen(dimWDXOffset, wdMidY, 0);
         const pLWDmid = project3DToScreen(dimLWDXOffset, lwdMidY, 0);
         const pWDtop = project3DToScreen(dimWDXOffset, dimAnnotWDTopY, 0);
         const pLWDtop = project3DToScreen(dimLWDXOffset, dimAnnotLWDTopY, 0);
+        const pLWD2mid = hasDualLight ? project3DToScreen(dimLWD2XOffset, lwd2MidY, 0) : { behind: true };
+        const pLWD2top = hasDualLight ? project3DToScreen(dimLWD2XOffset, dimAnnotLWD2TopY, 0) : { behind: true };
 
         // Use the independent label values (set by drag OR by the Update button)
         // LWD can be negative (backlight mode: light below workpiece)
         const wdVal = dimLabelWD.toFixed(0);
         const lwdVal = dimLabelLWD.toFixed(0);   // signed – negative shows with minus sign
+        const lwd2Val = dimLabelLWD2.toFixed(0);
+        const lwd1Title = hasDualLight ? 'LWD 1' : 'LWD';
 
         // Each label chip: sits next to mid-point, pointer-events:none
         // Each handle circle: sits on top-tick, cursor:move, pointer-events:all
@@ -8826,7 +8854,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 background:rgba(10,14,24,0.92);border:1.5px solid #22d3ee;border-radius:5px;
                 padding:3px 10px;font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;font-size:0.72rem;font-weight:700;
                 color:#22d3ee;white-space:nowrap;user-select:none;pointer-events:none;">
-                LWD = ${lwdVal} mm
+                ${lwd1Title} = ${lwdVal} mm
             </div>
             <div id="dim-drag-lwd-top"
                 style="position:absolute;left:${pLWDtop.x - 10}px;top:${pLWDtop.y - 10}px;
@@ -8837,11 +8865,28 @@ document.addEventListener('DOMContentLoaded', () => {
                     <path d="M5 1v8M1 5h8" stroke="#22d3ee" stroke-width="1.8" stroke-linecap="round"/>
                 </svg>
             </div>` : ''}
+            ${hasDualLight && !pLWD2mid.behind ? `
+            <div style="position:absolute;left:${Math.max(8, pLWD2mid.x - 118)}px;top:${pLWD2mid.y - 14}px;
+                background:rgba(10,14,24,0.92);border:1.5px solid #a855f7;border-radius:5px;
+                padding:3px 10px;font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;font-size:0.72rem;font-weight:700;
+                color:#c084fc;white-space:nowrap;user-select:none;pointer-events:none;">
+                LWD 2 = ${lwd2Val} mm
+            </div>
+            <div id="dim-drag-lwd2-top"
+                style="position:absolute;left:${pLWD2top.x - 10}px;top:${pLWD2top.y - 10}px;
+                width:20px;height:20px;border-radius:50%;border:2px solid #a855f7;
+                background:rgba(168,85,247,0.22);cursor:move;pointer-events:all;
+                box-shadow:0 0 8px rgba(168,85,247,0.65);display:flex;align-items:center;justify-content:center;">
+                <svg width="10" height="10" viewBox="0 0 10 10" style="opacity:.8">
+                    <path d="M5 1v8M1 5h8" stroke="#c084fc" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+            </div>` : ''}
         `;
 
         // Wire pointerdown for the 2-D drag handles
         const wdHandle = document.getElementById('dim-drag-wd-top');
         const lwdHandle = document.getElementById('dim-drag-lwd-top');
+        const lwd2Handle = document.getElementById('dim-drag-lwd2-top');
         if (wdHandle) {
             wdHandle.addEventListener('pointerdown', (e) => {
                 e.stopPropagation(); e.preventDefault();
@@ -8864,6 +8909,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 lwdHandle.setPointerCapture(e.pointerId);
             });
         }
+        if (lwd2Handle) {
+            lwd2Handle.addEventListener('pointerdown', (e) => {
+                e.stopPropagation(); e.preventDefault();
+                draggingDim = 'lwd2';
+                dimDragStartMouseX = e.clientX;
+                dimDragStartMouseY = e.clientY;
+                dimDragStartValue = dimAnnotationLWD2;
+                dimDragStartXOff = dimLWD2XOffset;
+                lwd2Handle.setPointerCapture(e.pointerId);
+            });
+        }
     }
 
     // ── One-time global drag handlers ─────────────────────────────────────────────
@@ -8874,8 +8930,8 @@ document.addEventListener('DOMContentLoaded', () => {
         document.addEventListener('pointermove', (e) => {
             if (!draggingDim) return;
 
-            const curXOff = draggingDim === 'wd' ? dimWDXOffset : dimLWDXOffset;
-            const curTopY = draggingDim === 'wd' ? dimAnnotWDTopY : dimAnnotLWDTopY;
+            const curXOff = draggingDim === 'wd' ? dimWDXOffset : (draggingDim === 'lwd2' ? dimLWD2XOffset : dimLWDXOffset);
+            const curTopY = draggingDim === 'wd' ? dimAnnotWDTopY : (draggingDim === 'lwd2' ? dimAnnotLWD2TopY : dimAnnotLWDTopY);
 
             // ── Vertical drag → change WD / LWD value (keeps measurement points fixed in world) ──
             const scaleY = computeWorldYUnitsPerPixel(curTopY, curXOff);
@@ -8899,6 +8955,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 dimWDXOffset = newXOff;
                 const inp = document.getElementById('inp-dim-wd');
                 if (inp) inp.value = newWDVal.toFixed(0);
+            } else if (draggingDim === 'lwd2') {
+                dimAnnotationLWD2 = newLWDVal;
+                dimAnnotLWD2TopY = newLWDVal;
+                dimLabelLWD2 = newLWDVal - productSurfaceY;
+                dimLWD2XOffset = newXOff;
             } else {
                 // LWD signed value: positive = above workpiece (normal), negative = below (backlight)
                 dimAnnotationLWD = newLWDVal;
@@ -9216,10 +9277,13 @@ document.addEventListener('DOMContentLoaded', () => {
         // Reset annotation position overrides so new config calculates fresh values
         dimAnnotWDTopY = 0;
         dimAnnotLWDTopY = 0;
+        dimAnnotLWD2TopY = 0;
         dimAnnotWDBottomY = 0;
         dimAnnotLWDBottomY = 0;
+        dimAnnotLWD2BottomY = 0;
         dimWDXOffset = 0;
         dimLWDXOffset = 0;
+        dimLWD2XOffset = 0;
 
         const selectLensType = document.getElementById('select-3d-lens-type');
         if (selectLensType) {
@@ -10929,13 +10993,35 @@ document.addEventListener('DOMContentLoaded', () => {
         const workGroup = new THREE.Group();
         workGroup.position.set(0, 0, 0);
 
-        // Ground stage base plane - Bright Silver Anodized Aluminum Plate
-        const stageGeo = new THREE.BoxGeometry(Math.max(200, fovW * 2), 6, Math.max(160, fovH * 2));
-        const stageMat = new THREE.MeshStandardMaterial({ color: 0xd4dfeb, roughness: 0.3, metalness: 0.8 });
+        // Ground stage base plane — clear optical acrylic/glass when Backlight is used so light shines cleanly through from underneath
+        const hasBacklight = (cfg.lightType === 'backlight') || (cfg.lightCount === 2 && cfg.light2Type === 'backlight');
+        const stageW = Math.max(200, fovW * 2);
+        const stageD = Math.max(160, fovH * 2);
+        const stageGeo = new THREE.BoxGeometry(stageW, 6, stageD);
+        const stageMat = hasBacklight
+            ? new THREE.MeshPhysicalMaterial({
+                color: 0xe0f2fe,
+                transparent: true,
+                opacity: 0.22,
+                roughness: 0.08,
+                metalness: 0.05,
+                depthWrite: false
+            })
+            : new THREE.MeshStandardMaterial({ color: 0xd4dfeb, roughness: 0.3, metalness: 0.8 });
         const stageMesh = new THREE.Mesh(stageGeo, stageMat);
         stageMesh.position.y = -4;
-        stageMesh.receiveShadow = true;
+        stageMesh.receiveShadow = !hasBacklight;
         workGroup.add(stageMesh);
+
+        if (hasBacklight) {
+            const stageEdges = new THREE.EdgesGeometry(stageGeo);
+            const stageWire = new THREE.LineSegments(
+                stageEdges,
+                new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55 })
+            );
+            stageWire.position.y = -4;
+            workGroup.add(stageWire);
+        }
 
         // FOV Boundary box outline on workpiece surface
         const fovBoxGeo = new THREE.BufferGeometry().setFromPoints([
@@ -11019,7 +11105,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 'dome': 20,
                 'backlight': 5,
                 'bar': 10,
-                'square-bar': 10
+                'square-bar': 10,
+                'panel-hole': 9
             })[lType] || 13;
             return grp.position.y - halfH * (grp.scale ? grp.scale.y : 1);
         };
@@ -11064,12 +11151,14 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             if (activeLightGroup3D) {
-                let lBot = window._getLightHousingBottomY(activeLightGroup3D, current3DConfig.lightType || 'ring');
-                if (activeLightGroup2_3D) {
-                    lBot = Math.min(lBot, window._getLightHousingBottomY(activeLightGroup2_3D, current3DConfig.light2Type || 'bar'));
-                }
-                dimAnnotationLWD = (current3DConfig.lightType === 'backlight') ? lBot : Math.max(prodY + 0.5, lBot);
+                const l1Bot = window._getLightHousingBottomY(activeLightGroup3D, current3DConfig.lightType || 'ring');
+                dimAnnotationLWD = (current3DConfig.lightType === 'backlight') ? l1Bot : Math.max(prodY + 0.5, l1Bot);
                 dimAnnotLWDTopY = dimAnnotationLWD;
+            }
+            if (activeLightGroup2_3D) {
+                const l2Bot = window._getLightHousingBottomY(activeLightGroup2_3D, current3DConfig.light2Type || 'bar');
+                dimAnnotationLWD2 = (current3DConfig.light2Type === 'backlight') ? l2Bot : Math.max(prodY + 0.5, l2Bot);
+                dimAnnotLWD2TopY = dimAnnotationLWD2;
             }
 
             if (showWdLwdAnnotation) {
@@ -11433,10 +11522,13 @@ document.addEventListener('DOMContentLoaded', () => {
         // 2. Reset all dimension annotation overrides so they auto-recalculate from cfg
         dimAnnotWDTopY = 0;
         dimAnnotLWDTopY = 0;
+        dimAnnotLWD2TopY = 0;
         dimAnnotWDBottomY = 0;
         dimAnnotLWDBottomY = 0;
+        dimAnnotLWD2BottomY = 0;
         dimWDXOffset = 0;
         dimLWDXOffset = 0;
+        dimLWD2XOffset = 0;
         window._resetDimTop = true;
 
         // 3. Rebuild the full 3D scene from the initial config
