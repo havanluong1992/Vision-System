@@ -5512,7 +5512,8 @@ document.addEventListener('DOMContentLoaded', () => {
             `;
             const btn3d = card.querySelector('.view-tele-rec-3d-btn');
             if (btn3d) {
-                btn3d.addEventListener('click', () => {
+                btn3d.addEventListener('click', (e) => {
+                    e.stopPropagation();
                     const wdRange = rec.lens.workingDistance || '100';
                     const wdVal = parseFloat(wdRange.replace(/[^\d.]/g, '')) || 100;
                     // Keep the 3D rig's aspect ratio honest: take it from the sensor,
@@ -5533,6 +5534,42 @@ document.addEventListener('DOMContentLoaded', () => {
                     });
                 });
             }
+
+            // Clicking the Option card applies its Camera & Tele Lens directly to the calculator fields
+            card.title = (typeof currentLang !== 'undefined' && currentLang === 'en')
+                ? 'Click to apply this Camera & Tele Lens'
+                : 'Bấm để áp dụng Camera & Ống kính này vào thông số';
+            card.addEventListener('click', () => {
+                teleSelectedCamera = rec.camera;
+                const dims = getCameraDimensions(rec.camera);
+                if (teleCalcCameraType) {
+                    teleCalcCameraType.value = rec.camera.model || '';
+                    teleCalcCameraType.dataset.currentRes = rec.camera.resolution || '';
+                }
+                if (teleCalcSensorSize) teleCalcSensorSize.value = dims;
+                const resParts = String(rec.camera.resolution || '').split(/[×xX]/).map(s => parseInt(s.trim(), 10));
+                teleSelectedCameraMP = (resParts[0] > 0 && resParts[1] > 0)
+                    ? (resParts[0] * resParts[1]) / 1000000
+                    : (parseFloat(rec.camera.mp) || 0);
+
+                if (teleCalcLensType) teleCalcLensType.value = rec.lens.model || '';
+                if (teleCalcMagnification) teleCalcMagnification.value = rec.lens.mag || '';
+                if (teleCalcWdRange) teleCalcWdRange.value = rec.lens.workingDistance || '';
+
+                teleRecGrid.querySelectorAll('.recommendation-card').forEach(c => c.classList.remove('is-applied'));
+                card.classList.add('is-applied');
+
+                if (typeof showToast === 'function') {
+                    const isVi = (typeof currentLang !== 'undefined' ? currentLang : 'vi') === 'vi';
+                    showToast(
+                        isVi
+                            ? `Đã áp dụng Tele Option ${index + 1}: ${rec.camera.model} + ${rec.lens.model}`
+                            : `Applied Tele Option ${index + 1}: ${rec.camera.model} + ${rec.lens.model}`,
+                        'success',
+                        2600
+                    );
+                }
+            });
             teleRecGrid.appendChild(card);
         });
         if (typeof lucide !== 'undefined') lucide.createIcons();
@@ -7780,7 +7817,8 @@ document.addEventListener('DOMContentLoaded', () => {
             `;
             const btn3d = card.querySelector('.view-rec-3d-btn');
             if (btn3d) {
-                btn3d.addEventListener('click', () => {
+                btn3d.addEventListener('click', (e) => {
+                    e.stopPropagation();
                     // Use the numbers this card was built from, not whatever is in the
                     // input boxes now, so the 3D rig matches the card.
                     const dims = String(getCameraDimensions(rec.camera)).split(/[×xX]/).map(v => parseFloat(v.trim()));
@@ -7800,6 +7838,66 @@ document.addEventListener('DOMContentLoaded', () => {
                     });
                 });
             }
+
+            // Clicking the Option card applies its Camera & FA Lens directly to the calculator fields
+            card.title = (typeof currentLang !== 'undefined' && currentLang === 'en')
+                ? 'Click to apply this Camera & Lens'
+                : 'Bấm để áp dụng Camera & Ống kính này vào thông số';
+            card.addEventListener('click', () => {
+                const cam = rec.camera;
+                const lens = rec.lens;
+                faSelectedCamera = cam;
+                const dims = getCameraDimensions(cam);
+                if (calcCameraType) {
+                    calcCameraType.value = cam.model || '';
+                    calcCameraType.dataset.currentRes = cam.resolution || '';
+                    const pxNum = (typeof getCameraPixelSizeNumber === 'function') ? getCameraPixelSizeNumber(cam) : 0;
+                    calcCameraType.dataset.pixelUm = cam.pixelSize || (pxNum ? pxNum.toFixed(3) + ' µm' : '');
+                    calcCameraType.dataset.spectrum = cam.spectrum || '';
+                }
+                if (calcSensorSize) calcSensorSize.value = dims;
+
+                const specBar = document.getElementById('calc-camera-spec-bar');
+                const specRes = document.getElementById('calc-spec-res');
+                const specPixel = document.getElementById('calc-spec-pixel');
+                if (specBar) {
+                    specBar.classList.add('active');
+                    if (specRes) specRes.textContent = cam.resolution || '—';
+                    if (specPixel) specPixel.textContent = getCameraPixelSizeLabel(cam);
+                }
+
+                const resParts = String(cam.resolution || '').split(/[×xX]/).map(s => parseInt(s.trim(), 10));
+                faSelectedCameraMP = (resParts[0] > 0 && resParts[1] > 0)
+                    ? (resParts[0] * resParts[1]) / 1000000
+                    : (parseFloat(cam.mp) || 0);
+
+                const calcLensInput = document.getElementById('calc-lens-type');
+                if (calcLensInput) calcLensInput.value = lens.model || '';
+                if (calcFocalLength) {
+                    calcFocalLength.value = lens.focalLength || '';
+                    calcFocalLength.dataset.aperture = lens.aperture || '';
+                    calcFocalLength.dataset.mod = lens.workingDistance || '';
+                    calcFocalLength.dataset.spectrum = lens.spectrum || '';
+                }
+                if (calcImageSize) calcImageSize.value = lens.imageSize || '';
+
+                if (typeof syncRingToWD === 'function') syncRingToWD();
+                if (typeof updateFaDerivedReadouts === 'function') updateFaDerivedReadouts();
+
+                recGrid.querySelectorAll('.recommendation-card').forEach(c => c.classList.remove('is-applied'));
+                card.classList.add('is-applied');
+
+                if (typeof showToast === 'function') {
+                    const isVi = (typeof currentLang !== 'undefined' ? currentLang : 'vi') === 'vi';
+                    showToast(
+                        isVi
+                            ? `Đã áp dụng Option ${index + 1}: ${cam.model} + ${lens.model}`
+                            : `Applied Option ${index + 1}: ${cam.model} + ${lens.model}`,
+                        'success',
+                        2600
+                    );
+                }
+            });
             recGrid.appendChild(card);
         });
         if (typeof lucide !== 'undefined') lucide.createIcons();

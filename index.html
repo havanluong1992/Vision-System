@@ -678,25 +678,27 @@
                                     <i data-lucide="box"></i> View & Export 3D Concept Simulation
                                 </button>
                             </div>
-                        </div>
 
-                        <!-- Hardware Recommendation Panel (Item 4) -->
-                        <div class="calc-recommendation-panel" id="hardware-recommendation">
-                            <h3
-                                style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem; font-size: 1.1rem; color: var(--green);" data-i18n="recTitle">
-                                <i data-lucide="award"></i> Recommended Hardware Options
-                            </h3>
-                            <div class="recommendation-grid" id="rec-grid">
-                                <div class="recommendation-card placeholder">
-                                    <p data-i18n="recPrompt">Enter WD, FOV and Accuracy to see recommendations</p>
+                            <!-- Hardware Recommendation Panel (Bento Row 2, Col 1-2 under Camera & Lens) -->
+                            <div class="calc-recommendation-panel" id="hardware-recommendation">
+                                <div class="calc-rec-header-row">
+                                    <h3
+                                        style="margin: 0; display: flex; align-items: center; gap: 0.5rem; font-size: 1.02rem; color: var(--green);" data-i18n="recTitle">
+                                        <i data-lucide="award"></i> Recommended Hardware Options
+                                    </h3>
+                                    <button id="calculate-recommendation-btn" class="calc-btn recommendation-trigger-btn" data-i18n="recFindBtn">
+                                        <i data-lucide="zap"></i> Find 2 Hardware Options
+                                    </button>
                                 </div>
-                                <div class="recommendation-card placeholder">
-                                    <p data-i18n="recHint">Suggestions will appear here based on your requirements</p>
+                                <div class="recommendation-grid" id="rec-grid">
+                                    <div class="recommendation-card placeholder">
+                                        <p data-i18n="recPrompt">Enter WD, FOV and Accuracy to see recommendations</p>
+                                    </div>
+                                    <div class="recommendation-card placeholder">
+                                        <p data-i18n="recHint">Suggestions will appear here based on your requirements</p>
+                                    </div>
                                 </div>
                             </div>
-                            <button id="calculate-recommendation-btn" class="calc-btn recommendation-trigger-btn" data-i18n="recFindBtn">
-                                <i data-lucide="zap"></i> Find 2 Hardware Options
-                            </button>
                         </div>
                         </div><!-- /#calc-fa-content -->
 
@@ -786,26 +788,28 @@
                                     <i data-lucide="box"></i> View & Export 3D Concept Simulation
                                 </button>
                             </div>
-                        </div>
 
-                        <!-- Hardware Recommendation Panel (Item 4) -->
-                        <div class="calc-recommendation-panel" id="tele-hardware-recommendation">
-                            <h3
-                                style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem; font-size: 1.1rem; color: var(--purple);" data-i18n="teleRecTitle">
-                                <i data-lucide="award"></i> Recommended Tele Hardware Options
-                            </h3>
-                            <div class="recommendation-grid" id="tele-rec-grid">
-                                <div class="recommendation-card placeholder">
-                                    <p data-i18n="teleRecPrompt">Enter FOV and Accuracy to see Telecentric recommendations</p>
+                            <!-- Telecentric Hardware Recommendation Panel (Bento Row 2, Col 1-2 under Camera & Lens) -->
+                            <div class="calc-recommendation-panel" id="tele-hardware-recommendation">
+                                <div class="calc-rec-header-row">
+                                    <h3
+                                        style="margin: 0; display: flex; align-items: center; gap: 0.5rem; font-size: 1.02rem; color: var(--purple);" data-i18n="teleRecTitle">
+                                        <i data-lucide="award"></i> Recommended Tele Hardware Options
+                                    </h3>
+                                    <button id="tele-calculate-recommendation-btn" class="calc-btn recommendation-trigger-btn"
+                                        style="background: linear-gradient(135deg, var(--purple), var(--blue));" data-i18n="teleRecFindBtn">
+                                        <i data-lucide="zap"></i> Find 2 Tele Hardware Options
+                                    </button>
                                 </div>
-                                <div class="recommendation-card placeholder">
-                                    <p data-i18n="recHint">Suggestions will appear here based on your requirements</p>
+                                <div class="recommendation-grid" id="tele-rec-grid">
+                                    <div class="recommendation-card placeholder">
+                                        <p data-i18n="teleRecPrompt">Enter FOV and Accuracy to see Telecentric recommendations</p>
+                                    </div>
+                                    <div class="recommendation-card placeholder">
+                                        <p data-i18n="recHint">Suggestions will appear here based on your requirements</p>
+                                    </div>
                                 </div>
                             </div>
-                            <button id="tele-calculate-recommendation-btn" class="calc-btn recommendation-trigger-btn"
-                                style="background: linear-gradient(135deg, var(--purple), var(--blue));" data-i18n="teleRecFindBtn">
-                                <i data-lucide="zap"></i> Find 2 Tele Hardware Options
-                            </button>
                         </div>
                         </div><!-- /#calc-tele-content -->
                     </div>
