@@ -6750,6 +6750,19 @@ document.addEventListener('DOMContentLoaded', () => {
             // Black anodised stage, as on a real vision cell: a bright table would
             // bounce light back and wreck dark field and backlight contrast.
             const mat = new THREE.MeshStandardMaterial({ color: 0x15181c, roughness: 0.92, metalness: 0.08 });
+            const m = new THREE.Mesh(new THREE.BoxGeometry(200, 4, 200), mat);
+            m.position.y = -2;
+            m.receiveShadow = true;
+            m.userData.mat = mat;
+            return m;
+        }
+
+        // ---------- Environment map: where the light physically comes from ----------
+        // Equirectangular: x = azimuth, y = polar angle (top row = zenith).
+        function buildEnvCanvas(mode, elev, cssColor) {
+            const W = 768, H = 384;
+            const cv = newCanvas(W, H);
+            const x = cv.getContext('2d');
             const yFor = (elev) => (90 - elev) / 180 * H;    // elevation in degrees -> row
 
             x.fillStyle = '#000000';
