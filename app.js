@@ -3402,7 +3402,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Hardened route/tab switcher with direct logic-level permission check
-    function switchTab(targetTabId) {
+    function switchTab(targetTabId, opts = {}) {
         if (!canAccessModule(currentUser, targetTabId)) {
             if (currentUser) {
                 logUserActivity('denied', targetTabId, tr('logDeniedAccess'));
@@ -3410,6 +3410,9 @@ document.addEventListener('DOMContentLoaded', () => {
             showLockedModuleModal(targetTabId);
             return false;
         }
+
+        const prevPanel = document.querySelector('.tab-panel.active');
+        const prevTabId = prevPanel ? prevPanel.id.replace(/^tab-/, '') : 'cameras';
 
         navItems.forEach(i => i.classList.remove('active'));
         const targetNav = document.querySelector(`.nav-item[data-tab="${targetTabId}"]`);
@@ -3421,6 +3424,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 panel.classList.add('active');
             }
         });
+
+        // Sync tab navigation with browser History API (skip when triggered by popstate)
+        if (!opts.fromHistory && targetTabId !== prevTabId && typeof window._pushTabHistory === 'function') {
+            window._pushTabHistory(targetTabId);
+        }
 
         // A hidden panel measures zero, so the catalog offsets can only be taken
         // once its panel is the one on screen.
@@ -6752,9 +6760,6 @@ document.addEventListener('DOMContentLoaded', () => {
         // ---------- Environment map: where the light physically comes from ----------
         // Equirectangular: x = azimuth, y = polar angle (top row = zenith).
         function buildEnvCanvas(mode, elev, cssColor) {
-            const W = 768, H = 384;
-            const cv = newCanvas(W, H);
-            const x = cv.getContext('2d');
             const yFor = (elev) => (90 - elev) / 180 * H;    // elevation in degrees -> row
 
             x.fillStyle = '#000000';
@@ -12389,6 +12394,287 @@ document.addEventListener('DOMContentLoaded', () => {
             closeCmdk();
         }
     });
+
+    // =========================================================================
+    // SPA NAVIGATION & HISTORY API MANAGER (Back Button / Swipe-Back Support)
+    // Handles:
+    //  1. Closing open Modals / Popups / 3D Viewer / Cmd+K / Mobile Drawer on Back
+    //  2. Returning to previous Tab on Back (synced with #hash URL)
+    //  3. Double-Back-to-Exit guard on Home tab (#cameras) to prevent accidental exit
+    // =========================================================================
+    (function initSpaHistoryNavigation() {
+        if (typeof window === 'undefined' || !window.history || typeof window.history.pushState !== 'function') return;
+
+        const VALID_TABS = new Set(['cameras', 'lenses', 'analytics', 'ext-calc', 'vision-lab', 'users']);
+        const HOME_TAB = 'cameras';
+        let openOverlayStack = [];
+        let ignoreNextPopCount = 0;
+        let lastHomeBackTs = 0;
+
+        function getActiveTabId() {
+            const p = document.querySelector('.tab-panel.active');
+            return p ? p.id.replace(/^tab-/, '') : HOME_TAB;
+        }
+
+        function isElVisible(el) {
+            if (!el) return false;
+            const d = el.style.display;
+            if (d === 'flex' || d === 'block' || d === 'grid') return true;
+            if (d === 'none') return false;
+            return el.classList.contains('active') || el.classList.contains('open') || el.classList.contains('mobile-active');
+        }
+
+        // Unified registry of every modal, popup, and mobile drawer in the app
+        const OVERLAYS = [
+            {
+                id: 'modal-3d-concept',
+                getEl: () => document.getElementById('modal-3d-concept'),
+                isOpen: (el) => !!el && (el.style.display === 'flex' || el.classList.contains('active')),
+                close: () => {
+                    const el = document.getElementById('modal-3d-concept');
+                    if (el && el.classList.contains('is-3d-maximized')) {
+                        el.classList.remove('is-3d-maximized');
+                    }
+                    if (typeof close3DConceptModal === 'function') close3DConceptModal();
+                    else if (el) { el.style.display = 'none'; el.classList.remove('active'); }
+                }
+            },
+            {
+                id: 'modal-product-crud',
+                getEl: () => document.getElementById('modal-product-crud'),
+                isOpen: (el) => isElVisible(el),
+                close: () => {
+                    const el = document.getElementById('modal-product-crud');
+                    if (el) { el.style.display = 'none'; el.classList.remove('active'); }
+                }
+            },
+            {
+                id: 'login-modal',
+                getEl: () => document.getElementById('login-modal'),
+                isOpen: (el) => isElVisible(el),
+                close: () => {
+                    const el = document.getElementById('login-modal');
+                    if (el) el.style.display = 'none';
+                }
+            },
+            {
+                id: 'change-password-modal',
+                getEl: () => document.getElementById('change-password-modal'),
+                isOpen: (el) => isElVisible(el),
+                close: () => {
+                    if (typeof closeChangePassModal === 'function') closeChangePassModal();
+                    else {
+                        const el = document.getElementById('change-password-modal');
+                        if (el) el.style.display = 'none';
+                    }
+                }
+            },
+            {
+                id: 'edit-user-modal',
+                getEl: () => document.getElementById('edit-user-modal'),
+                isOpen: (el) => isElVisible(el),
+                close: () => {
+                    if (typeof closeEditUserModal === 'function') closeEditUserModal();
+                    else {
+                        const el = document.getElementById('edit-user-modal');
+                        if (el) el.style.display = 'none';
+                    }
+                }
+            },
+            {
+                id: 'locked-module-modal',
+                getEl: () => document.getElementById('locked-module-modal'),
+                isOpen: (el) => isElVisible(el),
+                close: () => {
+                    if (typeof closeLockedModuleModal === 'function') closeLockedModuleModal();
+                    else {
+                        const el = document.getElementById('locked-module-modal');
+                        if (el) el.style.display = 'none';
+                    }
+                }
+            },
+            {
+                id: 'cmdk-overlay',
+                getEl: () => document.getElementById('cmdk-overlay'),
+                isOpen: (el) => !!el && el.classList.contains('open'),
+                close: () => {
+                    if (typeof closeCmdk === 'function') closeCmdk();
+                    else {
+                        const el = document.getElementById('cmdk-overlay');
+                        if (el) el.classList.remove('open');
+                    }
+                }
+            },
+            {
+                id: 'lens-image-preview',
+                getEl: () => document.querySelector('.lens-image-preview-modal'),
+                isOpen: (el) => !!el && el.classList.contains('active'),
+                close: () => {
+                    if (typeof closeLensImagePreview === 'function') closeLensImagePreview();
+                }
+            },
+            {
+                id: 'mobile-sidebar',
+                getEl: () => document.querySelector('.sidebar'),
+                isOpen: (el) => !!el && el.classList.contains('mobile-active'),
+                close: () => {
+                    const el = document.querySelector('.sidebar');
+                    if (el) el.classList.remove('mobile-active');
+                }
+            }
+        ];
+
+        function safePushState(state, hash) {
+            try {
+                window.history.pushState(state, '', hash || ('#' + getActiveTabId()));
+            } catch (e) { }
+        }
+
+        function safeReplaceState(state, hash) {
+            try {
+                window.history.replaceState(state, '', hash || ('#' + getActiveTabId()));
+            } catch (e) { }
+        }
+
+        // Expose tab push helper for switchTab()
+        window._pushTabHistory = (tabId) => {
+            if (!VALID_TABS.has(tabId)) return;
+            lastHomeBackTs = 0;
+            const st = window.history.state;
+            if (st && st.vsApp && st.kind === 'tab' && st.tab === tabId) return;
+            safePushState({ vsApp: true, kind: 'tab', tab: tabId }, '#' + tabId);
+        };
+
+        // Track overlay open/close transitions automatically via MutationObserver
+        const prevOpenState = new Map();
+        let closingFromPopstate = false;
+
+        function checkOverlaysChanged() {
+            OVERLAYS.forEach(ov => {
+                const el = ov.getEl();
+                const nowOpen = ov.isOpen(el);
+                const wasOpen = !!prevOpenState.get(ov.id);
+                if (nowOpen === wasOpen) return;
+                prevOpenState.set(ov.id, nowOpen);
+
+                if (nowOpen) {
+                    if (!openOverlayStack.includes(ov.id)) openOverlayStack.push(ov.id);
+                    const curTab = getActiveTabId();
+                    safePushState({ vsApp: true, kind: 'overlay', overlayId: ov.id, tab: curTab }, '#' + curTab);
+                } else {
+                    openOverlayStack = openOverlayStack.filter(id => id !== ov.id);
+                    // If user closed the modal manually (X / backdrop / submit), pop its synthetic history entry cleanly
+                    if (!closingFromPopstate && window.history.state?.vsApp && window.history.state.kind === 'overlay' && window.history.state.overlayId === ov.id) {
+                        ignoreNextPopCount++;
+                        try { window.history.back(); } catch (e) { ignoreNextPopCount = Math.max(0, ignoreNextPopCount - 1); }
+                    }
+                }
+            });
+        }
+
+        if (typeof MutationObserver !== 'undefined') {
+            const mo = new MutationObserver(checkOverlaysChanged);
+            OVERLAYS.forEach(ov => {
+                const el = ov.getEl();
+                if (el) mo.observe(el, { attributes: true, attributeFilter: ['style', 'class'] });
+            });
+            // Also observe body children so dynamically created .lens-image-preview-modal gets watched automatically
+            const bodyMo = new MutationObserver((mutations) => {
+                mutations.forEach(m => {
+                    m.addedNodes.forEach(node => {
+                        if (node.nodeType === 1 && node.classList?.contains('lens-image-preview-modal')) {
+                            mo.observe(node, { attributes: true, attributeFilter: ['style', 'class'] });
+                            checkOverlaysChanged();
+                        }
+                    });
+                });
+            });
+            bodyMo.observe(document.body, { childList: true });
+        }
+
+        // Seed history stack: [guard sentinel] -> [initial tab]
+        const rawHash = (window.location.hash || '').replace(/^#/, '').trim();
+        const initialTab = (VALID_TABS.has(rawHash) && canAccessModule(currentUser, rawHash)) ? rawHash : HOME_TAB;
+        safeReplaceState({ vsApp: true, kind: 'guard', tab: HOME_TAB }, '#' + HOME_TAB);
+        safePushState({ vsApp: true, kind: 'tab', tab: initialTab }, '#' + initialTab);
+        if (initialTab !== getActiveTabId()) {
+            switchTab(initialTab, { fromHistory: true });
+        }
+
+        // Handle Browser Back / Mobile Swipe-Back / Android Hardware Back
+        window.addEventListener('popstate', (event) => {
+            if (ignoreNextPopCount > 0) {
+                ignoreNextPopCount--;
+                return;
+            }
+
+            // Priority 1: If any modal / popup / drawer is open, close ONLY the top-most one and stay on page
+            let topOpenOverlay = null;
+            for (let i = openOverlayStack.length - 1; i >= 0; i--) {
+                const ov = OVERLAYS.find(o => o.id === openOverlayStack[i]);
+                if (ov && ov.isOpen(ov.getEl())) {
+                    topOpenOverlay = ov;
+                    break;
+                }
+            }
+            if (!topOpenOverlay) {
+                topOpenOverlay = OVERLAYS.find(ov => ov.isOpen(ov.getEl())) || null;
+            }
+            if (topOpenOverlay) {
+                closingFromPopstate = true;
+                try {
+                    topOpenOverlay.close();
+                    prevOpenState.set(topOpenOverlay.id, false);
+                    openOverlayStack = openOverlayStack.filter(id => id !== topOpenOverlay.id);
+                } finally {
+                    setTimeout(() => { closingFromPopstate = false; }, 0);
+                }
+                return;
+            }
+
+            const state = event.state;
+
+            // Priority 2: Navigate to previous SPA tab from history
+            if (state && state.vsApp && state.kind === 'tab' && VALID_TABS.has(state.tab)) {
+                lastHomeBackTs = 0;
+                if (state.tab !== getActiveTabId()) {
+                    const ok = switchTab(state.tab, { fromHistory: true });
+                    if (!ok) {
+                        switchTab(HOME_TAB, { fromHistory: true });
+                        safeReplaceState({ vsApp: true, kind: 'tab', tab: HOME_TAB }, '#' + HOME_TAB);
+                    }
+                }
+                return;
+            }
+
+            // Priority 3: Reached bottom sentinel ('guard') -> if not on Home, go Home first; otherwise Double-Back to exit
+            const curTab = getActiveTabId();
+            if (curTab !== HOME_TAB) {
+                switchTab(HOME_TAB, { fromHistory: true });
+                safePushState({ vsApp: true, kind: 'tab', tab: HOME_TAB }, '#' + HOME_TAB);
+                return;
+            }
+
+            const now = Date.now();
+            if (now - lastHomeBackTs < 2500) {
+                // 2nd Back press within 2.5s -> allow natural exit
+                lastHomeBackTs = 0;
+                window.history.back();
+                return;
+            }
+
+            // 1st Back press on Home -> block accidental exit & notify user
+            lastHomeBackTs = now;
+            safePushState({ vsApp: true, kind: 'tab', tab: HOME_TAB }, '#' + HOME_TAB);
+            const isVi = (typeof currentLang !== 'undefined' ? currentLang : 'vi') === 'vi';
+            const msg = isVi
+                ? 'Nhấn Back lần nữa để thoát ứng dụng'
+                : 'Press Back again to exit the app';
+            if (typeof showToast === 'function') {
+                showToast(msg, 'info', 2500);
+            }
+        });
+    })();
 
     // Call init
     initExtCalculator();
