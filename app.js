@@ -6750,16 +6750,6 @@ document.addEventListener('DOMContentLoaded', () => {
             // Black anodised stage, as on a real vision cell: a bright table would
             // bounce light back and wreck dark field and backlight contrast.
             const mat = new THREE.MeshStandardMaterial({ color: 0x15181c, roughness: 0.92, metalness: 0.08 });
-            const m = new THREE.Mesh(new THREE.BoxGeometry(200, 4, 200), mat);
-            m.position.y = -2;
-            m.receiveShadow = true;
-            m.userData.mat = mat;
-            return m;
-        }
-
-        // ---------- Environment map: where the light physically comes from ----------
-        // Equirectangular: x = azimuth, y = polar angle (top row = zenith).
-        function buildEnvCanvas(mode, elev, cssColor) {
             const yFor = (elev) => (90 - elev) / 180 * H;    // elevation in degrees -> row
 
             x.fillStyle = '#000000';
@@ -12397,10 +12387,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // =========================================================================
     // SPA NAVIGATION & HISTORY API MANAGER (Back Button / Swipe-Back Support)
-    // Handles:
-    //  1. Closing open Modals / Popups / 3D Viewer / Cmd+K / Mobile Drawer on Back
-    //  2. Returning to previous Tab on Back (synced with #hash URL)
-    //  3. Double-Back-to-Exit guard on Home tab (#cameras) to prevent accidental exit
+    // Zero-race design: NEVER calls history.back() from MutationObserver so
+    // button clicks inside modals, sidebars, and Cmd+K never race with popstate.
     // =========================================================================
     (function initSpaHistoryNavigation() {
         if (typeof window === 'undefined' || !window.history || typeof window.history.pushState !== 'function') return;
@@ -12408,7 +12396,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const VALID_TABS = new Set(['cameras', 'lenses', 'analytics', 'ext-calc', 'vision-lab', 'users']);
         const HOME_TAB = 'cameras';
         let openOverlayStack = [];
-        let ignoreNextPopCount = 0;
         let lastHomeBackTs = 0;
 
         function getActiveTabId() {
@@ -12542,12 +12529,16 @@ document.addEventListener('DOMContentLoaded', () => {
             lastHomeBackTs = 0;
             const st = window.history.state;
             if (st && st.vsApp && st.kind === 'tab' && st.tab === tabId) return;
+            // If current entry is a stale closed overlay, replace it cleanly instead of stacking
+            if (st && st.vsApp && st.kind === 'overlay' && openOverlayStack.length === 0) {
+                safeReplaceState({ vsApp: true, kind: 'tab', tab: tabId }, '#' + tabId);
+                return;
+            }
             safePushState({ vsApp: true, kind: 'tab', tab: tabId }, '#' + tabId);
         };
 
-        // Track overlay open/close transitions automatically via MutationObserver
+        // Track overlay open/close transitions via MutationObserver WITHOUT ever calling history.back()
         const prevOpenState = new Map();
-        let closingFromPopstate = false;
 
         function checkOverlaysChanged() {
             OVERLAYS.forEach(ov => {
@@ -12560,13 +12551,21 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (nowOpen) {
                     if (!openOverlayStack.includes(ov.id)) openOverlayStack.push(ov.id);
                     const curTab = getActiveTabId();
-                    safePushState({ vsApp: true, kind: 'overlay', overlayId: ov.id, tab: curTab }, '#' + curTab);
+                    const st = window.history.state;
+                    if (st && st.vsApp && st.kind === 'overlay' && st.overlayId === ov.id) return;
+                    if (st && st.vsApp && st.kind === 'overlay' && openOverlayStack.length === 1) {
+                        // Switching from one modal directly to another (e.g. locked -> login)
+                        safeReplaceState({ vsApp: true, kind: 'overlay', overlayId: ov.id, tab: curTab }, '#' + curTab);
+                    } else {
+                        safePushState({ vsApp: true, kind: 'overlay', overlayId: ov.id, tab: curTab }, '#' + curTab);
+                    }
                 } else {
                     openOverlayStack = openOverlayStack.filter(id => id !== ov.id);
-                    // If user closed the modal manually (X / backdrop / submit), pop its synthetic history entry cleanly
-                    if (!closingFromPopstate && window.history.state?.vsApp && window.history.state.kind === 'overlay' && window.history.state.overlayId === ov.id) {
-                        ignoreNextPopCount++;
-                        try { window.history.back(); } catch (e) { ignoreNextPopCount = Math.max(0, ignoreNextPopCount - 1); }
+                    // Only normalize the current history state in-place — NEVER call history.back() here!
+                    const st = window.history.state;
+                    if (openOverlayStack.length === 0 && st && st.vsApp && st.kind === 'overlay') {
+                        const curTab = getActiveTabId();
+                        safeReplaceState({ vsApp: true, kind: 'tab', tab: curTab }, '#' + curTab);
                     }
                 }
             });
@@ -12578,7 +12577,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 const el = ov.getEl();
                 if (el) mo.observe(el, { attributes: true, attributeFilter: ['style', 'class'] });
             });
-            // Also observe body children so dynamically created .lens-image-preview-modal gets watched automatically
             const bodyMo = new MutationObserver((mutations) => {
                 mutations.forEach(m => {
                     m.addedNodes.forEach(node => {
@@ -12603,11 +12601,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Handle Browser Back / Mobile Swipe-Back / Android Hardware Back
         window.addEventListener('popstate', (event) => {
-            if (ignoreNextPopCount > 0) {
-                ignoreNextPopCount--;
-                return;
-            }
-
             // Priority 1: If any modal / popup / drawer is open, close ONLY the top-most one and stay on page
             let topOpenOverlay = null;
             for (let i = openOverlayStack.length - 1; i >= 0; i--) {
@@ -12621,13 +12614,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 topOpenOverlay = OVERLAYS.find(ov => ov.isOpen(ov.getEl())) || null;
             }
             if (topOpenOverlay) {
-                closingFromPopstate = true;
-                try {
-                    topOpenOverlay.close();
-                    prevOpenState.set(topOpenOverlay.id, false);
-                    openOverlayStack = openOverlayStack.filter(id => id !== topOpenOverlay.id);
-                } finally {
-                    setTimeout(() => { closingFromPopstate = false; }, 0);
+                topOpenOverlay.close();
+                prevOpenState.set(topOpenOverlay.id, false);
+                openOverlayStack = openOverlayStack.filter(id => id !== topOpenOverlay.id);
+                // Keep URL synced to current tab if there are no more overlays open
+                if (openOverlayStack.length === 0) {
+                    const curTab = getActiveTabId();
+                    safeReplaceState({ vsApp: true, kind: 'tab', tab: curTab }, '#' + curTab);
                 }
                 return;
             }
@@ -12637,13 +12630,17 @@ document.addEventListener('DOMContentLoaded', () => {
             // Priority 2: Navigate to previous SPA tab from history
             if (state && state.vsApp && state.kind === 'tab' && VALID_TABS.has(state.tab)) {
                 lastHomeBackTs = 0;
-                if (state.tab !== getActiveTabId()) {
+                const curTab = getActiveTabId();
+                if (state.tab !== curTab) {
                     const ok = switchTab(state.tab, { fromHistory: true });
                     if (!ok) {
                         switchTab(HOME_TAB, { fromHistory: true });
                         safeReplaceState({ vsApp: true, kind: 'tab', tab: HOME_TAB }, '#' + HOME_TAB);
                     }
+                    return;
                 }
+                // Same tab (left over from a manually closed overlay) -> step back once more to real previous entry
+                try { window.history.back(); } catch (e) { }
                 return;
             }
 
